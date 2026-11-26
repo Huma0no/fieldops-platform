@@ -46,15 +46,17 @@ export function mergeMyCallsVisits (serverVisits = [], localVisits = []) {
   return [...serverVisits, ...localVisits.filter(visit => !known.has(visit.id))]
 }
 
-// The My Calls list, rebuilt from its sources on every refresh (Day 2): the
-// server's active calls (null when unreachable) plus the phone's downloaded
-// calls. A call whose Report is generated and still queued on the phone
-// leaves the list at once, even though the server still lists it.
+// The My Calls list, rebuilt from its sources on every refresh (Day 2). When
+// the server answers, its active calls are the list: a call only this device
+// holds was finished or moved elsewhere (Day 3: drafts of calls reported from
+// another device). Unreachable, the downloaded calls show. A call whose Report
+// is queued on this device leaves the list at once. This only decides what is
+// shown; drafts, queued Reports and photos are never touched here.
 export function myCallsList ({ serverVisits = null, localVisits = [], completionSubmissions = [] } = {}) {
   const queued = new Set(completionSubmissions
     .filter(entry => entry.lifecycle === 'pending')
     .map(entry => entry.visitId))
-  return mergeMyCallsVisits(serverVisits ?? [], localVisits)
+  return (serverVisits ?? localVisits)
     .filter(visit => isActiveVisit(visit) && !queued.has(visit.id))
 }
 

@@ -100,6 +100,20 @@ describe('My Calls list after Generate Report (Day 2)', () => {
     expect(myCallsList({ serverVisits: null, localVisits: [call('cached')] }).map(v => v.id)).toEqual(['cached'])
   })
 
+  it('hides local-only calls while the server answers: a draft of a call finished elsewhere (Day 3)', () => {
+    // Mac browser: drafts of calls whose Reports were sent from the phone, so
+    // this browser holds no submission for them. The server's list wins.
+    const localVisits = [call('finished-on-phone'), call('open')]
+    const completionSubmissions = [{ visitId: 'queued', lifecycle: 'pending' }]
+    const list = myCallsList({ serverVisits: [call('open')], localVisits, completionSubmissions })
+    expect(list.map(v => v.id)).toEqual(['open'])
+    // Hidden from the list only: the local data and the queue are untouched.
+    expect(localVisits.map(v => v.id)).toEqual(['finished-on-phone', 'open'])
+    expect(completionSubmissions).toEqual([{ visitId: 'queued', lifecycle: 'pending' }])
+    // Offline the downloaded calls still show.
+    expect(myCallsList({ serverVisits: null, localVisits }).map(v => v.id)).toEqual(['finished-on-phone', 'open'])
+  })
+
   it('keeps the server list authoritative for delivered Reports and inactive statuses', () => {
     const list = myCallsList({
       serverVisits: [call('reopened', 'assigned'), call('done', 'completed')],
