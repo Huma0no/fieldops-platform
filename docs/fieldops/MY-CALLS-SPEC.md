@@ -8,7 +8,7 @@
 
 The technician's list of assigned visits — the entry point into a job.
 
-A call leaves the list as soon as its Report is generated, including while the Report is still queued on the phone (Day 2, 2026-11-25). The list is rebuilt from the server's active calls and the phone's downloaded calls on every refresh. A refresh (pull, or a sync that brings a visit change) keeps open cards open and the scroll position; a sync with no visit change leaves the screen untouched.
+A call leaves the list as soon as its Report is generated, including while the Report is still queued on the phone (Day 2, 2026-11-25). The list is rebuilt on every refresh: when the server answers, its active calls are the list (a call only this device holds was finished or moved elsewhere and is hidden; its local draft, queued Report and photos are kept and the queue still sends — Day 3, 2026-11-26); when it does not, the downloaded calls show. A refresh (pull, or a sync that brings a visit change) keeps open cards open and the scroll position; a sync with no visit change leaves the screen untouched.
 
 ## Collapsed card
 
@@ -31,5 +31,7 @@ When one card is expanded, sibling cards visually recede. The active job's addre
 Collapsed by default, at the foot of the card list. Aggregates thermostats + accessories (not refrigerant) across all visible jobs, with quantities, from each call's current items (its Local Visit Draft when downloaded, so a quantity changed in FieldOps shows here; Day 2, 2026-11-25); collapsed header shows a total piece count. Shows a hint to expand cards if not all visits have been fetched yet.
 
 ## Start Report
+
+When the server refuses Start (for example the call is already finished), the card shows the server's reason and the list refreshes, so a stale card leaves it (Day 3). An offline Start still works from the downloaded draft.
 
 Launches Workspace for that visit (navigates away from My Calls — see `/docs/fieldops/NAVIGATION.md`). Assignment and Lobby claim remain shared online lifecycle actions. Once an assigned visit has been downloaded locally, the technician can open and work it offline; FieldOps must not imply that an offline technician can claim a new Lobby call. See `/docs/OFFLINE-FIRST-CONTRACT.md`.

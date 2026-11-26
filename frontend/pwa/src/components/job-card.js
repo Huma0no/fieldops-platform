@@ -191,6 +191,16 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
             startBtn.disabled    = false
             startBtn.textContent = 'Start'
             console.error('Start failed:', err)
+            // Day 3: the server refused (e.g. the call is already finished):
+            // say why and refresh, so a stale card leaves the list.
+            if (err?.status) {
+              actions.querySelector('.jc-start-error')?.remove()
+              const reason = document.createElement('p')
+              reason.className = 'jc-cancel-pending jc-start-error'
+              reason.textContent = err.message
+              actions.prepend(reason)
+              onStart?.()
+            }
           }
         })
         actions.appendChild(startBtn)
