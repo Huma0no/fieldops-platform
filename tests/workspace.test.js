@@ -701,6 +701,20 @@ describe('PATCH /api/visits/:id/notes', () => {
     expect(row.rows[0].notes).toBe('Check both systems carefully.');
   });
 
+  it('rejects a write on a finished visit and leaves it unchanged (Day 3)', async () => {
+    const { visitId, token } = await seedAssignedVisit();
+    await pool.query(`UPDATE visits SET status = 'completed', notes = 'Final', completed_at = $1 WHERE id = $2`,
+      [new Date().toISOString(), visitId]);
+    const res = await request(app)
+      .patch(`/api/visits/${visitId}/notes`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ notes: 'From a stale card' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Visit cannot be modified — current status: completed');
+    expect((await pool.query('SELECT notes, status FROM visits WHERE id = $1', [visitId])).rows[0])
+      .toEqual({ notes: 'Final', status: 'completed' });
+  });
+
   it('returns 403 when token belongs to a different technician', async () => {
     const { visitId } = await seedAssignedVisit();
     const { token: otherToken } = await seedTechnicianWithToken({ name: 'Other-Tech' });

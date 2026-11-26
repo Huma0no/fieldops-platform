@@ -246,6 +246,34 @@ describe('POST /api/visits/:id/start', () => {
     expect(res.body.error).toBe('Visit cannot be started — current status: in_progress');
   });
 
+  // Day 3: a stale card (finished on the server) pressed Start. The server
+  // rejects it and writes nothing: no status change, no new visit.
+  it.each(['completed', 'temporarily', 'cancelled'])('rejects Start on a %s visit and writes nothing', async (status) => {
+    const { token } = await seedTechnicianWithToken();
+    const { visitId } = await seedInLobbyVisit();
+    await request(app).post(`/api/visits/${visitId}/claim`).set('Authorization', `Bearer ${token}`);
+    await pool.query(`UPDATE visits SET status = $1, completed_at = $2, updated_at = $2 WHERE id = $3`,
+      [status, '2026-11-25T19:20:41.839Z', visitId]);
+    const before = (await pool.query('SELECT id, status, updated_at FROM visits ORDER BY id')).rows;
+
+    const res = await request(app).post(`/api/visits/${visitId}/start`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(`Visit cannot be started — current status: ${status}`);
+    expect((await pool.query('SELECT id, status, updated_at FROM visits ORDER BY id')).rows).toEqual(before);
+  });
+
+  it('rejects Start from a Dispatch session (one browser, shared session) and writes nothing', async () => {
+    const { token: techToken } = await seedTechnicianWithToken();
+    const { token: dispatchToken } = await seedDispatcherWithToken();
+    const { visitId } = await seedInLobbyVisit();
+    await request(app).post(`/api/visits/${visitId}/claim`).set('Authorization', `Bearer ${techToken}`);
+    const before = (await pool.query('SELECT id, status, updated_at FROM visits ORDER BY id')).rows;
+
+    const res = await request(app).post(`/api/visits/${visitId}/start`).set('Authorization', `Bearer ${dispatchToken}`);
+    expect(res.status).toBe(403);
+    expect((await pool.query('SELECT id, status, updated_at FROM visits ORDER BY id')).rows).toEqual(before);
+  });
+
   it('returns 404 for unknown visit', async () => {
     const { token } = await seedTechnicianWithToken();
     const res = await request(app)
