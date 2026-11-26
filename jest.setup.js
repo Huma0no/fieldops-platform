@@ -12,6 +12,13 @@ process.env.PHOTO_STORAGE_DIR ??= require('path').join(require('os').tmpdir(), '
 // (Node resolves the host first), so the URL is set once the server listens,
 // before superagent sends anything in end(). The earlier patch on Express's
 // app.listen never applied: supertest calls http.Server's listen.
+// Tests that start the app themselves (app.listen(0)) get the same binding.
+const { application } = require('express');
+const appListen = application.listen;
+application.listen = function (port, ...rest) {
+  if (port === 0 && typeof rest[0] !== 'string') return appListen.call(this, 0, '127.0.0.1', ...rest);
+  return appListen.call(this, port, ...rest);
+};
 const Test = require('supertest/lib/test');
 const serverAddress = Test.prototype.serverAddress;
 Test.prototype.serverAddress = function (app, path) {
