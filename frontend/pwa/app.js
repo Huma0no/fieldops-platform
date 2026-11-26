@@ -192,4 +192,17 @@ function showAuthenticated () {
   navigate('/')
 }
 
+// Day 3: an installed FieldOps resumed from the background is not a new start,
+// so it kept the catalog (and the app files) it had when first opened. On
+// returning to the foreground or coming back online it checks the catalog
+// version and asks the service worker for an update; new app files apply on
+// the next open (no reload here: returning from the camera is a resume too).
+function refreshOnResume () {
+  if (document.hidden || !getActiveTechnicianId()) return
+  preloadCatalog()
+  navigator.serviceWorker?.getRegistration().then(registration => registration?.update()).catch(() => {})
+}
+document.addEventListener('visibilitychange', refreshOnResume)
+window.addEventListener('online', refreshOnResume)
+
 boot()
