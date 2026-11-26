@@ -318,6 +318,7 @@ function PdfFlow({ onManualEntry }) {
       builderContactPhone:      extracted.builderContactPhone      ?? '',
       workType:                 extracted.workType                 ?? '',
       preSpecifiedThermostat:   extracted.preSpecifiedThermostat   ?? '',
+      preSpecifiedThermostatQty: 1,
       preIdentifiedAccessories: (extracted.preIdentifiedAccessories ?? []).join(', '),
       companyNotes:             extracted.companyNotes             ?? '',
     }
@@ -331,6 +332,7 @@ function PdfFlow({ onManualEntry }) {
         preIdentifiedAccessories: fields.preIdentifiedAccessories
           ? fields.preIdentifiedAccessories.split(',').map(s => s.trim()).filter(Boolean)
           : [],
+        preSpecifiedThermostatQty: parseInt(fields.preSpecifiedThermostatQty, 10) || 1,
         systems: editedSystems,
       }
       const result = await api.post(`/dispatch/batch/${batch.batchId}/call/${callIndex}/confirm`, body)
@@ -523,10 +525,15 @@ function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, o
               <FlagNote flag={flags.systems} />
               <div style={s.fieldRow}>
                 <label className="vd-label">{PDF_FIELD_LABELS.preSpecifiedThermostat}</label>
-                <SearchableSelect
-                  value={fields.preSpecifiedThermostat ?? ''} onChange={v => onFieldChange('preSpecifiedThermostat', v)}
-                  options={thermostatOptions} placeholder="Model or N/A" classes={s.selectClasses} allowFreeText={false}
-                />
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ flex: 1 }}>
+                    <SearchableSelect
+                      value={fields.preSpecifiedThermostat ?? ''} onChange={v => onFieldChange('preSpecifiedThermostat', v)}
+                      options={thermostatOptions} placeholder="Model or N/A" classes={s.selectClasses} allowFreeText={false}
+                    />
+                  </div>
+                  <input className="vd-input data" style={{ width: 64 }} type="number" min="1" aria-label="Thermostat quantity" value={fields.preSpecifiedThermostatQty ?? 1} onChange={e => onFieldChange('preSpecifiedThermostatQty', e.target.value)} />
+                </div>
               </div>
               <div style={s.fieldRow}>
                 <label className="vd-label">Accessories</label>
@@ -885,7 +892,7 @@ function ManualFlow() {
                   options={thermostatOptions} placeholder="Model or N/A" classes={m.selectClasses} allowFreeText={false}
                 />
               </div>
-              <input className="vd-input data" style={{ width: 64 }} type="number" min="1" aria-label="Thermostat quantity" value={draft.thermostatQty} onChange={e => setDraftField('thermostatQty', parseInt(e.target.value, 10) || 1)} />
+              <input className="vd-input data" style={{ width: 64 }} type="number" min="1" aria-label="Thermostat quantity" value={draft.thermostatQty} onChange={e => setDraftField('thermostatQty', e.target.value)} />
             </div>
           </div>
           <div>

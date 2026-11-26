@@ -109,6 +109,7 @@ The office's CP3000 route PDFs ("Microsoft Print to PDF") have no text layer: ev
 - **Accessories:** suggested only from a line that starts with `M#` (e.g. FIN180P, Dehum), flagged as suggestions. Accessories mentioned inside the notes are not added.
 - **Review:** flagged fields are highlighted (amber, dashed) with "Check: reason" so Dispatch checks them before Confirm.
 - **Review order (FT-01, 2026-11-23):** the call fields first (time, address, city/state/ZIP, subdivision, order, builder, contact, work type, company notes), then the systems (indoor, outdoor, coil per system), then Thermostat and Accessories, then Skip/Confirm. The whole review column scrolls as one area, so no field is ever squeezed out of view.
+- **Thermostat quantity (Day 3, 2026-11-25):** manual intake and PDF review both take the Thermostat model plus a quantity (default 1). The quantity becomes the thermostat visit item's quantity.
 - An AI fallback for other PDF formats is out of scope (QA-TRACKER FF-07).
 
 ### Origen mixto (PDF vs. manual)
