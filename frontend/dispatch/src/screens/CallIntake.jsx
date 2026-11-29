@@ -768,6 +768,9 @@ function ManualFlow({ resume }) {
 
   async function handleDeleteCall(visitId) {
     if (!session.batchId) return
+    // Final: the unreleased call is deleted, not cancelled (2026-11-29).
+    const call = session.confirmedCalls.find(c => c.visitId === visitId)
+    if (!window.confirm(`Delete ${call?.street || 'this call'}? It is removed for good and never reaches the Lobby.`)) return
     try {
       await api.delete(`/dispatch/batch/${session.batchId}/visits/${visitId}`)
     } catch (err) {
