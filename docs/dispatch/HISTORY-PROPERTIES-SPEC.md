@@ -12,6 +12,7 @@ Two related views in Dispatch: the permanent record of completed visits (History
 
 - Auto-loads the most recent 30 visits; "Load 30 more" pagination beyond that.
 - Single feed across all technicians — not split by technician.
+- Lists released calls only: a call still in Call Intake review (unreleased, `pending_review`) is not listed, in the feed or in an address's history (Day 3, 2026-11-29).
 - Row actions: **Details** opens the read-only terminal record; **Correct** opens that exact visit directly in Corrections. Details also offers **Correct Report**. Both correction entry points use the one audited Corrections editor; History never edits source data inline.
 - No Total column in the list view.
 

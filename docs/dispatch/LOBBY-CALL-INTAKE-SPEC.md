@@ -37,7 +37,15 @@ La captura manual **no es un flujo nuevo** — es un segundo origen para el mism
 |---|---|---|
 | Descartar | Solo la llamada en curso (form sin confirmar) | Antes de que exista como registro |
 | Eliminar llamada individual | Un registro ya confirmado del batch | Post-confirmación |
-| Eliminar batch completo | Toda la sesión | Explícito, separado de las anteriores |
+| Eliminar batch completo | Toda la sesión: borra el batch y sus llamadas no liberadas (igual que Discard, ver abajo) | Explícito, separado de las anteriores |
+
+### Interrupted review: resume or discard (Day 3, 2026-11-29)
+
+An unreleased batch (PDF or manual, still in review) is never left behind silently. When Call Intake opens — after a sign-in, a reload or a return to the screen — it shows a banner per unreleased batch: origin (PDF / Manual), when it started, and how many calls are confirmed of the total.
+- **Resume** opens it where it stopped: a PDF batch at its first unhandled call (or at Release to Lobby when every call was handled), without the PDF preview; a manual batch with its confirmed calls listed. Released calls are never part of it.
+- A PDF batch's extracted calls live only in server memory: after a server restart its unhandled calls are gone, so the banner offers **Discard** only. A manual batch can always be resumed (its calls are in the database).
+- **Discard** deletes the batch and its unreleased calls with their items and systems (hard delete: they were never released, so no record remains). Released calls are not touched.
+- This replaces the manual batch's browser-only restore of the session; the unconfirmed form in progress is still kept in the browser.
 
 ### Flujo de revisión
 
