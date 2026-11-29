@@ -118,16 +118,11 @@ function AppRoutes () {
           operator={session.dispatcher.name ?? session.dispatcher.username}
           onNavigate={(next) => { setActive(next); setScreenState(null) }}
           onLogout={logout}
+          alert={backupWarning && `${backupWarning.lastSuccessAt
+            ? `Backup overdue: newest backup ${formatBackupTime(backupWarning.lastSuccessAt)}, over 26 h ago.`
+            : 'Backup overdue: no successful backup found.'} Keep the pilot Mac plugged in, lid open.`}
         />
         <main className="vd-well">
-          {backupWarning && (
-            <div className="vd-alert global" role="alert">
-              {backupWarning.lastSuccessAt
-                ? `Backup overdue: the newest backup is from ${formatBackupTime(backupWarning.lastSuccessAt)}, more than 26 h ago.`
-                : 'Backup overdue: no successful backup found.'}
-              {' '}Keep the pilot Mac plugged in with the lid open.
-            </div>
-          )}
           <Screen
             initialVisitId={active === 'corrections' ? screenState?.visitId : undefined}
             onCorrectReport={(visitId) => { setScreenState({ visitId }); setActive('corrections') }}

@@ -25,11 +25,15 @@ function plateDate (date = new Date()) {
   return `${day} · ${month} ${date.getDate()} · ${date.getFullYear()}`.toUpperCase()
 }
 
-export default function NavBar ({ active, onNavigate, onLogout, operator }) {
+export default function NavBar ({ active, onNavigate, onLogout, operator, alert }) {
   return (
     <>
       <header className="vd-masthead">
         <div className="vd-brand">FieldOps · Dispatch</div>
+        {/* Global alert slot (backup-age warning, HOME-SCREEN-SPEC §2.6). */}
+        <div className="vd-masthead-center">
+          {alert && <div className="vd-alert global" role="alert">{alert}</div>}
+        </div>
         <div className="vd-meta">
           {operator && <><span className="vd-stencil">Operator</span><span>{operator}</span></>}
           <span className="vd-plaque">{plateDate()}</span>
