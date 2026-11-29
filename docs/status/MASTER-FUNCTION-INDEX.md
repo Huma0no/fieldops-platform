@@ -298,7 +298,7 @@ Pilot: Kristo as the only technician, real jobs, in parallel with the legacy app
 
 | # | Item | Status | Evidence | Minimum work |
 |---|---|---|---|---|
-| 1 | Server reachable from the phone (HTTPS), daily backups | MISSING | No hosting configuration; `src/index.js` serves only `/api`; the apps run on Vite dev servers; backups are a manual example in the runbook. Decision recorded in `docs/architecture/FIRST-LAUNCH-RUNBOOK.md` §5. | Build per the runbook decision: server on Kristo's PC, private access via Tailscale, nightly database + photos backup to a cloud-synced folder, one restore test. |
+| 1 | Server reachable from the phone (HTTPS), daily backups | READY (installed 2026-11-23) | Pilot on Kristo's Mac per `docs/architecture/FIRST-LAUNCH-RUNBOOK.md` §5: server under launchd, private HTTPS via Tailscale Serve, nightly database + photos backup to Google Drive, restore test passed (PP-02). | Keep the Mac plugged in with the lid open (§5.5). |
 | 2 | Username/password sign-in (FieldOps, Dispatch) | READY (automated) | `src/routes/auth.js`, `src/middleware/auth.js` (`auth_sessions`). | Device QA. |
 | 3 | Manual intake → Lobby → assign | READY | R-08 manual QA; Lobby assign. | — |
 | 4 | Workspace end to end, running total | READY (automated + 390 px runs) | W1–W3; phone and server totals matched. | Device QA. |
@@ -315,8 +315,8 @@ Pilot: Kristo as the only technician, real jobs, in parallel with the legacy app
 |---|---|---|
 | C1 / CC-17 | Downloaded SCALE/FAN photos had no GPS (phone copy) | Resolved 2026-11-19 |
 | C2 / CC-18 | Global per-IP request cap (100/15 min) exhausted by Lobby polling | Resolved 2026-11-19: only sign-in is rate limited |
-| C3 | No frontend serving / HTTPS | Open — part of item 1 |
-| C4 / CC-19 | Intermittent full-suite failures (completion 403 test, Dispatch PDF tests) | Open — investigated, not an authorization race; root cause undetermined (QA-TRACKER CC-19) |
+| C3 | No frontend serving / HTTPS | Resolved 2026-11-23: the server serves both apps; HTTPS via Tailscale Serve (item 1) |
+| C4 / CC-19 | Intermittent full-suite failures (completion 403 test, Dispatch PDF tests) | Resolved 2026-11-29 (QA-TRACKER D3-05): supertest's test server listened on every interface while requests went to 127.0.0.1:<port>, which another local process could own; it now binds 127.0.0.1 |
 | C5 / CC-20 | `schema.sql` lacked DROPs; `db:setup` could not reset an empty DB | Resolved 2026-11-19 |
 | C6 | Most Lennox models have no 30 ft charge (Weigh-In opens empty) | Open — catalog review (item 9) |
 | C7 | `cors()` unrestricted | Open — low; private Tailscale access limits exposure |
