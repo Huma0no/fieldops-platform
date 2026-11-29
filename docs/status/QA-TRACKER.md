@@ -182,6 +182,18 @@ Pilot jobs: 2 completed, 1 cancelled, all Reports accepted by the server at once
 | D2-03 | Collapsed card: the line under the address read "— · —" (it read field names the server never sends); the sort compared nothing. Kristo: no work type on the collapsed card. | Medium | 🟢 Fixed 2026-11-25: Subdivision · Builder; sort by scheduled time. Device QA pending | `fieldops/MY-CALLS-SPEC.md` (Collapsed card) |
 | D2-04 | Load Sheet Summary ignored quantities changed in FieldOps (it counted only items loaded by expanding a card). | Low | 🟢 Fixed 2026-11-25: reads each call's Local Visit Draft. Device QA pending | `fieldops/MY-CALLS-SPEC.md` (Load Sheet Summary) |
 
+## Field test findings — Day 3 (2026-11-25)
+
+Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → History.
+
+| ID | Finding | Priority | Status | Reference |
+|---|---|---|---|---|
+| D3-01 | Two `pending_review` calls in History (5531 Dovish Brook, 6806 Sleepy Orange) with no date, technician or total. Trace: a PDF review left half-done (2 of 3 confirmed) when signing in to FieldOps on the same browser signed Dispatch out (PP-04); the PDF was uploaded again and released. Not from FieldOps: Start only updates, and no row was written after 2026-11-25 19:20 UTC. | High | 🟢 Fixed 2026-11-29: per-app sessions (PP-04); Unfinished review banner to Resume or Discard; History lists released calls only. Pilot rows: cleanup pending Kristo's approval | `dispatch/LOBBY-CALL-INTAKE-SPEC.md`, `dispatch/HISTORY-PROPERTIES-SPEC.md` |
+| D3-02 | Mac browser FieldOps listed old calls and Start did nothing: drafts of calls reported from the phone never left that browser's list, and a refused Start was silent. | Medium | 🟢 Fixed 2026-11-29: while the server answers, its list wins; a refused Start says why and refreshes. The server already rejected Start and Workspace writes on finished visits (tests added). | `fieldops/MY-CALLS-SPEC.md` |
+| D3-03 | Dispatch Intake: thermostat quantity could not be set (manual reset to 1 on each keystroke; PDF review had no input). | Medium | 🟢 Fixed 2026-11-25 | `dispatch/LOBBY-CALL-INTAKE-SPEC.md` |
+| D3-04 | EEV Wire missing from +Add on the phone: the app kept the catalog and app files loaded at start until fully reopened. | Medium | 🟢 Fixed 2026-11-25: catalog and update check on resume. Device QA pending | `OFFLINE-FIRST-CONTRACT.md` |
+| D3-05 | Full test suite failed intermittently (a different test each run). Root cause: supertest's server listened on every interface while requests went to 127.0.0.1:<port>, which another local process could own. | Medium | 🟢 Fixed 2026-11-29 (test isolation) | `jest.setup.js` |
+
 ## Future features (out of current scope)
 
 | ID | Feature | Reference |
@@ -215,6 +227,7 @@ Pilot jobs: 2 completed, 1 cancelled, all Reports accepted by the server at once
 11. My Calls card (Kristo, Day 2): a quick call button to the contact.
 12. My Calls card (Kristo, Day 2): Company notes collapsed at the bottom of the card.
 13. My Calls card (Kristo, Day 2): the address's visit history, collapsed in the card.
+14. Next visit at the same house and system (Kristo, Day 3): partial Weigh-In and checklist answers carry over, shown with a subtle "from previous visit" label, editable.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
