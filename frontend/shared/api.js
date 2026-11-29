@@ -1,8 +1,15 @@
 /** Shared same-origin API client for Dispatch and FieldOps. */
 const BASE_URL = '/api'
 
+// PP-04: Dispatch and FieldOps share one origin but keep separate sessions.
+// Each request names its app, and each app keeps its signed-in user under its
+// own key. FieldOps is the default; Dispatch calls setApiApp('dispatch') first.
+let sessionApp = 'fieldops'
+export function setApiApp (app) { sessionApp = app }
+export function userStorageKey () { return sessionApp === 'dispatch' ? 'dispatch:user' : 'technician' }
+
 async function request (method, path, body = null, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...options.headers }
+  const headers = { 'Content-Type': 'application/json', 'X-FieldOps-App': sessionApp, ...options.headers }
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())) {
     headers['X-FieldOps-Request'] = '1'
   }
@@ -14,7 +21,7 @@ async function request (method, path, body = null, options = {}) {
   })
 
   if (response.status === 401) {
-    localStorage.removeItem('technician')
+    localStorage.removeItem(userStorageKey())
     window.dispatchEvent(new CustomEvent('auth:expired'))
     const err = new Error('Unauthorized')
     err.status = 401
@@ -44,11 +51,11 @@ async function upload (path, formData) {
   const response = await fetch(`${BASE_URL}${path}`, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'X-FieldOps-Request': '1' },
+    headers: { 'X-FieldOps-Request': '1', 'X-FieldOps-App': sessionApp },
     body: formData,
   })
   if (response.status === 401) {
-    localStorage.removeItem('technician')
+    localStorage.removeItem(userStorageKey())
     window.dispatchEvent(new CustomEvent('auth:expired'))
     const err = new Error('Unauthorized')
     err.status = 401

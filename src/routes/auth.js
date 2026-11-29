@@ -2,11 +2,10 @@ const express = require('express');
 const crypto = require('crypto');
 const { promisify } = require('util');
 const { pool } = require('../db/pool');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, sessionCookieName } = require('../middleware/auth');
 
 const router = express.Router();
 const scrypt = promisify(crypto.scrypt);
-const SESSION_COOKIE = 'fieldops_session';
 const MIN_PASSWORD_LENGTH = 12;
 const KEEP_SIGNED_IN_MS = 7 * 24 * 60 * 60 * 1000;
 const MIN_SESSION_MS = 60 * 60 * 1000;
@@ -82,14 +81,15 @@ function sessionExpiry(keepSignedIn, now = new Date(), timeZone = COMPANY_TIME_Z
   return next - now < MIN_SESSION_MS ? nextLocalHour(next, SESSION_END_HOUR, timeZone) : next;
 }
 
-function sessionCookie(token, expiresAt) {
+// The cookie of the app the request comes from (PP-04).
+function sessionCookie(req, token, expiresAt) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${token}; Path=/api; HttpOnly; SameSite=Strict; Expires=${expiresAt.toUTCString()}${secure}`;
+  return `${sessionCookieName(req)}=${token}; Path=/api; HttpOnly; SameSite=Strict; Expires=${expiresAt.toUTCString()}${secure}`;
 }
 
-function clearSessionCookie() {
+function clearSessionCookie(req) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=; Path=/api; HttpOnly; SameSite=Strict; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`;
+  return `${sessionCookieName(req)}=; Path=/api; HttpOnly; SameSite=Strict; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`;
 }
 
 function publicUser(row) {
@@ -149,7 +149,7 @@ router.post('/login', async (req, res, next) => {
     } finally {
       client.release();
     }
-    res.set('Set-Cookie', sessionCookie(token, expiresAt));
+    res.set('Set-Cookie', sessionCookie(req, token, expiresAt));
     res.json({ user: publicUser(account), expiresAt: expiresAt.toISOString() });
   } catch (err) {
     next(err);
@@ -232,7 +232,7 @@ router.post('/logout', authenticate, async (req, res, next) => {
       'UPDATE auth_sessions SET revoked_at = $1 WHERE token_hash = $2 AND revoked_at IS NULL',
       [new Date().toISOString(), req.sessionTokenHash]
     );
-    res.set('Set-Cookie', clearSessionCookie());
+    res.set('Set-Cookie', clearSessionCookie(req));
     res.json({ loggedOut: true });
   } catch (err) {
     next(err);

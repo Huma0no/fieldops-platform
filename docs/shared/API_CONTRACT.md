@@ -41,7 +41,7 @@ POST /api/auth/login
   body: { username, password, keepSignedIn? }   username is case-insensitive; keepSignedIn defaults to true
   returns: { user: { id, name, username, role, mustChangePassword }, expiresAt }
            role: DISPATCH_OWNER | DISPATCHER | TECHNICIAN
-  effect: sets cookie fieldops_session (HttpOnly, SameSite=Strict, Path=/api, Expires=expiresAt; Secure in production)
+  effect: sets the app's session cookie — fieldops_session, or dispatch_session when the request carries X-FieldOps-App: dispatch (PP-04) — (HttpOnly, SameSite=Strict, Path=/api, Expires=expiresAt; Secure in production)
   fails: 401 with the same body for an unknown username, a wrong password, or an inactive account
   rate limit: 10 attempts per 15 minutes per client IP — the only rate-limited
               route; authenticated routes have no per-IP cap (CC-18, 2026-11-19)

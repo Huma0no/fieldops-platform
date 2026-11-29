@@ -1,12 +1,12 @@
 /** Shared session state for the Dispatch panel. */
 import { createContext, useContext, useState, useEffect } from 'react'
-import { api } from '@shared/api.js'
+import { api, userStorageKey } from '@shared/api.js'
 
 const AuthContext = createContext(null)
 
 function getSession () {
   try {
-    const raw = localStorage.getItem('technician')
+    const raw = localStorage.getItem(userStorageKey())
     return raw ? { dispatcher: JSON.parse(raw) } : null
   } catch (_) {
     return null
@@ -18,7 +18,7 @@ export function AuthProvider ({ children }) {
 
   useEffect(() => {
     function onExpired () {
-      localStorage.removeItem('technician')
+      localStorage.removeItem(userStorageKey())
       setSession(null)
     }
     window.addEventListener('auth:expired', onExpired)
@@ -32,13 +32,13 @@ export function AuthProvider ({ children }) {
   }, [])
 
   function login (user) {
-    localStorage.setItem('technician', JSON.stringify(user))
+    localStorage.setItem(userStorageKey(), JSON.stringify(user))
     setSession({ dispatcher: user })
   }
 
   async function logout () {
     try { await api.post('/auth/logout', {}) } catch (_) {}
-    localStorage.removeItem('technician')
+    localStorage.removeItem(userStorageKey())
     setSession(null)
   }
 

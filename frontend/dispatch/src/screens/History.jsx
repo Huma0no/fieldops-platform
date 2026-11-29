@@ -403,8 +403,8 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onCorrectReport
               {visit.photos.map(p => (
                 <figure key={p.id} className="vd-photo">
                   {p.storedAt
-                    ? <a href={`/api/visits/${visit.id}/photos/${p.id}`} target="_blank" rel="noreferrer">
-                        <img src={`/api/visits/${visit.id}/photos/${p.id}`} alt={p.slug} />
+                    ? <a href={`/api/visits/${visit.id}/photos/${p.id}?app=dispatch`} target="_blank" rel="noreferrer">
+                        <img src={`/api/visits/${visit.id}/photos/${p.id}?app=dispatch`} alt={p.slug} />
                       </a>
                     : <div className="pending">Upload pending</div>}
                   <figcaption>

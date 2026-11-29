@@ -10,12 +10,21 @@ function readCookie(req, name) {
   return null;
 }
 
+// PP-04: Dispatch and FieldOps share one origin, so each keeps its own
+// session cookie. The client names its app (X-FieldOps-App, or ?app= on links
+// that cannot send headers, e.g. a Dispatch photo <img>); FieldOps by default.
+const SESSION_COOKIES = { fieldops: 'fieldops_session', dispatch: 'dispatch_session' };
+function sessionCookieName(req) {
+  const app = req.headers['x-fieldops-app'] ?? req.query?.app;
+  return app === 'dispatch' ? SESSION_COOKIES.dispatch : SESSION_COOKIES.fieldops;
+}
+
 function isUnsafeMethod(method) {
   return !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
 }
 
 async function authenticate(req, res, next) {
-  const cookieToken = readCookie(req, 'fieldops_session');
+  const cookieToken = readCookie(req, sessionCookieName(req));
   const authorization = req.headers.authorization;
   const bearerToken = authorization?.startsWith('Bearer ') ? authorization.slice(7) : null;
   const token = cookieToken || bearerToken;
@@ -69,4 +78,4 @@ function requirePasswordChanged(req, res, next) {
   next();
 }
 
-module.exports = { authenticate, requireRole, requirePasswordChanged, readCookie };
+module.exports = { authenticate, requireRole, requirePasswordChanged, readCookie, sessionCookieName };

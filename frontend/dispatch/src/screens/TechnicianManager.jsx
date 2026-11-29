@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect } from 'react'
-import { api } from '@shared/api.js'
+import { api, userStorageKey } from '@shared/api.js'
 
 export default function TechnicianManager () {
   const [technicians, setTechnicians] = useState([])
@@ -16,7 +16,7 @@ export default function TechnicianManager () {
   const [selectedId, setSelectedId] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   let isOwner = false
-  try { isOwner = JSON.parse(localStorage.getItem('technician') ?? '{}').role === 'DISPATCH_OWNER' } catch (_) {}
+  try { isOwner = JSON.parse(localStorage.getItem(userStorageKey()) ?? '{}').role === 'DISPATCH_OWNER' } catch (_) {}
 
   useEffect(() => { loadTechnicians() }, [])
 
