@@ -97,7 +97,7 @@ Decided 2026-11-19 (QA-TRACKER PP-02). **Status: installed 2026-11-23** at commi
 5. Dispatch on the Mac: `https://<mac>.<tailnet>.ts.net/dispatch/`. FieldOps and Dispatch share one origin, so in the same browser they share the sign-in cookie: use Dispatch on the Mac and FieldOps on the phone.
 
 ### 5.5 Keep the Mac awake during work
-1. **[Kristo]** Keep the MacBook Air plugged in with the lid open.
+1. **[Kristo] Hard requirement: the MacBook Air stays plugged in with the lid open, always.** A closed lid sleeps the Mac whatever `pmset` says ("Clamshell Sleep"): the pilot stops answering and the nightly backup does not run. On 2026-11-26..28 a closed lid cost three nightly backups. Dispatch shows a warning when the newest backup is older than 26 h (§5.6).
 2. **[Kristo]** `sudo pmset -c sleep 0 disksleep 0 displaysleep 15` (on power: never sleeps; the display may).
 3. System Preferences → Battery → Power Adapter (macOS 12 laptops; "Energy Saver" on desktops): tick "Prevent your Mac from automatically sleeping when the display is off". Step 2 already ticks it; check it. Before step 2 the Mac slept after 1 minute on power.
 

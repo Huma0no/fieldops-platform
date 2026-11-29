@@ -228,6 +228,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 12. My Calls card (Kristo, Day 2): Company notes collapsed at the bottom of the card.
 13. My Calls card (Kristo, Day 2): the address's visit history, collapsed in the card.
 14. Next visit at the same house and system (Kristo, Day 3): partial Weigh-In and checklist answers carry over, shown with a subtle "from previous visit" label, editable.
+15. History (CLOSED section; Kristo, 2026-11-29): tap/click anywhere on a record's address expands it, pushing the records below down; tapping its header or outside collapses it; opening another record collapses the current one.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
