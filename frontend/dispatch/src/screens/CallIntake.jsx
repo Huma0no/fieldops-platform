@@ -38,23 +38,20 @@ function emptySession() {
   return { batchId: null, confirmedCalls: [] }
 }
 
-function loadStoredSession() {
+// Only the unconfirmed form stays in the browser. An unreleased batch comes
+// back from the server through the Unfinished review banner (Day 3).
+function loadStoredDraft() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { session: emptySession(), draft: emptyDraft() }
-    const stored = JSON.parse(raw)
-    return {
-      session: { batchId: stored.batchId || null, confirmedCalls: stored.confirmedCalls || [] },
-      draft: stored.draft || emptyDraft(),
-    }
+    return (raw && JSON.parse(raw).draft) || emptyDraft()
   } catch {
-    return { session: emptySession(), draft: emptyDraft() }
+    return emptyDraft()
   }
 }
 
-function saveToStorage(session, draft) {
+function saveToStorage(draft) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...session, draft }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ draft }))
   } catch {}
 }
 
@@ -197,11 +194,46 @@ function MultiSelectChips({ value, onChange, options, placeholder, classes, allo
 // ── Root ───────────────────────────────────────────────────
 
 export default function CallIntake() {
-  const stored = loadStoredSession()
-  const [mode, setMode] = useState(stored.session.batchId ? 'manual' : 'pdf')
+  const [mode, setMode] = useState('pdf')
+  const [openBatches, setOpenBatches] = useState([])
+  const [resume, setResume] = useState(null)   // { ...batch } being resumed
+
+  // Day 3: an unreleased batch (an interrupted review) is offered on every
+  // visit to Call Intake: Resume where it stopped, or Discard it.
+  useEffect(() => {
+    api.get('/dispatch/batches/open').then(setOpenBatches).catch(() => setOpenBatches([]))
+  }, [])
+
+  function resumeBatch(batch) {
+    setOpenBatches(list => list.filter(b => b.batchId !== batch.batchId))
+    setResume(batch)
+    setMode(batch.origin === 'manual' ? 'manual' : 'pdf')
+  }
+
+  async function discardBatch(batch) {
+    const n = batch.confirmedCalls.length
+    if (!window.confirm(`Discard this unfinished review? ${n} confirmed call${n !== 1 ? 's are' : ' is'} deleted; nothing is released.`)) return
+    try {
+      await api.delete(`/dispatch/batch/${batch.batchId}`)
+      setOpenBatches(list => list.filter(b => b.batchId !== batch.batchId))
+    } catch (err) {
+      console.error('discard failed:', err)
+    }
+  }
 
   return (
     <div style={s.page}>
+      {openBatches.map(batch => (
+        <div key={batch.batchId} className="vd-unit" style={s.resumeBanner} role="status">
+          <p className="vd-hint" style={s.flush}>
+            Unfinished {batch.origin === 'manual' ? 'manual' : 'PDF'} review from {formatBatchTime(batch.createdAt)}: {batch.confirmedCalls.length} of {batch.totalCalls} confirmed{batch.resumable ? '' : ' — its PDF calls were lost in a server restart'}.
+          </p>
+          <div style={s.resumeActions}>
+            {batch.resumable && <button type="button" className="vd-key dark" onClick={() => resumeBatch(batch)}>Resume</button>}
+            <button type="button" className="vd-key" onClick={() => discardBatch(batch)}>Discard</button>
+          </div>
+        </div>
+      ))}
       <div style={s.modeBar}>
         <div className="vd-rocker" role="group" aria-label="Intake mode">
           <button type="button" className={mode === 'pdf' ? 'on' : ''} aria-pressed={mode === 'pdf'} onClick={() => setMode('pdf')}>
@@ -212,14 +244,16 @@ export default function CallIntake() {
           </button>
         </div>
       </div>
-      {mode === 'pdf' ? <PdfFlow onManualEntry={() => setMode('manual')} /> : <ManualFlow />}
+      {mode === 'pdf'
+        ? <PdfFlow onManualEntry={() => setMode('manual')} resume={resume?.origin === 'pdf' ? resume : null} />
+        : <ManualFlow resume={resume?.origin === 'manual' ? resume : null} />}
     </div>
   )
 }
 
 // ── PDF flow (existing logic, unchanged) ───────────────────
 
-function PdfFlow({ onManualEntry }) {
+function PdfFlow({ onManualEntry, resume }) {
   const [stage, setStage]             = useState(STAGE.UPLOAD)
   const [uploading, setUploading]     = useState(false)
   const [uploadError, setUploadError] = useState('')
@@ -247,6 +281,20 @@ function PdfFlow({ onManualEntry }) {
   useEffect(() => {
     return () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }
   }, [pdfUrl])
+
+  // Resume an interrupted PDF review at its first unhandled call (Day 3).
+  useEffect(() => {
+    if (!resume) return
+    setBatch({ batchId: resume.batchId, totalCalls: resume.totalCalls })
+    setPdfUrl(null)
+    if (resume.nextIndex > resume.totalCalls) {
+      setStage(STAGE.DONE)
+    } else {
+      setStage(STAGE.REVIEW)
+      setCallIndex(resume.nextIndex)
+      loadCall(resume.batchId, resume.nextIndex)
+    }
+  }, [resume])
 
   const handleFile = useCallback(async (file) => {
     if (!file || file.type !== 'application/pdf') {
@@ -593,10 +641,9 @@ function PdfDoneStage({ batch, onRelease, releasing, result }) {
 
 // ── Manual flow ────────────────────────────────────────────
 
-function ManualFlow() {
-  const { session: initSession, draft: initDraft } = loadStoredSession()
-  const [session, setSession]           = useState(initSession)
-  const [draft, setDraft]               = useState(initDraft)
+function ManualFlow({ resume }) {
+  const [session, setSession]           = useState(emptySession)
+  const [draft, setDraft]               = useState(loadStoredDraft)
   const [suggestions, setSuggestions]   = useState([])
   const [showSuggest, setShowSuggest]   = useState(false)
   const [detailsOpen, setDetailsOpen]   = useState(false)
@@ -613,8 +660,13 @@ function ManualFlow() {
   const outdoorOptions    = equipmentOptions(catalog.outdoorEquipment)
 
   useEffect(() => {
-    saveToStorage(session, draft)
-  }, [session, draft])
+    saveToStorage(draft)
+  }, [draft])
+
+  // Resume an unreleased manual batch with its confirmed calls (Day 3).
+  useEffect(() => {
+    if (resume) setSession({ batchId: resume.batchId, confirmedCalls: resume.confirmedCalls })
+  }, [resume])
 
   function setDraftField(key, val) {
     setDraft(d => ({ ...d, [key]: val }))
@@ -1007,7 +1059,17 @@ function buildBody(draft, batchId) {
 
 // ── Styles: layout only. Look comes from dispatch.css (vd-*) ─
 
+function formatBatchTime(iso) {
+  try {
+    return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  } catch {
+    return iso
+  }
+}
+
 const s = {
+  resumeBanner: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', marginBottom: 12, flexWrap: 'wrap' },
+  resumeActions: { display: 'flex', gap: 8 },
   page: { flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   modeBar: { display: 'flex', alignItems: 'center', gap: 16, padding: '16px 18px 0', flexShrink: 0 },
   center: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', overflowY: 'auto' },
