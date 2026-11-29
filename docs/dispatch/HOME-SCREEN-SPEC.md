@@ -53,7 +53,7 @@ Full section list (order matters, left to right in nav): **Home, PDF Intake, Lob
 
 ## 2.6 Backup-age warning (global alert, 2026-11-29)
 
-Built before Home, as a **global alert** (Kristo): a thin strip at the top of Dispatch, above every section, shown only when the newest successful backup is older than 26 hours (or none is found); nothing renders otherwise. It reads the backup job's last success from its log (`BACKUP_LOG_PATH`, `docs/architecture/FIRST-LAUNCH-RUNBOOK.md` §5.6); with the variable unset (development) no warning is shown. Its placement may move to Home when Home is built.
+Built before Home, as a **global alert** (Kristo): it sits in the empty center of the masthead row, between "FieldOps · Dispatch" and OPERATOR/date, so it is visible from every section (Kristo's design, 2026-11-29; it replaced a strip above the sections). It is shown only when the newest successful backup is older than 26 hours (or none is found); nothing renders otherwise. The planned global search bar may later share that row. It reads the backup job's last success from its log (`BACKUP_LOG_PATH`, `docs/architecture/FIRST-LAUNCH-RUNBOOK.md` §5.6); with the variable unset (development) no warning is shown. Its placement may move to Home when Home is built.
 
 ## 3. User indicator
 

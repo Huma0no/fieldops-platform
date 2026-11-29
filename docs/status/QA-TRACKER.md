@@ -229,6 +229,10 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 13. My Calls card (Kristo, Day 2): the address's visit history, collapsed in the card.
 14. Next visit at the same house and system (Kristo, Day 3): partial Weigh-In and checklist answers carry over, shown with a subtle "from previous visit" label, editable.
 15. History (CLOSED section; Kristo, 2026-11-29): tap/click anywhere on a record's address expands it, pushing the records below down; tapping its header or outside collapses it; opening another record collapses the current one.
+16. Call Intake: an unfinished review resumes on its own, without pressing Resume.
+17. Call Intake: a Discard button inside the PDF review.
+18. Call Intake: re-read the stored PDF to allow Resume after a server restart (today Discard only).
+19. Dispatch global search bar — decided pattern: a header search in the masthead row, separate from each screen's local filters.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).

@@ -36,7 +36,7 @@ La captura manual **no es un flujo nuevo** — es un segundo origen para el mism
 | Acción | Alcance | Cuándo aplica |
 |---|---|---|
 | Descartar | Solo la llamada en curso (form sin confirmar) | Antes de que exista como registro |
-| Eliminar llamada individual | Un registro ya confirmado del batch: se borra (hard delete, como Discard), nunca llega a History (2026-11-29) | Post-confirmación |
+| Eliminar llamada individual | Un registro ya confirmado del batch: se borra (hard delete, como Discard), nunca llega a History; pide confirmación antes, porque es definitivo (2026-11-29) | Post-confirmación |
 | Eliminar batch completo | Toda la sesión: borra el batch y sus llamadas no liberadas (igual que Discard, ver abajo) | Explícito, separado de las anteriores |
 
 ### Interrupted review: resume or discard (Day 3, 2026-11-29)
