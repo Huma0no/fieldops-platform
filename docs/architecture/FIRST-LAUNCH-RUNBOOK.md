@@ -18,6 +18,8 @@
 - `NODE_ENV=production` so the session cookie is `Secure` (requires HTTPS).
 - Node 22.13 or later (`engines` in `package.json`; pdf.js needs it). PDF Intake OCR runs in-process and offline: `pdfjs-dist`, `@napi-rs/canvas` (prebuilt binaries, no system libraries) and `tesseract.js` with the English model from `@tesseract.js-data/eng`. No OCR service or download at runtime. A route page takes about 5–10 s.
 - `PHOTO_STORAGE_DIR`: folder where photos are stored (default `data/photos/` in the app folder). It must persist across deploys (a mounted disk on a PaaS).
+- `INTAKE_STORAGE_DIR`: folder for uploaded route PDFs while their batch is unreleased (default `data/intake/`); Release to Lobby and Discard delete each file. Not backed up: a lost file only removes the preview on Resume.
+- `BACKUP_LOG_PATH`: the nightly backup job's log; Dispatch warns when its newest "backup ok" line is older than 26 h. Unset: no warning.
 
 **Backup:** with each database backup, take a dated copy of the photos folder, for example `tar -czf photos-$(date +%F).tar.gz -C "$PHOTO_STORAGE_DIR" .` next to `fieldops-$(date +%F).sql.gz`. Restore both from the same date.
 
@@ -64,6 +66,8 @@ Decided 2026-11-19 (QA-TRACKER PP-02). **Status: installed 2026-11-23** at commi
    TRUST_PROXY=1
    COMPANY_TIME_ZONE=America/Chicago
    PHOTO_STORAGE_DIR=/Users/chrismaldo/fieldops-pilot/photos
+   INTAKE_STORAGE_DIR=/Users/chrismaldo/fieldops-pilot/intake
+   BACKUP_LOG_PATH=/Users/chrismaldo/fieldops-pilot/logs/backup.log
    DISPATCH_BOOTSTRAP_PASSWORD=<12+ characters; remove after first sign-in>
    ```
 4. `cd ~/fieldops-pilot/app && npm run db:setup` (schema + catalog seed; records all migrations).

@@ -286,6 +286,8 @@ textarea.vd-input { resize: vertical; line-height: 1.5; }
   box-shadow: 4px 4px 0 rgba(16, 16, 16, 0.22);
 }
 .vd-error { color: var(--vd-heat); font-size: 12px; margin: 0; }
+/* Global alert: a thin strip above every section (backup-age warning). */
+.vd-alert.global { align-items: center; padding: 6px 12px; margin-bottom: 10px; box-shadow: none; font-size: 12px; font-weight: 700; }
 
 /* ── Shell ────────────────────────────────────────────── */
 .vd-shell { height: 100dvh; padding: 16px; display: flex; }

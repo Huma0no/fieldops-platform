@@ -448,6 +448,30 @@ router.delete('/batch/:batchId', requireRole('owner', 'dispatcher'), async (req,
   }
 });
 
+// GET /api/dispatch/backup-status — backup-age warning (HOME-SCREEN-SPEC §2.6).
+// Reads the newest "backup ok" line the nightly job writes to its log
+// (BACKUP_LOG_PATH, FIRST-LAUNCH-RUNBOOK §5.6); its stamp is the Mac's local
+// time, the server's own. Unset (development): no warning.
+const BACKUP_MAX_AGE_MS = 26 * 60 * 60 * 1000;
+router.get('/backup-status', requireRole('owner', 'dispatcher'), async (req, res, next) => {
+  try {
+    const logPath = process.env.BACKUP_LOG_PATH;
+    if (!logPath) return res.json({ configured: false, stale: false, lastSuccessAt: null });
+    const text = await fs.promises.readFile(logPath, 'utf8').catch(() => '');
+    const stamps = [...text.matchAll(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) backup ok/gm)]
+      .map(m => new Date(`${m[1]}T${m[2]}`))
+      .filter(d => !Number.isNaN(d.getTime()));
+    const last = stamps.length ? new Date(Math.max(...stamps)) : null;
+    res.json({
+      configured: true,
+      lastSuccessAt: last ? last.toISOString() : null,
+      stale: !last || Date.now() - last.getTime() > BACKUP_MAX_AGE_MS,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/dispatch/lobby
 router.get('/lobby', requireRole('owner', 'dispatcher'), async (req, res, next) => {
   try {

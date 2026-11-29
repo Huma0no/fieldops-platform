@@ -57,6 +57,27 @@ function Toast ({ id, msg, onDismiss }) {
   )
 }
 
+// Backup-age warning (HOME-SCREEN-SPEC §2.6): checked on load, every hour and
+// when the window regains focus; null while the newest backup is recent.
+function useBackupWarning (active) {
+  const [warning, setWarning] = useState(null)
+  useEffect(() => {
+    if (!active) return
+    const check = () => api.get('/dispatch/backup-status')
+      .then(status => setWarning(status.stale ? status : null))
+      .catch(() => {})
+    check()
+    const timer = setInterval(check, 60 * 60 * 1000)
+    window.addEventListener('focus', check)
+    return () => { clearInterval(timer); window.removeEventListener('focus', check) }
+  }, [active])
+  return warning
+}
+
+function formatBackupTime (iso) {
+  return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
 const spinStyle = document.createElement('style')
 spinStyle.textContent = `@keyframes spin { to { transform: rotate(360deg); } }`
 document.head.appendChild(spinStyle)
@@ -80,6 +101,7 @@ function AppRoutes () {
   const [active, setActive] = useState('intake')
   const [screenState, setScreenState] = useState(null)
   const { toasts, dismiss } = useCompletionToasts(!!session)
+  const backupWarning = useBackupWarning(!!session)
 
   if (!session) return <Auth />
   if (!['DISPATCH_OWNER', 'DISPATCHER', 'owner', 'dispatcher'].includes(session.dispatcher.role)) return <Auth />
@@ -98,6 +120,14 @@ function AppRoutes () {
           onLogout={logout}
         />
         <main className="vd-well">
+          {backupWarning && (
+            <div className="vd-alert global" role="alert">
+              {backupWarning.lastSuccessAt
+                ? `Backup overdue: the newest backup is from ${formatBackupTime(backupWarning.lastSuccessAt)}, more than 26 h ago.`
+                : 'Backup overdue: no successful backup found.'}
+              {' '}Keep the pilot Mac plugged in with the lid open.
+            </div>
+          )}
           <Screen
             initialVisitId={active === 'corrections' ? screenState?.visitId : undefined}
             onCorrectReport={(visitId) => { setScreenState({ visitId }); setActive('corrections') }}
