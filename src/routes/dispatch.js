@@ -12,6 +12,20 @@ const upload = multer({ storage: multer.memoryStorage() });
 // In-memory cache: batchId → calls array (from route sheet OCR)
 const batchCallsCache = new Map();
 
+// The uploaded route PDF, kept on disk while its batch is unreleased so a
+// resumed review shows it again (LOBBY-CALL-INTAKE-SPEC, Interrupted review).
+// Release to Lobby and Discard delete it.
+const fs = require('fs');
+const path = require('path');
+const intakeDir = () => path.resolve(process.env.INTAKE_STORAGE_DIR || 'data/intake');
+const intakePdfPath = batchId => path.join(intakeDir(), `${path.basename(batchId)}.pdf`);
+function removeIntakePdf(batchId) {
+  fs.rm(intakePdfPath(batchId), { force: true }, () => {});
+}
+
+// Rows an unreleased call can have; deleted with it (Discard, single delete).
+const UNRELEASED_VISIT_ROWS = ['visit_items', 'visit_services', 'visit_systems', 'visit_system_changes', 'edit_log'];
+
 // POST /api/dispatch/parse-pdf
 router.post('/parse-pdf', requireRole('owner', 'dispatcher'), upload.single('pdf'), async (req, res, next) => {
   try {
@@ -42,6 +56,8 @@ router.post('/parse-pdf', requireRole('owner', 'dispatcher'), upload.single('pdf
     const batchId = batchResult.rows[0].id;
 
     batchCallsCache.set(batchId, calls);
+    await fs.promises.mkdir(intakeDir(), { recursive: true });
+    await fs.promises.writeFile(intakePdfPath(batchId), req.file.buffer);
 
     res.json({
       batchId,
@@ -220,6 +236,7 @@ router.post('/batch/:batchId/release-to-lobby', requireRole('owner', 'dispatcher
       );
 
       await client.query('COMMIT');
+      removeIntakePdf(batchId);
 
       const visitIds = releaseResult.rows.map((r) => r.id);
       res.json({ releasedCount: visitIds.length, visitIds });
@@ -307,22 +324,34 @@ router.post('/visits/create-manual', requireRole('owner', 'dispatcher'), async (
 });
 
 // DELETE /api/dispatch/batch/:batchId/visits/:visitId
+// An unreleased call is deleted with its rows, like Discard, so it never
+// reaches History (2026-11-29). The batch counts it as skipped, which keeps
+// Release to Lobby's expected count right.
 router.delete('/batch/:batchId/visits/:visitId', requireRole('owner', 'dispatcher'), async (req, res, next) => {
+  const { batchId, visitId } = req.params;
+  const client = await pool.connect();
   try {
-    const { batchId, visitId } = req.params;
-    const result = await pool.query(
-      `UPDATE visits SET status = 'cancelled'
-       WHERE id = $1 AND batch_id = $2 AND status = 'pending_review'
-       RETURNING id`,
+    await client.query('BEGIN');
+    const found = await client.query(
+      "SELECT id FROM visits WHERE id = $1 AND batch_id = $2 AND status = 'pending_review' FOR UPDATE",
       [visitId, batchId]
     );
-    if (result.rowCount === 0) {
+    if (found.rowCount === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Call not found or already processed' });
     }
-    await pool.query('UPDATE pdf_batches SET skipped_count = skipped_count + 1 WHERE id = $1', [batchId]);
+    for (const table of UNRELEASED_VISIT_ROWS) {
+      await client.query(`DELETE FROM ${table} WHERE visit_id = $1`, [visitId]);
+    }
+    await client.query('DELETE FROM visits WHERE id = $1', [visitId]);
+    await client.query('UPDATE pdf_batches SET skipped_count = skipped_count + 1 WHERE id = $1', [batchId]);
+    await client.query('COMMIT');
     res.json({ visitId });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     next(err);
+  } finally {
+    client.release();
   }
 });
 
@@ -355,8 +384,23 @@ router.get('/batches/open', requireRole('owner', 'dispatcher'), async (req, res,
         // Calls are handled in order (confirmed, skipped or deleted).
         nextIndex: b.handled + b.skipped_count + 1,
         resumable: b.origin === 'manual' || batchCallsCache.has(b.id),
+        pdfAvailable: b.origin === 'pdf' && fs.existsSync(intakePdfPath(b.id)),
       };
     }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/dispatch/batch/:batchId/pdf — the original route PDF of an
+// unreleased batch (Resume shows it next to the fields).
+router.get('/batch/:batchId/pdf', requireRole('owner', 'dispatcher'), async (req, res, next) => {
+  try {
+    const { batchId } = req.params;
+    const batch = await pool.query("SELECT 1 FROM pdf_batches WHERE id = $1 AND status = 'in_review'", [batchId]);
+    const file = intakePdfPath(batchId);
+    if (!batch.rows.length || !fs.existsSync(file)) return res.status(404).json({ error: 'PDF not available' });
+    res.type('application/pdf').sendFile(file);
   } catch (err) {
     next(err);
   }
@@ -382,7 +426,7 @@ router.delete('/batch/:batchId', requireRole('owner', 'dispatcher'), async (req,
       [batchId]
     );
     const ids = visits.rows.map(v => v.id);
-    for (const table of ['visit_items', 'visit_services', 'visit_systems', 'visit_system_changes', 'edit_log']) {
+    for (const table of UNRELEASED_VISIT_ROWS) {
       await client.query(`DELETE FROM ${table} WHERE visit_id = ANY($1)`, [ids]);
     }
     await client.query('DELETE FROM visits WHERE id = ANY($1)', [ids]);
@@ -394,6 +438,7 @@ router.delete('/batch/:batchId', requireRole('owner', 'dispatcher'), async (req,
     await client.query("UPDATE pdf_batches SET status = 'released' WHERE id = $1", [batchId]);
     await client.query('COMMIT');
     batchCallsCache.delete(batchId);
+    removeIntakePdf(batchId);
     res.json({ batchId, deletedCalls: ids.length });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});

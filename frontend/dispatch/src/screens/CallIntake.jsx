@@ -279,14 +279,15 @@ function PdfFlow({ onManualEntry, resume }) {
   const outdoorOptions    = equipmentOptions(catalog.outdoorEquipment)
 
   useEffect(() => {
-    return () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }
+    return () => { if (pdfUrl?.startsWith('blob:')) URL.revokeObjectURL(pdfUrl) }
   }, [pdfUrl])
 
   // Resume an interrupted PDF review at its first unhandled call (Day 3).
   useEffect(() => {
     if (!resume) return
     setBatch({ batchId: resume.batchId, totalCalls: resume.totalCalls })
-    setPdfUrl(null)
+    // The original PDF, kept by the server while the batch is unreleased.
+    setPdfUrl(resume.pdfAvailable ? `/api/dispatch/batch/${resume.batchId}/pdf?app=dispatch` : null)
     if (resume.nextIndex > resume.totalCalls) {
       setStage(STAGE.DONE)
     } else {

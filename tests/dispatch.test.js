@@ -760,3 +760,66 @@ describe('unreleased batches: resume or discard (Day 3)', () => {
     expect((await request(app).delete(`/api/dispatch/batch/${releasedBatch}`).set('Authorization', `Bearer ${token}`)).status).toBe(404);
   });
 });
+
+// ── Original PDF kept while unreleased; single-call delete is final (2026-11-29)
+describe('intake follow-ups (2026-11-29)', () => {
+  const pdfBytes = Buffer.from('%PDF-1.4 route sheet');
+  async function parsePdf(token) {
+    const res = await request(app).post('/api/dispatch/parse-pdf')
+      .set('Authorization', `Bearer ${token}`).attach('pdf', pdfBytes, 'route.pdf');
+    expect(statusAndBody(res)).toMatchObject({ status: 200 });
+    return res.body.batchId;
+  }
+  const getPdf = (token, batchId) => request(app).get(`/api/dispatch/batch/${batchId}/pdf`)
+    .set('Authorization', `Bearer ${token}`).buffer(true).parse((res, cb) => {
+      const chunks = []; res.on('data', c => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+
+  it('keeps the original PDF while the batch is unreleased and deletes it on release', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const batchId = await parsePdf(token);
+    const open = await request(app).get('/api/dispatch/batches/open').set('Authorization', `Bearer ${token}`);
+    expect(open.body).toEqual([expect.objectContaining({ batchId, pdfAvailable: true })]);
+    const pdf = await getPdf(token, batchId);
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toMatch(/application\/pdf/);
+    expect(pdf.body.equals(pdfBytes)).toBe(true);
+
+    for (const index of [1, 2]) {
+      await request(app).post(`/api/dispatch/batch/${batchId}/call/${index}/skip`).set('Authorization', `Bearer ${token}`);
+    }
+    const release = await request(app).post(`/api/dispatch/batch/${batchId}/release-to-lobby`).set('Authorization', `Bearer ${token}`);
+    expect(statusAndBody(release)).toMatchObject({ status: 200 });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect((await getPdf(token, batchId)).status).toBe(404);
+  });
+
+  it('deletes the original PDF on Discard', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const batchId = await parsePdf(token);
+    expect((await request(app).delete(`/api/dispatch/batch/${batchId}`).set('Authorization', `Bearer ${token}`)).status).toBe(200);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const file = require('path').join(process.env.INTAKE_STORAGE_DIR, `${batchId}.pdf`);
+    expect(require('fs').existsSync(file)).toBe(false);
+  });
+
+  it('deletes a single unreleased manual call with its rows; it never reaches History; Release still counts right', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const send = (body, batchId) => request(app).post('/api/dispatch/visits/create-manual').set('Authorization', `Bearer ${token}`)
+      .send({ city: 'Houston', state: 'TX', zip: '77005', workType: 'AC', systemCount: 1, ...body, ...(batchId ? { batchId } : {}) });
+    const first = await send({ orderNumber: 'M-1', address: '600 KEEP RD' });
+    const second = await send({ orderNumber: 'M-2', address: '700 DROP RD' }, first.body.batchId);
+    const { batchId } = first.body;
+    const dropped = second.body.visitId;
+
+    const del = await request(app).delete(`/api/dispatch/batch/${batchId}/visits/${dropped}`).set('Authorization', `Bearer ${token}`);
+    expect(statusAndBody(del)).toMatchObject({ status: 200, body: { visitId: dropped } });
+    expect((await pool.query('SELECT 1 FROM visits WHERE id = $1', [dropped])).rowCount).toBe(0);
+    expect((await pool.query('SELECT 1 FROM visit_systems WHERE visit_id = $1', [dropped])).rowCount).toBe(0);
+    const history = await request(app).get('/api/dispatch/history').set('Authorization', `Bearer ${token}`);
+    expect(history.body.map(v => v.id)).not.toContain(dropped);
+
+    const release = await request(app).post(`/api/dispatch/batch/${batchId}/release-to-lobby`).set('Authorization', `Bearer ${token}`);
+    expect(statusAndBody(release)).toMatchObject({ status: 200, body: { releasedCount: 1, visitIds: [first.body.visitId] } });
+  });
+});

@@ -2,6 +2,8 @@ require('dotenv').config({ path: '.env.test' });
 
 // Photo uploads in tests go to a throwaway folder, never the repository.
 process.env.PHOTO_STORAGE_DIR ??= require('path').join(require('os').tmpdir(), 'fieldops-test-photos');
+// Intake route PDFs (kept while a batch is unreleased) likewise.
+process.env.INTAKE_STORAGE_DIR ??= require('path').join(require('os').tmpdir(), 'fieldops-test-intake');
 
 // supertest wraps the app in http.createServer(app), calls listen(0), which binds
 // every interface (IPv6 `::`), and sends to 127.0.0.1:<port>. On macOS another
