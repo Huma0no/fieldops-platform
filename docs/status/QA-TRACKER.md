@@ -40,6 +40,7 @@ Leyenda: ⬜ no iniciado · 🟡 en curso / bloqueado · 🟢 completo
 
 - **Done:** P5-1, W-LF + PP-01, Photos, W1a, W1b, W1c, W4/W4.1, D1–D6, OCR intake, W2, W3, pilot audit fixes (CC-17, CC-18, CC-20, S1200).
 - **Next (pilot order, `MASTER-FUNCTION-INDEX.md` §17):** hosting (PP-02) → Company Google Form (PP-03) → catalog review (prices, route-sheet models, missing charges) → device QA → simulated workday → pilot (Kristo, real jobs, in parallel with the legacy app) → second round (see Backlog). Watch: CC-09/CC-11/CC-19.
+- **Pilot mode (decided 2026-11-29):** only field failures are fixed; the second-round list is not started. Exit: **5 consecutive field days with no new failure** (a new failure restarts the count). Each field day is recorded under Field test findings, with its new failures or "no new failures" (`MASTER-FUNCTION-INDEX.md` §16).
 - **Rule:** before each phase, the planner reviews the owning spec; outdated specs are corrected or discarded before building.
 - **Open decision (W2, 2026-11-19):** Leaks options keep their own catalog prices (Wall $50, eCoil/Cunit $20) until Kristo decides.
 

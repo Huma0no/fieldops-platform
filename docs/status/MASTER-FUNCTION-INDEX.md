@@ -294,6 +294,8 @@ Recorded 2026-11-15; not planned. The legacy app (hvacstartup-dev.netlify.app) l
 
 Pilot: Kristo as the only technician, real jobs, in parallel with the legacy app. Scope frozen. Statuses below are verified against the code.
 
+**Pilot mode and exit criterion (decided 2026-11-29):** while the pilot runs, only failures found in the field are fixed; the second-round list (`docs/status/QA-TRACKER.md`, Backlog) is not started. Pilot mode ends after **5 consecutive field days with no new failure**; a new failure restarts the count. Field days and failures are recorded in QA-TRACKER (Field test findings).
+
 | # | Item | Status | Evidence | Minimum work |
 |---|---|---|---|---|
 | 1 | Server reachable from the phone (HTTPS), daily backups | MISSING | No hosting configuration; `src/index.js` serves only `/api`; the apps run on Vite dev servers; backups are a manual example in the runbook. Decision recorded in `docs/architecture/FIRST-LAUNCH-RUNBOOK.md` §5. | Build per the runbook decision: server on Kristo's PC, private access via Tailscale, nightly database + photos backup to a cloud-synced folder, one restore test. |
