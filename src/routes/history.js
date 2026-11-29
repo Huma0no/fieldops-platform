@@ -9,7 +9,8 @@ const router = express.Router();
 router.get('/history', requireRole('owner', 'dispatcher'), async (req, res, next) => {
   try {
     const { addressId, technicianId, technician, builder, dateFrom, dateTo, status } = req.query;
-    const conditions = [];
+    // Released calls only: a call still in Call Intake review is not History (Day 3).
+    const conditions = ["v.status <> 'pending_review'"];
     const params = [];
 
     if (addressId) {
@@ -41,7 +42,7 @@ router.get('/history', requireRole('owner', 'dispatcher'), async (req, res, next
       conditions.push(`v.status = $${params.length}`);
     }
 
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const where = `WHERE ${conditions.join(' AND ')}`;
 
     const result = await pool.query(
       `SELECT v.id, v.order_number, v.status, v.completed_at, v.total_price, v.technician_id,
@@ -82,7 +83,7 @@ router.get('/history/address/:addressId', requireRole('owner', 'dispatcher'), as
               t.name AS technician_name
        FROM visits v
        LEFT JOIN technicians t ON t.id = v.technician_id
-       WHERE v.address_id = $1
+       WHERE v.address_id = $1 AND v.status <> 'pending_review'
        ORDER BY v.created_at ASC`,
       [addressId]
     );

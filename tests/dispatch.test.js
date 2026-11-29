@@ -677,3 +677,86 @@ describe('POST /api/dispatch/visits/create-manual', () => {
     expect(mine.body).toEqual(expect.arrayContaining([expect.objectContaining({ id: create.body.visitId, status: 'assigned' })]));
   });
 });
+
+// ── Interrupted review: resume or discard (Day 3) ───────────────────────────
+describe('unreleased batches: resume or discard (Day 3)', () => {
+  async function parsePdf(token) {
+    const res = await request(app).post('/api/dispatch/parse-pdf')
+      .set('Authorization', `Bearer ${token}`).attach('pdf', Buffer.from('pdf'), 'upload.pdf');
+    expect(statusAndBody(res)).toMatchObject({ status: 200 });
+    return res.body.batchId;
+  }
+  const confirm = (token, batchId, index, address) => request(app)
+    .post(`/api/dispatch/batch/${batchId}/call/${index}/confirm`).set('Authorization', `Bearer ${token}`)
+    .send({ orderNumber: `ORD-${index}`, address, city: 'Houston', state: 'TX', zip: '77001', workType: 'AC', systemCount: 1 });
+  const open = token => request(app).get('/api/dispatch/batches/open').set('Authorization', `Bearer ${token}`);
+
+  it('lists a half-done PDF review where it stopped, and History does not list its calls (the Day 3 path)', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const batchId = await parsePdf(token);
+    const first = await confirm(token, batchId, 1, '10 FIRST ST');
+    expect(first.status).toBe(200);
+
+    const res = await open(token);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([expect.objectContaining({
+      batchId, origin: 'pdf', totalCalls: 2, nextIndex: 2, resumable: true,
+      confirmedCalls: [expect.objectContaining({ visitId: first.body.visitId })],
+    })]);
+
+    const visit = await pool.query('SELECT status, address_id FROM visits WHERE id = $1', [first.body.visitId]);
+    expect(visit.rows[0].status).toBe('pending_review');
+    const history = await request(app).get('/api/dispatch/history').set('Authorization', `Bearer ${token}`);
+    expect(history.body.map(v => v.id)).not.toContain(first.body.visitId);
+    const byAddress = await request(app).get(`/api/dispatch/history/address/${visit.rows[0].address_id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(byAddress.body.map(v => v.id)).not.toContain(first.body.visitId);
+  });
+
+  it('offers only Discard for a PDF batch whose calls are no longer in memory (server restart)', async () => {
+    const { token } = await seedDispatcherWithToken();
+    await pool.query(`INSERT INTO pdf_batches (id, total_calls, skipped_count, status, created_at)
+                      VALUES ('restarted-batch', 3, 0, 'in_review', $1)`, [new Date().toISOString()]);
+    const res = await open(token);
+    expect(res.body).toEqual([expect.objectContaining({ batchId: 'restarted-batch', origin: 'pdf', resumable: false })]);
+  });
+
+  it('lists a manual batch with its confirmed calls; it can always be resumed', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const created = await request(app).post('/api/dispatch/visits/create-manual').set('Authorization', `Bearer ${token}`)
+      .send({ orderNumber: 'MANUAL-1', address: '500 MANUAL RD', city: 'Houston', state: 'TX', zip: '77005', workType: 'AC', systemCount: 1 });
+    expect(created.status).toBe(200);
+    const res = await open(token);
+    expect(res.body).toEqual([expect.objectContaining({
+      batchId: created.body.batchId, origin: 'manual', resumable: true,
+      confirmedCalls: [expect.objectContaining({ visitId: created.body.visitId })],
+    })]);
+  });
+
+  it('Discard deletes the batch and its unreleased calls with their rows; released calls stay', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const releasedBatch = await parsePdf(token);
+    const kept = await confirm(token, releasedBatch, 1, '30 KEPT ST');
+    await request(app).post(`/api/dispatch/batch/${releasedBatch}/call/2/skip`).set('Authorization', `Bearer ${token}`);
+    const release = await request(app).post(`/api/dispatch/batch/${releasedBatch}/release-to-lobby`).set('Authorization', `Bearer ${token}`);
+    expect(statusAndBody(release)).toMatchObject({ status: 200 });
+
+    const stuck = await parsePdf(token);
+    const a = await confirm(token, stuck, 1, '40 STUCK ST');
+    const b = await confirm(token, stuck, 2, '50 STUCK ST');
+    const ids = [a.body.visitId, b.body.visitId];
+    expect((await pool.query('SELECT 1 FROM visit_systems WHERE visit_id = ANY($1)', [ids])).rowCount).toBe(2);
+
+    const res = await request(app).delete(`/api/dispatch/batch/${stuck}`).set('Authorization', `Bearer ${token}`);
+    expect(statusAndBody(res)).toMatchObject({ status: 200, body: { batchId: stuck, deletedCalls: 2 } });
+    for (const table of ['visits', 'visit_items', 'visit_systems']) {
+      const column = table === 'visits' ? 'id' : 'visit_id';
+      expect((await pool.query(`SELECT 1 FROM ${table} WHERE ${column} = ANY($1)`, [ids])).rowCount).toBe(0);
+    }
+    expect((await pool.query('SELECT 1 FROM pdf_batches WHERE id = $1', [stuck])).rowCount).toBe(0);
+    expect((await pool.query('SELECT status FROM visits WHERE id = $1', [kept.body.visitId])).rows[0].status).toBe('in_lobby');
+    expect((await open(token)).body).toEqual([]);
+    // A released batch cannot be discarded.
+    expect((await request(app).delete(`/api/dispatch/batch/${releasedBatch}`).set('Authorization', `Bearer ${token}`)).status).toBe(404);
+  });
+});

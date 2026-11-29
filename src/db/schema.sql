@@ -145,7 +145,8 @@ CREATE TABLE pdf_batches (
   total_calls   integer NOT NULL,
   skipped_count integer NOT NULL DEFAULT 0,
   status        text NOT NULL CHECK (status IN ('in_review', 'released')),
-  created_at    text NOT NULL
+  created_at    text NOT NULL,
+  origin        text NOT NULL DEFAULT 'pdf' CHECK (origin IN ('pdf', 'manual'))
 );
 
 -- 8. addresses

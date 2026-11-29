@@ -258,8 +258,8 @@ router.post('/visits/create-manual', requireRole('owner', 'dispatcher'), async (
       let batchId = existingBatchId || null;
       if (!batchId) {
         const batchResult = await pool.query(
-          `INSERT INTO pdf_batches (id, total_calls, skipped_count, status, created_at)
-           VALUES (gen_random_uuid()::text, 0, 0, 'in_review', $1) RETURNING id`,
+          `INSERT INTO pdf_batches (id, total_calls, skipped_count, status, created_at, origin)
+           VALUES (gen_random_uuid()::text, 0, 0, 'in_review', $1, 'manual') RETURNING id`,
           [new Date().toISOString()]
         );
         batchId = batchResult.rows[0].id;
@@ -275,8 +275,8 @@ router.post('/visits/create-manual', requireRole('owner', 'dispatcher'), async (
     let batchId = existingBatchId || null;
     if (!batchId) {
       const batchResult = await pool.query(
-        `INSERT INTO pdf_batches (id, total_calls, skipped_count, status, created_at)
-         VALUES (gen_random_uuid()::text, 0, 0, 'in_review', $1) RETURNING id`,
+        `INSERT INTO pdf_batches (id, total_calls, skipped_count, status, created_at, origin)
+         VALUES (gen_random_uuid()::text, 0, 0, 'in_review', $1, 'manual') RETURNING id`,
         [new Date().toISOString()]
       );
       batchId = batchResult.rows[0].id;
@@ -326,21 +326,80 @@ router.delete('/batch/:batchId/visits/:visitId', requireRole('owner', 'dispatche
   }
 });
 
-// DELETE /api/dispatch/batch/:batchId
-router.delete('/batch/:batchId', requireRole('owner', 'dispatcher'), async (req, res, next) => {
+// GET /api/dispatch/batches/open — unreleased batches, so an interrupted review
+// can be resumed or discarded (Day 3). A PDF batch's extracted calls live only
+// in memory: after a server restart it can only be discarded.
+router.get('/batches/open', requireRole('owner', 'dispatcher'), async (req, res, next) => {
   try {
-    const { batchId } = req.params;
-    await pool.query(
-      `UPDATE visits SET status = 'cancelled' WHERE batch_id = $1 AND status = 'pending_review'`,
-      [batchId]
+    const batches = await pool.query(
+      `SELECT b.id, b.origin, b.total_calls, b.skipped_count, b.created_at,
+              (SELECT COUNT(*)::int FROM visits v WHERE v.batch_id = b.id) AS handled
+       FROM pdf_batches b WHERE b.status = 'in_review' ORDER BY b.created_at`
     );
-    await pool.query(
-      `UPDATE pdf_batches SET status = 'released' WHERE id = $1 AND status = 'in_review'`,
-      [batchId]
+    const calls = await pool.query(
+      `SELECT v.id, v.batch_id, a.street, a.subdivision
+       FROM visits v JOIN addresses a ON a.id = v.address_id
+       WHERE v.status = 'pending_review' AND v.batch_id = ANY($1)
+       ORDER BY v.created_at`,
+      [batches.rows.map(b => b.id)]
     );
-    res.json({ batchId });
+    res.json(batches.rows.map(b => {
+      const confirmed = calls.rows.filter(c => c.batch_id === b.id)
+        .map(c => ({ visitId: c.id, street: c.street, subdivision: c.subdivision || '' }));
+      return {
+        batchId: b.id,
+        origin: b.origin,
+        createdAt: b.created_at,
+        totalCalls: b.total_calls,
+        confirmedCalls: confirmed,
+        // Calls are handled in order (confirmed, skipped or deleted).
+        nextIndex: b.handled + b.skipped_count + 1,
+        resumable: b.origin === 'manual' || batchCallsCache.has(b.id),
+      };
+    }));
   } catch (err) {
     next(err);
+  }
+});
+
+// DELETE /api/dispatch/batch/:batchId — Discard (Day 3): deletes an unreleased
+// batch and its unreleased calls with their rows. Released calls stay.
+router.delete('/batch/:batchId', requireRole('owner', 'dispatcher'), async (req, res, next) => {
+  const { batchId } = req.params;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const batch = await client.query(
+      "SELECT id FROM pdf_batches WHERE id = $1 AND status = 'in_review' FOR UPDATE",
+      [batchId]
+    );
+    if (!batch.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Batch not found or already released' });
+    }
+    const visits = await client.query(
+      "SELECT id FROM visits WHERE batch_id = $1 AND status = 'pending_review'",
+      [batchId]
+    );
+    const ids = visits.rows.map(v => v.id);
+    for (const table of ['visit_items', 'visit_services', 'visit_systems', 'visit_system_changes', 'edit_log']) {
+      await client.query(`DELETE FROM ${table} WHERE visit_id = ANY($1)`, [ids]);
+    }
+    await client.query('DELETE FROM visits WHERE id = ANY($1)', [ids]);
+    // Visits that left the review (released, or cancelled one by one) keep the batch.
+    await client.query(
+      'DELETE FROM pdf_batches WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM visits WHERE batch_id = $1)',
+      [batchId]
+    );
+    await client.query("UPDATE pdf_batches SET status = 'released' WHERE id = $1", [batchId]);
+    await client.query('COMMIT');
+    batchCallsCache.delete(batchId);
+    res.json({ batchId, deletedCalls: ids.length });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
   }
 });
 
