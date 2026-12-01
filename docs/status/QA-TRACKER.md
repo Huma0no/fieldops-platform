@@ -195,7 +195,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 | D3-04 | EEV Wire missing from +Add on the phone: the app kept the catalog and app files loaded at start until fully reopened. | Medium | 🟢 Fixed 2026-11-25: catalog and update check on resume. Device QA pending | `OFFLINE-FIRST-CONTRACT.md` |
 | D3-05 | Full test suite failed intermittently (a different test each run). Root cause: supertest's server listened on every interface while requests went to 127.0.0.1:<port>, which another local process could own. | Medium | 🟢 Fixed 2026-11-29 (test isolation) | `jest.setup.js` |
 
-## Field test findings — Day 4 (reported 2026-12-01)
+## Field test findings — Day 4 (2026-12-01)
 
 **No new failures:** the 5-day count continues. D4-01 was reported as a failure and reclassified the same day as data entry.
 
