@@ -197,7 +197,9 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 ## Field test findings — Day 4 (2026-12-01)
 
-**No new failures:** the 5-day count continues. D4-01 was reported as a failure and reclassified the same day as data entry.
+**No new failures** (Kristo's field report). **Pilot count: 1 of 5.** D4-01 was reported as a failure and reclassified the same day as data entry.
+
+**Passed:** totals, photo upload with GPS, Company form, PDF and manual Intake, assignment, History and Corrections.
 
 | ID | Finding | Priority | Status | Reference |
 |---|---|---|---|---|
@@ -223,22 +225,22 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 ## Backlog / pendiente de decisión
 
 **Second round** (built and working; changes deferred):
-1. **Top priority (planner, 2026-12-01; D4-01):** a follow-up call for an existing address prefills that address's systems (indoor/outdoor/coil) in Intake. Not specified yet; not built in pilot mode.
+1. **Top priority (planner, 2026-12-01): follow-up visit carry-over.** A follow-up visit at the same address/system prefills in FieldOps everything from the previous visit there (systems, Weigh-In, checklist answers, selected options), editable, with a subtle "from previous visit" label. Merges the D4-01 systems prefill and Kristo's Day 3 request. Design note: priced accessories/fixes must not be re-billed by default; decide per type which carry over active and which as unpriced reminders. Not specified yet; not built in pilot mode.
 2. **High (planner, 2026-12-01; D4-01):** Intake review: confirming a call while a field still has the "truncated in the source" flag asks for confirmation first. Not specified yet.
-3. Quick fix + notes when the server rejects a report for stale data.
-4. Intake: CATALOG / FREE TEXT field tags (FF-06).
-5. Lobby: waiting time, Return to lobby, priority order (FF-06).
-6. AI fallback for other PDF formats (FF-07).
-7. Printable Reports document (FF-08).
-8. Clearer commission share/kept label (FF-09).
-9. Inventory mockup extras (FF-10).
-10. Technicians table sideways scroll at 768 (FF-11).
-11. First-run quick guide (FF-12).
-12. Acc/Fix: tiles show the name only (no price); selected items listed below as chips with quantity and price. Open decision: if the price is editable, does the technician's price or the catalog win? (relates to FF-03 contractor pricing)
-13. My Calls card (Kristo, Day 2): a quick call button to the contact.
-14. My Calls card (Kristo, Day 2): Company notes collapsed at the bottom of the card.
-15. My Calls card (Kristo, Day 2): the address's visit history, collapsed in the card.
-16. Next visit at the same house and system (Kristo, Day 3): partial Weigh-In and checklist answers carry over, shown with a subtle "from previous visit" label, editable.
+3. **High (planner, 2026-12-01; Day 4):** Photos: a visible per-photo upload status (uploaded / pending / failed). Related: P-04 (no UI for photos the server rejected). Not specified yet.
+4. Quick fix + notes when the server rejects a report for stale data.
+5. Intake: CATALOG / FREE TEXT field tags (FF-06).
+6. Lobby: waiting time, Return to lobby, priority order (FF-06).
+7. AI fallback for other PDF formats (FF-07).
+8. Printable Reports document (FF-08).
+9. Clearer commission share/kept label (FF-09).
+10. Inventory mockup extras (FF-10).
+11. Technicians table sideways scroll at 768 (FF-11).
+12. First-run quick guide (FF-12).
+13. Acc/Fix: tiles show the name only (no price); selected items listed below as chips with quantity and price. Open decision: if the price is editable, does the technician's price or the catalog win? (relates to FF-03 contractor pricing)
+14. My Calls card (Kristo, Day 2): a quick call button to the contact.
+15. My Calls card (Kristo, Day 2): Company notes collapsed at the bottom of the card.
+16. My Calls card (Kristo, Day 2): the address's visit history, collapsed in the card.
 17. History (CLOSED section; Kristo, 2026-11-29): tap/click anywhere on a record's address expands it, pushing the records below down; tapping its header or outside collapses it; opening another record collapses the current one.
 18. Call Intake: an unfinished review resumes on its own, without pressing Resume.
 19. Call Intake: a Discard button inside the PDF review.
