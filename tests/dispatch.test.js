@@ -823,3 +823,38 @@ describe('intake follow-ups (2026-11-29)', () => {
     expect(statusAndBody(release)).toMatchObject({ status: 200, body: { releasedCount: 1, visitIds: [first.body.visitId] } });
   });
 });
+
+describe('confirmed values update an existing address (D4-01)', () => {
+  async function seedStale() {
+    const r = await pool.query(
+      `INSERT INTO addresses (id, street, city, state, zip, subdivision, builder)
+       VALUES (gen_random_uuid()::text, '5518 DOVISH BROOK LN', 'OLD CITY', 'TX', '77000', 'STILL CREEK...', 'OLD BUILDER')
+       RETURNING id`
+    );
+    return r.rows[0].id;
+  }
+  const addressRow = id => pool.query('SELECT city, state, zip, subdivision, builder FROM addresses WHERE id = $1', [id]).then(r => r.rows[0]);
+
+  it('PDF Confirm writes the reviewed subdivision, builder, city, state and ZIP', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const addressId = await seedStale();
+    const parsed = await request(app).post('/api/dispatch/parse-pdf').set('Authorization', `Bearer ${token}`)
+      .attach('pdf', Buffer.from('pdf'), 'upload.pdf');
+    const res = await request(app).post(`/api/dispatch/batch/${parsed.body.batchId}/call/1/confirm`).set('Authorization', `Bearer ${token}`)
+      .send({ address: '5518 Dovish Brook Ln', city: 'Katy', state: 'TX', zip: '77493',
+        subdivision: 'STILL CREEK RANCH', builder: 'PERRY HOMES', workType: 'AC', systemCount: 1 });
+    expect(statusAndBody(res)).toMatchObject({ status: 200, body: { created: true } });
+    const visit = await pool.query('SELECT address_id FROM visits WHERE id = $1', [res.body.visitId]);
+    expect(visit.rows[0].address_id).toBe(addressId);
+    expect(await addressRow(addressId)).toEqual({ city: 'Katy', state: 'TX', zip: '77493', subdivision: 'STILL CREEK RANCH', builder: 'PERRY HOMES' });
+  });
+
+  it('manual Intake writes the typed values; blank fields never clear stored ones', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const addressId = await seedStale();
+    const res = await request(app).post('/api/dispatch/visits/create-manual').set('Authorization', `Bearer ${token}`)
+      .send({ address: '5518 DOVISH BROOK LN', city: '', zip: '  ', subdivision: 'STILL CREEK RANCH', workType: 'AC', systemCount: 1 });
+    expect(statusAndBody(res)).toMatchObject({ status: 200 });
+    expect(await addressRow(addressId)).toEqual({ city: 'OLD CITY', state: 'TX', zip: '77000', subdivision: 'STILL CREEK RANCH', builder: 'OLD BUILDER' });
+  });
+});

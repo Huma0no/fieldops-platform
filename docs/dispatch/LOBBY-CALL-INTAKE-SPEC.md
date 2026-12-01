@@ -57,6 +57,7 @@ El form de captura **es** la pantalla de revisión — no hay paso intermedio co
 - **PDF Intake:** sin cambios — mantiene `addressMatchLevel()` post-extracción y el modal de comparación (`exact`/`partial`/`none`), tal como está en `F5-SPEC.md`. Se evaluó que la AI evitara re-extraer campos de direcciones conocidas; se descartó por complejidad innecesaria frente al beneficio.
 - **Captura manual:** **typeahead en vivo** — al escribir la dirección, aparecen coincidencias debajo del campo; al seleccionar una, se autopopulan los campos disponibles (subdivisión, builder) y se genera un nuevo registro de visita bajo la dirección existente. Misma lógica de backend (`normalizeAddress`), componente de UI distinto al modal de PDF.
 - Ambos flujos consumen la misma utilidad de backend — solo cambia el componente de presentación.
+- **Existing address update (D4-01, 2026-12-01):** a call confirmed under an existing address (PDF or manual) writes its non-empty subdivision, builder, city, state and ZIP to that address; a blank never clears a stored value; "Use existing" leaves the address unchanged. In the manual comparison modal, "Use PDF version" and "Create new address" keep the subdivision and builder typed in the form (`F5-SPEC.md`, Address Matching).
 
 ### Formulario de captura manual — campos
 

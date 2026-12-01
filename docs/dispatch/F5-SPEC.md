@@ -215,6 +215,8 @@ function normalizeAddress(raw) {
 **`none` example:**
 `"4751 North Star Trail"` vs `"4735 North Star Trail"` → different street number → `none`
 
+**Existing address update (D4-01, 2026-12-01):** when a confirmed call is filed under an existing address (`exact` match, PDF Confirm or manual Intake), its non-empty subdivision, builder, city, state and ZIP replace the stored values; a blank never clears a stored value. "Use existing" in the partial match modal leaves the address unchanged.
+
 **Comparison scope:** Number + street name only. City, state, zip, and subdivision are excluded from the match string. Subdivision is a separate field and is not used in address comparison.
 
 ### Partial match modal (UI)

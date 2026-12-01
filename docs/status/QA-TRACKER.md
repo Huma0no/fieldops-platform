@@ -195,6 +195,14 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 | D3-04 | EEV Wire missing from +Add on the phone: the app kept the catalog and app files loaded at start until fully reopened. | Medium | 🟢 Fixed 2026-11-25: catalog and update check on resume. Device QA pending | `OFFLINE-FIRST-CONTRACT.md` |
 | D3-05 | Full test suite failed intermittently (a different test each run). Root cause: supertest's server listened on every interface while requests went to 127.0.0.1:<port>, which another local process could own. | Medium | 🟢 Fixed 2026-11-29 (test isolation) | `jest.setup.js` |
 
+## Field test findings — Day 4 (reported 2026-12-01; field date to confirm)
+
+**New field failure: the 5-day count restarts.**
+
+| ID | Finding | Priority | Status | Reference |
+|---|---|---|---|---|
+| D4-01 | Manual Intake follow-up call (5518 Dovish Brook Ln): the address typeahead filled the original truncated PDF subdivision ("STILL CREEK..."), although Kristo corrected it during the PDF review. Systems were not prefilled. **Pilot data (2026-12-01, read-only):** one address row and one visit (PDF batch of 2026-11-24, first review of this address); no Correction or edit log. The route sheet itself truncates the name and the parser flags it ("truncated in the source", since 2026-11-18), so that review confirmed "STILL CREEK..." as shown; 5510 and 5531 Dovish Brook (new addresses, 2026-11-25) were saved as "STILL CREEK RANCH". No code path loses an edit inside one review. Same pattern: 6711 Sleepy Orange Ct "MONARCH..." (2026-11-29). **Code gap found on the way:** the typeahead reads `addresses.subdivision`; PDF Confirm wrote subdivision/builder/city/state/zip only when it created the address, so a later review of an existing address (`findOrCreateAddress`, exact match) could never correct it. Same gap: manual Intake on an exact match; near-match "Use existing". Related: manual near-match "Use PDF version" clears the address's subdivision and builder, and "Create new address" creates it without them (the manual form does not send them). Systems prefill is not in the spec (typeahead fills subdivision and builder only): second-round item 1, top priority. | High | 🟢 Fixed 2026-12-01: confirmed non-empty subdivision, builder, city, state and ZIP update an existing address (blanks never clear; "Use existing" untouched); the manual comparison modal sends subdivision and builder. Pilot data correction pending Kristo's approval | `dispatch/F5-SPEC.md` (Address Matching), `dispatch/LOBBY-CALL-INTAKE-SPEC.md` (Matching de dirección) |
+
 ## Future features (out of current scope)
 
 | ID | Feature | Reference |
@@ -215,25 +223,26 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 ## Backlog / pendiente de decisión
 
 **Second round** (built and working; changes deferred):
-1. Quick fix + notes when the server rejects a report for stale data.
-2. Intake: CATALOG / FREE TEXT field tags (FF-06).
-3. Lobby: waiting time, Return to lobby, priority order (FF-06).
-4. AI fallback for other PDF formats (FF-07).
-5. Printable Reports document (FF-08).
-6. Clearer commission share/kept label (FF-09).
-7. Inventory mockup extras (FF-10).
-8. Technicians table sideways scroll at 768 (FF-11).
-9. First-run quick guide (FF-12).
-10. Acc/Fix: tiles show the name only (no price); selected items listed below as chips with quantity and price. Open decision: if the price is editable, does the technician's price or the catalog win? (relates to FF-03 contractor pricing)
-11. My Calls card (Kristo, Day 2): a quick call button to the contact.
-12. My Calls card (Kristo, Day 2): Company notes collapsed at the bottom of the card.
-13. My Calls card (Kristo, Day 2): the address's visit history, collapsed in the card.
-14. Next visit at the same house and system (Kristo, Day 3): partial Weigh-In and checklist answers carry over, shown with a subtle "from previous visit" label, editable.
-15. History (CLOSED section; Kristo, 2026-11-29): tap/click anywhere on a record's address expands it, pushing the records below down; tapping its header or outside collapses it; opening another record collapses the current one.
-16. Call Intake: an unfinished review resumes on its own, without pressing Resume.
-17. Call Intake: a Discard button inside the PDF review.
-18. Call Intake: re-read the stored PDF to allow Resume after a server restart (today Discard only).
-19. Dispatch global search bar — decided pattern: a header search in the masthead row, separate from each screen's local filters.
+1. **Top priority (planner, 2026-12-01; D4-01):** a follow-up call for an existing address prefills that address's systems (indoor/outdoor/coil) in Intake. Not specified yet; not built in pilot mode.
+2. Quick fix + notes when the server rejects a report for stale data.
+3. Intake: CATALOG / FREE TEXT field tags (FF-06).
+4. Lobby: waiting time, Return to lobby, priority order (FF-06).
+5. AI fallback for other PDF formats (FF-07).
+6. Printable Reports document (FF-08).
+7. Clearer commission share/kept label (FF-09).
+8. Inventory mockup extras (FF-10).
+9. Technicians table sideways scroll at 768 (FF-11).
+10. First-run quick guide (FF-12).
+11. Acc/Fix: tiles show the name only (no price); selected items listed below as chips with quantity and price. Open decision: if the price is editable, does the technician's price or the catalog win? (relates to FF-03 contractor pricing)
+12. My Calls card (Kristo, Day 2): a quick call button to the contact.
+13. My Calls card (Kristo, Day 2): Company notes collapsed at the bottom of the card.
+14. My Calls card (Kristo, Day 2): the address's visit history, collapsed in the card.
+15. Next visit at the same house and system (Kristo, Day 3): partial Weigh-In and checklist answers carry over, shown with a subtle "from previous visit" label, editable.
+16. History (CLOSED section; Kristo, 2026-11-29): tap/click anywhere on a record's address expands it, pushing the records below down; tapping its header or outside collapses it; opening another record collapses the current one.
+17. Call Intake: an unfinished review resumes on its own, without pressing Resume.
+18. Call Intake: a Discard button inside the PDF review.
+19. Call Intake: re-read the stored PDF to allow Resume after a server restart (today Discard only).
+20. Dispatch global search bar — decided pattern: a header search in the masthead row, separate from each screen's local filters.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).

@@ -755,7 +755,7 @@ function ManualFlow({ resume }) {
     try {
       const result = await api.post(`/addresses/${existingAddress.id}/resolve-comparison`, {
         action,
-        incomingData: { address: body.address, city: body.city, state: body.state, zip: body.zip },
+        incomingData: { address: body.address, city: body.city, state: body.state, zip: body.zip, subdivision: body.subdivision, builder: body.builder },
         pendingVisitData: body,
       })
       const call = { visitId: result.visitId, street: body.address, subdivision: body.subdivision || '' }

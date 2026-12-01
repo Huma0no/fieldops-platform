@@ -19,8 +19,17 @@ async function findNearMatch(pool, normalizedStreet, zip) {
 async function findOrCreateAddress(pool, { street, city, state, zip, subdivision, builder }) {
   const normalized = normalizeStreet(street);
 
-  // 1. Exact match
-  const exact = await pool.query('SELECT * FROM addresses WHERE street = $1', [normalized]);
+  // 1. Exact match: the confirmed non-empty values replace the stored ones;
+  // a blank never clears a stored value (D4-01, F5-SPEC).
+  const exact = await pool.query(
+    `UPDATE addresses
+     SET city = COALESCE(NULLIF(TRIM($2), ''), city), state = COALESCE(NULLIF(TRIM($3), ''), state),
+         zip = COALESCE(NULLIF(TRIM($4), ''), zip), subdivision = COALESCE(NULLIF(TRIM($5), ''), subdivision),
+         builder = COALESCE(NULLIF(TRIM($6), ''), builder)
+     WHERE street = $1
+     RETURNING *`,
+    [normalized, city ?? null, state ?? null, zip ?? null, subdivision ?? null, builder ?? null]
+  );
   if (exact.rows.length > 0) {
     return { address: exact.rows[0], nearMatch: null };
   }
