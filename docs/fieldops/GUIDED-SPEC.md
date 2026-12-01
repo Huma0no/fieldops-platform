@@ -114,3 +114,4 @@ UI:
 - Multiple dampers per zone (up to 3) and their numbering.
 - Hosting of the public page: decided in Phase 5; default proposal is a separate Netlify site for the standalone Guided build.
 - Offline cache and shell/catalog versioning cannot be tested on a phone over LAN HTTP: the service worker needs a secure context. Verify both on the HTTPS host in Phase 5.
+- **Guided mode does not work on the pilot; Explore works** (Kristo, 2026-12-01). Not investigated. Guided is paused and out of pilot scope: it stays visible in the pilot as is and does not count against the pilot day count.
