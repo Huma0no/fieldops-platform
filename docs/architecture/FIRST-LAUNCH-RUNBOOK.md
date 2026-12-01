@@ -137,4 +137,4 @@ Done 2026-11-23 from `fieldops-2026-11-23.dump` in Drive: tables, catalog, visit
 5. `psql -U postgres -c "DROP DATABASE fieldops_restorecheck"`; `rm -rf /tmp/photos-check`.
 
 ### 5.8 Updating the pilot
-Run a backup (§5.6 step 3), then in `~/fieldops-pilot/app`: `git checkout --detach <commit>`, `npm ci`, `npm --prefix frontend/dispatch ci`, `npm run build:dispatch`, `npm run db:migrate`, and restart (§5.3 step 3).
+Deploy only commits on `main` (since 2026-12-01; Guided work stays on `feat/guided-ut3000` until merged). Run a backup (§5.6 step 3), then in `~/fieldops-pilot/app`: `git checkout --detach <commit>`, `npm ci`, `npm --prefix frontend/dispatch ci`, `npm run build:dispatch`, `npm run db:migrate`, and restart (§5.3 step 3).
