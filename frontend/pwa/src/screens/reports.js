@@ -138,7 +138,7 @@ async function loadReports () {
   }
 
   try {
-    const visits = await api.get('/visits/mine?status=completed&today=true')
+    const visits = await api.get('/visits/mine?status=completed&today=true', { timeoutMs: 5_000 })
     const terminalVisits = (visits ?? []).filter(v =>
       !v?.status || TERMINAL_VISIT_STATUSES.has(v.status) || localDeliveredMap.has(v.id)
     ).map(v => {

@@ -118,7 +118,7 @@ function boot () {
   })
 
   const session = getSession()
-  resolveBootScreen(session?.technician ?? null, () => api.get('/auth/me')).then(result => {
+  resolveBootScreen(session?.technician ?? null, () => api.get('/auth/me', { timeoutMs: 3_000 })).then(result => {
     if (result.clear) localStorage.removeItem('technician')
     if (result.store) localStorage.setItem('technician', JSON.stringify(result.user))
     if (result.screen === 'app') showAuthenticated(result.user)
@@ -146,11 +146,11 @@ async function preloadCatalog () {
     // The query string keys a fresh copy past the service worker's catalog cache.
     const query = `?v=${encodeURIComponent(version)}`
     const [items, equipment, manufacturers, itemRelations, services] = await Promise.all([
-      api.get(`/catalog/items${query}`),
-      api.get(`/catalog/equipment${query}`),
-      api.get(`/catalog/manufacturers${query}`),
-      api.get(`/catalog/item-relations${query}`),
-      api.get(`/catalog/services${query}`),
+      api.get(`/catalog/items${query}`, { timeoutMs: 60_000 }),
+      api.get(`/catalog/equipment${query}`, { timeoutMs: 60_000 }),
+      api.get(`/catalog/manufacturers${query}`, { timeoutMs: 60_000 }),
+      api.get(`/catalog/item-relations${query}`, { timeoutMs: 60_000 }),
+      api.get(`/catalog/services${query}`, { timeoutMs: 60_000 }),
     ])
     await Promise.all([
       setCatalog('items', items),

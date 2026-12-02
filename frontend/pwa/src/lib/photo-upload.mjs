@@ -33,15 +33,19 @@ export async function keepPhoto ({
 }
 
 let uploading = null
+// The last run ended without a server answer (D5-01).
+let unanswered = false
+const UPLOAD_TIMEOUT_MS = 60_000
 
 export function uploadPendingPhotos ({
   technicianId = getActiveTechnicianId(),
   load = getPendingPhotos,
   markUploaded = markPhotoUploaded,
-  send = (visitId, form) => api.upload(`/visits/${visitId}/photos`, form),
+  send = (visitId, form) => api.upload(`/visits/${visitId}/photos`, form, { timeoutMs: UPLOAD_TIMEOUT_MS }),
 } = {}) {
   if (uploading) return uploading
   uploading = (async () => {
+    unanswered = false
     if (!technicianId) return
     for (const record of await load(technicianId)) {
       const form = new FormData()
@@ -62,7 +66,8 @@ export function uploadPendingPhotos ({
       } catch (error) {
         // Offline or signed out: stop and retry later. A rejected photo stays
         // on the phone (never deleted unseen) and is retried next time.
-        if (error?.status == null || error.status === 401) return
+        unanswered = error?.status == null
+        if (unanswered || error.status === 401) return
         console.error('Photo upload rejected:', record.photoId, error)
       }
     }
@@ -91,5 +96,8 @@ export function startPhotoUploadRetry () {
     }
   }
   window.addEventListener('online', upload)
+  // Behind a VPN 'online' may never fire; a successful sync proves the server
+  // answers. Rejected photos keep the slower retry above.
+  window.addEventListener('sync:update', () => { if (unanswered) void upload() })
   void upload()
 }

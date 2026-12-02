@@ -282,6 +282,42 @@ describe('durable completion submissions', () => {
     })
   })
 
+  it('never holds Generate Report on a server that does not answer; the Report stays pending (D5-01)', async () => {
+    let options
+    globalThis.__testCompletionApiPost = (url, body, opts) => { options = opts; return new Promise(() => {}) }
+    try {
+      const record = await submissions.createPendingCompletionSubmission(normalDraft('tech-001', 'no-answer-visit'))
+      const began = Date.now()
+      await submissions.deliverWithoutBlocking(record, { waitMs: 30 })
+      expect(Date.now() - began).toBeLessThan(1000)
+      expect(options.timeoutMs).toEqual(expect.any(Number))
+      expect((await db.getPendingCompletionSubmissions('tech-001')).map(r => r.visitId)).toEqual(['no-answer-visit'])
+    } finally {
+      globalThis.__testCompletionApiPost = async (url, body) => mockApiImpl ? mockApiImpl(url, body) : { acknowledged: true, submissionId: body?.submissionId }
+    }
+  })
+
+  it('shares one request between simultaneous deliveries of the same Report', async () => {
+    let posts = 0
+    mockApiImpl = async (url, body) => { posts++; await new Promise(r => setTimeout(r, 20)); return { acknowledged: true, submissionId: body.submissionId } }
+    const record = await submissions.createPendingCompletionSubmission(normalDraft('tech-001', 'shared-visit'))
+    const [a] = await Promise.all([submissions.deliverCompletionSubmission(record), submissions.retryPendingCompletionSubmissions()])
+    expect(posts).toBe(1)
+    expect(a.lifecycle).toBe('delivered')
+  })
+
+  it('after a sync, retries only Reports the server never answered', async () => {
+    const refused = await submissions.createPendingCompletionSubmission(normalDraft('tech-001', 'refused-visit'))
+    const lost = await submissions.createPendingCompletionSubmission(normalDraft('tech-001', 'lost-visit'))
+    mockApiImpl = async url => { throw Object.assign(new Error('x'), url.includes('refused') ? { status: 400 } : {}) }
+    await submissions.deliverCompletionSubmission(refused).catch(() => {})
+    await submissions.deliverCompletionSubmission(lost).catch(() => {})
+    const sent = []
+    mockApiImpl = async (url, body) => { sent.push(url); return { acknowledged: true, submissionId: body.submissionId } }
+    await submissions.retryPendingCompletionSubmissions({ unansweredOnly: true })
+    expect(sent).toEqual(['/visits/lost-visit/complete'])
+  })
+
   it('quarantines legacy completionSubmissions lacking technicianId without backfilling from LocalVisitDraft and never retries them', async () => {
     // Seed a LocalVisitDraft for tech-001 on the same visitId to verify we never backfill from it
     const draft = normalDraft('tech-001', 'visit-legacy-quarantine')

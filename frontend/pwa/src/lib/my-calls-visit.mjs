@@ -60,6 +60,14 @@ export function myCallsList ({ serverVisits = null, localVisits = [], completion
     .filter(visit => isActiveVisit(visit) && !queued.has(visit.id))
 }
 
+// A call started on this phone is in progress here, even while the Start waits
+// to be sent and the server (or its cached copy) still says assigned (D5-01).
+export function withPendingStarts (visits = [], startedIds = []) {
+  return visits.map(visit => (visit.status === 'assigned' && startedIds.includes(visit.id)
+    ? { ...visit, status: 'in_progress' }
+    : visit))
+}
+
 // Load Sheet Summary: thermostats + accessories across the listed calls, from
 // each call's current items — its Local Visit Draft when the phone has one
 // (quantities changed in FieldOps), else the items loaded from the server.

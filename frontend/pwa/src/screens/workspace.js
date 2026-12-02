@@ -17,7 +17,7 @@ import { api }        from '../../../shared/api.js'
 import { priceVisit } from '../../../shared/pricing.mjs'
 import { keepPhoto, uploadPendingPhotos } from '../lib/photo-upload.mjs'
 import { deleteLocalPhotos, getActiveTechnicianId, getCatalog, getLocalVisitDraft, saveLocalVisitDraft } from '../lib/db.js'
-import { createCompletionSnapshot, createPendingCompletionSubmission, deliverCompletionSubmission } from '../lib/completion-submission.mjs'
+import { createCompletionSnapshot, createPendingCompletionSubmission, deliverWithoutBlocking } from '../lib/completion-submission.mjs'
 import { isCancelJustificationMissing } from '../lib/cancel-justification.mjs'
 import { cancelConfirmationStyles, showCancelConfirmation } from '../lib/cancel-confirmation.mjs'
 import { CalcPanel, calcPanelStyles } from '../components/calc-panel.js'
@@ -172,7 +172,10 @@ export default async function mount (appEl) {
     if (localDraft) {
       visit = localDraft
       try {
-        const detail = await api.get(`/visits/${visitId}`)
+        // The draft is enough to work: wait only a moment for the refresh,
+        // unless Correct report asked for the office's call data (D5-01).
+        const needsRefresh = sessionStorage.getItem(REFRESH_CALL_DATA_KEY) === visitId
+        const detail = await api.get(`/visits/${visitId}`, needsRefresh ? {} : { timeoutMs: 3_000 })
         if (detail?.technicianId && detail.technicianId !== activeTechnicianId) {
           navigateBack()
           return
@@ -190,7 +193,7 @@ export default async function mount (appEl) {
           address: localDraft.address ?? detail?.address,
           systems: localDraft.systems ?? detail?.systems,
         }
-        if (sessionStorage.getItem(REFRESH_CALL_DATA_KEY) === visitId) {
+        if (needsRefresh) {
           visit = refreshCallData(visit, detail)
           sessionStorage.removeItem(REFRESH_CALL_DATA_KEY)
         }
@@ -1955,11 +1958,7 @@ async function openGenerateModalDirect () {
         // Persist the immutable submission before any transport attempt. A
         // retry will use this record, never the mutable Workspace draft.
         const submission = await createPendingCompletionSubmission(draft, { checklistAnswers, technicianId: activeTechnicianId })
-        try {
-          await deliverCompletionSubmission(submission, { activeTechnicianId })
-        } catch (err) {
-          if (navigator.onLine) console.warn('Report saved locally; delivery remains pending:', err)
-        }
+        await deliverWithoutBlocking(submission, { activeTechnicianId })
         overlay.remove()
         sessionStorage.removeItem('workspace:visitId')
         window.dispatchEvent(new CustomEvent('app:navigate', { detail: { route: '/reports' } }))

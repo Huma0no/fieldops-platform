@@ -177,6 +177,18 @@ export async function createPendingCompletionSubmission (draft, options) {
   return record
 }
 
+// D5-01: one request per Report at a time, however many triggers ask for it.
+const DELIVERY_TIMEOUT_MS = 20_000
+const deliveries = new Map()
+
+// Generate Report: the Report is already saved, so wait only a moment for the
+// server. Delivery goes on in the background and is retried if it fails.
+export function deliverWithoutBlocking (record, { waitMs = 3_000, ...options } = {}) {
+  const delivery = deliverCompletionSubmission(record, options)
+    .catch(err => console.warn('Report saved locally; delivery remains pending:', err))
+  return Promise.race([delivery, new Promise(resolve => setTimeout(resolve, waitMs))])
+}
+
 export async function deliverCompletionSubmission (record, { activeTechnicianId = getActiveTechnicianId() } = {}) {
   const techId = normalizeTechnicianId(activeTechnicianId)
   if (!techId) return null
@@ -197,12 +209,20 @@ export async function deliverCompletionSubmission (record, { activeTechnicianId 
   ) {
     throw new Error('Completion submission belongs to a different technician')
   }
+  const key = `${current.submissionId}:${current.snapshot.createdAt}`
+  if (!deliveries.has(key)) {
+    deliveries.set(key, sendCompletionSubmission(current, techId).finally(() => deliveries.delete(key)))
+  }
+  return deliveries.get(key)
+}
+
+async function sendCompletionSubmission (current, techId) {
   try {
     const acknowledgment = await api.post(`/visits/${current.visitId}/complete`, {
       submissionId: current.submissionId,
       technicianId: current.technicianId,
       snapshot: current.snapshot,
-    })
+    }, { timeoutMs: DELIVERY_TIMEOUT_MS })
     if (acknowledgment?.submissionId !== current.submissionId || acknowledgment?.acknowledged !== true) {
       throw new Error('Completion was not explicitly acknowledged')
     }
@@ -231,6 +251,7 @@ export async function deliverCompletionSubmission (record, { activeTechnicianId 
       attempts: (current.attempts ?? 0) + 1,
       lastError: error?.message ?? 'Delivery failed',
       mismatchFields: error?.fields ?? null,
+      unanswered: error?.status == null,
       lastAttemptAt: new Date().toISOString(),
     })
     throw error
@@ -240,8 +261,9 @@ export async function deliverCompletionSubmission (record, { activeTechnicianId 
 let retryStarted = false
 let retryInFlight = false
 let onlineRetryHandler = null
+let syncRetryHandler = null
 
-export async function retryPendingCompletionSubmissions ({ activeTechnicianId = getActiveTechnicianId() } = {}) {
+export async function retryPendingCompletionSubmissions ({ activeTechnicianId = getActiveTechnicianId(), unansweredOnly = false } = {}) {
   const techId = normalizeTechnicianId(activeTechnicianId)
   const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false
   if (retryInFlight || !isOnline || !techId) return []
@@ -252,6 +274,7 @@ export async function retryPendingCompletionSubmissions ({ activeTechnicianId = 
     const results = []
     for (const record of pending) {
       if (seenVisits.has(record.visitId)) continue
+      if (unansweredOnly && record.unanswered === false) continue
       seenVisits.add(record.visitId)
       try {
         results.push(await deliverCompletionSubmission(record, { activeTechnicianId: techId }))
@@ -275,8 +298,16 @@ export function startCompletionSubmissionRetry () {
       console.error('Pending completion retry failed:', error)
     })
   }
+  // Behind a VPN 'online' may never fire; a successful sync proves the server
+  // answers. Reports it refused are not resent on every sync.
+  syncRetryHandler = () => {
+    void retryPendingCompletionSubmissions({ unansweredOnly: true }).catch(error => {
+      console.error('Pending completion retry failed:', error)
+    })
+  }
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('online', onlineRetryHandler)
+    window.addEventListener('sync:update', syncRetryHandler)
   }
   onlineRetryHandler()
 }
@@ -284,7 +315,9 @@ export function startCompletionSubmissionRetry () {
 export function stopCompletionSubmissionRetry () {
   if (onlineRetryHandler && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
     window.removeEventListener('online', onlineRetryHandler)
+    window.removeEventListener('sync:update', syncRetryHandler)
   }
   onlineRetryHandler = null
+  syncRetryHandler = null
   retryStarted = false
 }

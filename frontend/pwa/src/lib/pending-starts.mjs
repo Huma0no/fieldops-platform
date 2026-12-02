@@ -26,19 +26,24 @@ export function recordPendingStart (storage, technicianId, visitId) {
   if (!ids.includes(visitId)) writePendingStarts(storage, technicianId, [...ids, visitId])
 }
 
-// A network failure has no HTTP status; any server answer does.
+// D5-01: with a downloaded draft, wait this long for the server, then start on
+// the phone. Without one the server is the only way, so it gets longer.
+const START_WAIT_MS = 3_000
+const DELIVERY_TIMEOUT_MS = 15_000
+
+// A network failure (or no answer in time) has no HTTP status; any server answer does.
 const isNetworkFailure = error => error?.status == null
 
 export async function startVisitLocalFirst (visitId, {
   storage = localStorage,
   technicianId = getActiveTechnicianId(),
-  startVisit = id => api.post(`/visits/${id}/start`),
+  startVisit = (id, timeoutMs) => api.post(`/visits/${id}/start`, null, { timeoutMs }),
   getDraft = getLocalVisitDraft,
   saveDraft = saveLocalVisitDraft,
 } = {}) {
   const draft = await getDraft(visitId, technicianId)
   try {
-    await startVisit(visitId)
+    await startVisit(visitId, draft ? START_WAIT_MS : DELIVERY_TIMEOUT_MS)
   } catch (error) {
     // Without a downloaded draft there is nothing to work on offline.
     if (!isNetworkFailure(error) || !draft) throw error
@@ -53,7 +58,7 @@ export async function startVisitLocalFirst (visitId, {
 export async function flushPendingStarts ({
   storage = localStorage,
   technicianId = getActiveTechnicianId(),
-  startVisit = id => api.post(`/visits/${id}/start`),
+  startVisit = id => api.post(`/visits/${id}/start`, null, { timeoutMs: DELIVERY_TIMEOUT_MS }),
 } = {}) {
   if (!technicianId) return
   for (const visitId of readPendingStarts(storage, technicianId)) {
@@ -75,5 +80,7 @@ export function startPendingStartRetry () {
   retryStarted = true
   const flush = () => { void flushPendingStarts().catch(error => console.error('Pending Start retry failed:', error)) }
   window.addEventListener('online', flush)
+  // Behind a VPN 'online' may never fire; a successful sync proves the server answers.
+  window.addEventListener('sync:update', flush)
   flush()
 }

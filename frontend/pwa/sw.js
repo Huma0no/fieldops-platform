@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-c57d394839c6'
+const SHELL_CACHE  = 'fieldops-shell-405f077bc355'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -226,9 +226,24 @@ async function catalogStrategy (request) {
   return cached ?? fetchPromise
 }
 
+// D5-01: the page's own time limit does not end this copy of the request, and
+// dead ones use up the browser's connections. The limit covers only the wait
+// for the server to answer; a slow download that has started is not cut.
+const ANSWER_TIMEOUT_MS = 10_000
+
+async function fetchAnswered (request) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ANSWER_TIMEOUT_MS)
+  try {
+    return await fetch(request, { signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function networkFirst (request) {
   try {
-    const response = await fetch(request)
+    const response = await fetchAnswered(request)
     return response
   } catch (_) {
     const cached = await caches.match(request)

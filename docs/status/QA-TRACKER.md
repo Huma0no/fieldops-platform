@@ -205,6 +205,14 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 |---|---|---|---|---|
 | D4-01 | Reported: the Manual Intake typeahead filled "STILL CREEK..." for a follow-up call at 5518 Dovish Brook Ln. **Reclassified 2026-12-01 (Kristo): not a field failure.** The route sheet prints the name truncated; the 2026-11-24 review confirmed it as shown (flagged "truncated in the source"). Kristo corrected the address through Dispatch Corrections. **Found by investigation (latent defects, not field failures):** (1) PDF Confirm and manual Intake ignored the confirmed subdivision, builder, city, state and ZIP when the address already existed (exact match), so a later review could never correct an address; (2) the manual comparison modal did not send subdivision and builder, so "Use PDF version" cleared them and "Create new address" created the address without them. Systems prefill on a follow-up call: second-round item 1. Truncation confirm prompt: second-round item 2. | Medium (latent) | ⚪ Not a field failure. Latent defects 🟢 fixed 2026-12-01 (`610af73`): confirmed non-empty values update an existing address (blanks never clear; "Use existing" untouched); the modal sends subdivision and builder | `dispatch/F5-SPEC.md` (Address Matching), `dispatch/LOBBY-CALL-INTAKE-SPEC.md` (Matching de dirección) |
 
+## Field test findings — Day 5 (2026-12-02)
+
+**New field failure: the count restarts. Pilot count: 0 of 5.**
+
+| ID | Finding | Priority | Status | Reference |
+|---|---|---|---|---|
+| D5-01 | Airplane mode with Tailscale on: Start stayed on "Starting…" and Generate Report on "Saving report…". **Root cause:** no request had a time limit, and both buttons waited for the server; a connection that looks up but never answers held them. Reproduced in Chrome with a proxy that accepts and never answers (`navigator.onLine` true): both hung over 30 s; true browser offline worked. That Tailscale keeps the phone looking online in airplane mode is the likely trigger, not verified on the phone. **Also found:** pending work was resent only on the browser's "online" event or app start (photos also by a timer only if some were waiting at start); the service worker kept dead requests open, so nothing loaded after reconnect; My Calls offered Start again after an offline Start. **Pilot data:** every call assigned that day is closed with its Report accepted, and all photos listed in those Reports are stored; 8918 Colonnade's two photos arrived 45 min after its Report. Anything held only on the phone cannot be seen from the server. | High | 🟢 Fixed 2026-12-02 (time limits, local fallback, retry after a successful sync). Device QA pending: airplane mode with Tailscale on | `OFFLINE-FIRST-CONTRACT.md` (No answer counts as offline), `tests/no-answer.test.js` |
+
 ## Future features (out of current scope)
 
 | ID | Feature | Reference |

@@ -8,7 +8,16 @@ let sessionApp = 'fieldops'
 export function setApiApp (app) { sessionApp = app }
 export function userStorageKey () { return sessionApp === 'dispatch' ? 'dispatch:user' : 'technician' }
 
+// D5-01: behind a VPN or on a weak signal the phone looks online while the
+// server never answers, and fetch alone waits for minutes. A request that hits
+// its limit fails without an HTTP status, like any network failure. FieldOps
+// reads are always limited; writes name their own limit. Dispatch has none
+// (reading a route PDF is slow).
+const READ_TIMEOUT_MS = 10_000
+const limit = timeoutMs => (timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {})
+
 async function request (method, path, body = null, options = {}) {
+  const timeoutMs = options.timeoutMs ?? (method === 'GET' && sessionApp === 'fieldops' ? READ_TIMEOUT_MS : 0)
   const headers = { 'Content-Type': 'application/json', 'X-FieldOps-App': sessionApp, ...options.headers }
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())) {
     headers['X-FieldOps-Request'] = '1'
@@ -18,6 +27,7 @@ async function request (method, path, body = null, options = {}) {
     headers,
     credentials: 'same-origin',
     ...(body !== null ? { body: JSON.stringify(body) } : {}),
+    ...limit(timeoutMs),
   })
 
   if (response.status === 401) {
@@ -47,12 +57,13 @@ async function request (method, path, body = null, options = {}) {
   return response.json()
 }
 
-async function upload (path, formData) {
+async function upload (path, formData, { timeoutMs = 0 } = {}) {
   const response = await fetch(`${BASE_URL}${path}`, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'X-FieldOps-Request': '1', 'X-FieldOps-App': sessionApp },
     body: formData,
+    ...limit(timeoutMs),
   })
   if (response.status === 401) {
     localStorage.removeItem(userStorageKey())

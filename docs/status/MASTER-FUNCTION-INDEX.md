@@ -305,7 +305,7 @@ Pilot: Kristo as the only technician, real jobs, in parallel with the legacy app
 | 5 | SCALE/FAN photos with GPS for the Company form | READY (automated) | Server embeds GPS (`src/routes/workspace.js`); downloads use the server copy (CC-17). | Device QA with a real photo. |
 | 6 | Company Google Form link | READY (automated) | §10: FieldOps Reports → Company form, one prefilled link per system (`frontend/pwa/src/lib/company-form.mjs`, 2026-11-20). | Device QA: open one link signed in to Google, submit with photos. |
 | 7 | Report text and total | READY (automated) | `src/services/report.js` matches `REPORT-TEXT.md`. | — |
-| 8 | Offline drafts, queue, photos | PARTIAL | Code ready; the offline app shell needs a service worker, which needs HTTPS (item 1). | Device test after item 1: airplane mode → full call → reconnect. |
+| 8 | Offline drafts, queue, photos | PARTIAL | Code ready; the offline app shell needs a service worker, which needs HTTPS (item 1). | Day 5 (2026-12-02) failed on the phone: D5-01, fixed, not yet re-verified. Device test: airplane mode with Tailscale on → full call with a photo → reconnect. |
 | 9 | Catalog: real data, current prices | PARTIAL | 144 equipment models, 21 accessories, 12 fixes, 8 thermostats (S1200 price fixed, migration 035). Gaps: Daikin DC6VSS4810/6010 and most Lennox 30 ft charges; route-sheet models missing. | Kristo reviews prices; adds models and charges in Dispatch → Catalog. |
 | 10 | Report price snapshot (R-09) | READY | PP-01 implemented; PP-01b deferred. | — |
 
