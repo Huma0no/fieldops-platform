@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-cff2d39a2d60'
+const SHELL_CACHE  = 'fieldops-shell-b1b9be0f36ee'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -67,15 +67,17 @@ const SHELL_ASSETS = [
   '/guided/guided.js',
   '/guided/shared/i18n.js',
   '/guided/src/camera.mjs',
+  '/guided/src/catalog.mjs',
   '/guided/src/compose.mjs',
+  '/guided/src/context.mjs',
   '/guided/src/ficha.mjs',
   '/guided/src/guide.mjs',
   '/guided/src/layout.mjs',
   '/guided/src/model.mjs',
+  '/guided/src/picker.mjs',
   '/guided/src/profile-key.mjs',
   '/guided/src/profiles.mjs',
   '/guided/src/render.mjs',
-  '/guided/src/selection.mjs',
   '/guided/data/catalog.snapshot.json',
   '/guided/data/profiles/index.json',
   '/guided/data/profiles/ewc-ut3000.json',

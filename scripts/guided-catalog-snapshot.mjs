@@ -1,9 +1,9 @@
 /**
  * scripts/guided-catalog-snapshot.mjs
  * Writes the catalog snapshot the standalone Guided page ships as its offline
- * cache (docs/fieldops/GUIDED-SPEC.md, Context): equipment and accessory items
- * with the wiring profile fields, no prices. Generated from the dev database
- * (DATABASE_URL); never edit the output by hand.
+ * cache (docs/fieldops/GUIDED-SPEC.md, Context): equipment (btu for the system
+ * selector) and accessory items with the wiring profile fields, no prices.
+ * Generated from the dev database (DATABASE_URL); never edit it by hand.
  *
  *   node scripts/guided-catalog-snapshot.mjs
  */
@@ -17,7 +17,7 @@ export const SNAPSHOT_FILE = fileURLToPath(new URL('../frontend/guided/data/cata
 // The rows Guided reads: the picker lists and the profile inputs.
 export async function catalogSnapshot (client) {
   const equipment = await client.query(
-    'SELECT model, unit_type, brand, series, control, stages FROM catalog_equipment ORDER BY model')
+    'SELECT model, unit_type, brand, series, btu, control, stages FROM catalog_equipment ORDER BY model')
   const items = await client.query(
     "SELECT item_name, category, wiring_profile FROM catalog_items WHERE category IN ('thermostat', 'accessory') ORDER BY category, item_name")
   return { equipment: equipment.rows, items: items.rows }

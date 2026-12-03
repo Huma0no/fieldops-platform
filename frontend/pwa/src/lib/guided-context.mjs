@@ -1,41 +1,43 @@
 /**
  * src/lib/guided-context.mjs
- * Builds the Guided module context from a FieldOps visit and keeps the
- * active call (last expanded My Calls card or open Workspace) on the device.
- * The context shape is defined in docs/fieldops/GUIDED-SPEC.md (Context).
+ * Keeps the active call for Guided (last expanded My Calls card or open
+ * Workspace) on the device. The stored copy is the call as FieldOps has it
+ * (systems and items); the Guided module computes its context from it and the
+ * cached catalog each time it opens (docs/fieldops/GUIDED-SPEC.md, Context).
  */
 
 export const GUIDED_CONTEXT_KEY = 'guided:activeCall'
 export const GUIDED_RETURN_KEY = 'guided:return'
 
-const ZONE_BOARDS = ['UT3000', 'HZ322', 'Harmony']
 const TERMINAL_STATUSES = new Set(['completed', 'temporarily', 'cancelled'])
 
-export function guidedContextFromVisit (visit) {
+export function activeCallFromVisit (visit) {
   if (!visit?.id) return null
-  const items = (visit._items ?? visit.items ?? []).map(item => ({
-    name: item.item_name ?? item.itemName,
-    category: item.category,
-    quantity: Number(item.quantity ?? 1),
-  }))
-  const thermostats = items.filter(item => item.category === 'thermostat')
-  const zones = thermostats.reduce((sum, item) => sum + (item.quantity > 0 ? item.quantity : 1), 0)
-  const system = visit.systems?.[0] ?? {}
   return {
     visitId: visit.id,
     label: visit.address?.street ?? visit.orderNumber ?? visit.id,
-    zones: zones || null,
-    dapc: items.some(item => item.name === 'DAPC'),
-    equipment: {
-      board: ZONE_BOARDS.find(board => items.some(item => item.name === board)) ?? null,
-      thermostat: thermostats[0]?.name ?? null,
-    },
-    models: {
+    systems: (visit.systems ?? []).map(system => ({
       indoor: system.indoorModel ?? null,
       outdoor: system.outdoorModel ?? null,
       coil: system.coilModel ?? null,
-    },
+    })),
+    items: (visit._items ?? visit.items ?? []).map(item => ({
+      name: item.item_name ?? item.itemName,
+      category: item.category,
+      quantity: Number(item.quantity ?? 1),
+    })),
   }
+}
+
+// The call as it is now: the device draft (Workspace edits), else the server
+// detail; the stored copy only when neither is reachable (offline open).
+export async function resolveActiveCall (saved, { loadDraft, loadDetail }) {
+  for (const load of [loadDraft, loadDetail]) {
+    const visit = await load(saved.visitId).catch(() => null)
+    const call = activeCallFromVisit(visit && { id: saved.visitId, ...visit })
+    if (call) return call
+  }
+  return saved
 }
 
 export function pickableCalls (visits = []) {
@@ -44,18 +46,20 @@ export function pickableCalls (visits = []) {
     .map(visit => ({ id: visit.id, label: visit.address?.street ?? visit.orderNumber ?? visit.id }))
 }
 
+// A copy stored by v0.1 (zones, equipment) reads as a call with no systems or items.
 export function readGuidedContext (storage) {
   try {
-    const context = JSON.parse(storage.getItem(GUIDED_CONTEXT_KEY))
-    return context?.visitId ? context : null
+    const stored = JSON.parse(storage.getItem(GUIDED_CONTEXT_KEY))
+    if (!stored?.visitId) return null
+    return { visitId: stored.visitId, label: stored.label, systems: stored.systems ?? [], items: stored.items ?? [] }
   } catch (_) {
     return null
   }
 }
 
-export function saveGuidedContext (storage, context) {
+export function saveGuidedContext (storage, call) {
   try {
-    if (context) storage.setItem(GUIDED_CONTEXT_KEY, JSON.stringify(context))
+    if (call) storage.setItem(GUIDED_CONTEXT_KEY, JSON.stringify(call))
   } catch (_) {
     // Storage full or blocked: Guided falls back to the call picker.
   }

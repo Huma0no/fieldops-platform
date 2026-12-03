@@ -1,29 +1,38 @@
 /**
  * guided/guided.js
- * Guided module entry point. Standalone page and (later) FieldOps both call mount().
+ * Guided module entry point. The standalone page and FieldOps both call mount().
  *
- *   mount(rootEl, { context: { zones, dapc, equipment? } | null, standalone: boolean })
- *   equipment = { board, thermostat } from the call; it decides which system is composed.
+ *   mount(rootEl, { call, catalog, standalone })
+ *   call     the active FieldOps call as it is now: { label, systems: [{ indoor, outdoor, coil }],
+ *            items: [{ name, category, quantity }] }, or null (no call: picker first)
+ *   catalog  the cached FieldOps catalog { equipment, items }; the standalone page
+ *            reads its generated snapshot instead
  *
- * The module never calls the FieldOps API; it only reads its own data files.
+ * The context is computed from the call each time Guided opens
+ * (docs/fieldops/GUIDED-SPEC.md, Context). The module never calls the FieldOps
+ * API or IndexedDB; it only reads its own data files.
  */
 
 import { getLanguage, setLanguage, t as translate } from './shared/i18n.js'
-import { buildModel, focusGroup, normalizeContext, terminalConnections } from './src/model.mjs'
+import { buildModel, focusGroup, terminalConnections } from './src/model.mjs'
 import { METRICS, boundsOf, computeLayout } from './src/layout.mjs'
 import { createCamera, fitBox } from './src/camera.mjs'
 import { WIRE_COLORS, nodeSubtitle, renderDrawing, terminalLabel } from './src/render.mjs'
 import { buildSteps, guideAvailable, localized, stepForNode } from './src/guide.mjs'
 import { composeSystem } from './src/compose.mjs'
-import { ASSUMED_PROFILES, FRESH_AIR_CHOICES, selectionFromContext } from './src/selection.mjs'
+import { composerSelection, guidedCatalog } from './src/catalog.mjs'
+import { contextFromCall, systemLabels } from './src/context.mjs'
+import { emptySelection, pickerLists, toggleEntry, zonesRow } from './src/picker.mjs'
 import { libraryFromProfiles, systemWithComponentIds } from './src/profiles.mjs'
 import { factRow, h, renderFicha, renderItem, sourceLine } from './src/ficha.mjs'
 
 const DATA_FILES = {
   profiles: new URL('./data/profiles/index.json', import.meta.url),
   rules: new URL('./data/rules/index.json', import.meta.url),
+  catalog: new URL('./data/catalog.snapshot.json', import.meta.url),
 }
 const DOUBLE_TAP_MS = 300
+const TABS = ['indoor', 'outdoor', 'accessories']
 
 async function fetchJson (url) {
   const res = await fetch(url)
@@ -38,21 +47,21 @@ async function loadIndexed (indexUrl) {
   return Object.fromEntries(files.map((file, i) => [file, contents[i]]))
 }
 
-export async function mount (root, { context = null, standalone = false } = {}) {
+export async function mount (root, { call = null, catalog = null, standalone = false } = {}) {
   injectStyles()
   root.classList.add('gd-root')
   const t = (key, vars) => translate(key, vars)
 
   let data
   try {
-    const [profileFiles, ruleFiles] = await Promise.all([loadIndexed(DATA_FILES.profiles), loadIndexed(DATA_FILES.rules)])
-    data = {
-      library: libraryFromProfiles(profileFiles),
-      profiles: Object.fromEntries(Object.entries(profileFiles).map(([file, profile]) => [file.replace(/\.json$/, ''), profile])),
-      rules: Object.values(ruleFiles),
-    }
-    // TEMP Phase 10: the system the setup picker offers (title, zone limit).
-    data.pickerSystem = compose({ dapc: false }).system
+    const [profileFiles, ruleFiles, rows] = await Promise.all([
+      loadIndexed(DATA_FILES.profiles),
+      loadIndexed(DATA_FILES.rules),
+      catalog ?? (standalone ? fetchJson(DATA_FILES.catalog) : { equipment: [], items: [] }),
+    ])
+    const profiles = Object.fromEntries(Object.entries(profileFiles).map(([file, profile]) => [file.replace(/\.json$/, ''), profile]))
+    const rules = Object.values(ruleFiles)
+    data = { library: libraryFromProfiles(profileFiles), profiles, rules, catalog: guidedCatalog(rows, profiles, rules) }
   } catch (err) {
     console.error('Guided data load failed:', err)
     root.innerHTML = ''
@@ -60,36 +69,51 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     return
   }
 
-  // Thermostat count from the call; above maxZones (twinning) is not covered.
-  const requestedZones = Number(context?.zones)
-  let equipment = context?.equipment // cleared when the setup is chosen by hand
-  let current = context ? normalizeContext(data.pickerSystem, context) : null
-  let setupOpen = !current
+  const systems = systemLabels(call, data.catalog)
+  let callContext // contextFromCall for the selected system; null without a call
+  let selection
+  selectSystem(0)
+  // With a call the diagram opens directly; an unsupported one opens the picker with its reasons.
+  let view = call && compose().supported ? 'diagram' : 'picker'
+  let attempted = Boolean(call) // reasons are named once the selection was meant to draw
+  let tab = 'indoor'
+  let showAll = false
+  let listScroll = 0
   let mode = 'guided'
   let rotateHintDismissed = false
   let fichasOpen = false
+  let fichasShowAll = false
   render()
 
-  function compose (ctx) {
-    const result = composeSystem(selectionFromContext(ctx), data.profiles, data.rules)
+  function selectSystem (index) {
+    callContext = call ? contextFromCall(call, data.catalog, index) : null
+    selection = callContext?.selection ?? emptySelection()
+  }
+
+  function compose () {
+    const result = composeSystem(composerSelection(selection, data.catalog), data.profiles, data.rules)
     return result.supported ? { ...result, system: systemWithComponentIds(result.system) } : result
   }
 
+  function thermostats () { return callContext?.thermostats ?? 0 }
+
   function render () {
     root.innerHTML = ''
-    if (fichasOpen) { root.append(buildFichasHeader(), buildFichas()); return }
-    const composed = setupOpen ? null : compose({ ...current, equipment })
+    const composed = compose()
+    if (fichasOpen) { root.append(buildFichasHeader(), buildFichas(composed)); return }
+    if (view === 'diagram' && !composed.supported) view = 'picker'
     root.appendChild(buildHeader(composed))
-    const { maxZones } = data.pickerSystem
-    if (requestedZones > maxZones) {
-      root.appendChild(h('p', 'gd-banner', t('guided.zones.twinning', { count: requestedZones, max: maxZones })))
+    const zones = zonesRow(selection, data.catalog, { thermostats: thermostats() })
+    if (zones && zones.from > zones.limit) {
+      root.appendChild(h('p', 'gd-banner', t('guided.zones.twinning', { count: zones.from, max: zones.limit })))
     }
-    root.appendChild(setupOpen ? buildSetup() : buildView(current, composed))
+    if (view === 'picker') root.append(...buildPicker(composed, zones))
+    else root.appendChild(buildView({ zones: selection.zones, dapc: composerSelection(selection, data.catalog).options.dapc }, composed))
   }
 
   function buildHeader (composed) {
     const header = h('header', 'gd-header')
-    if (setupOpen) header.appendChild(h('h1', 'gd-title', t('guided.title')))
+    if (view === 'picker') header.appendChild(h('h1', 'gd-title', t('guided.picker.heading')))
     else header.append(buildChip(composed), buildModeToggle())
     if (standalone) header.appendChild(buildLanguageToggle())
     return header
@@ -106,17 +130,29 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     return header
   }
 
-  // Every component in the library, collapsed.
-  function buildFichas () {
+  // Components in the diagram first (implied ones included), then Show all.
+  function buildFichas (composed) {
     const list = h('main', 'gd-fichas')
-    for (const component of Object.values(data.library.components)) {
+    const drawn = new Set(composed.supported ? [composed.system.board.component, ...composed.system.devices.map(device => device.component)] : [])
+    const components = Object.entries(data.library.components)
+    const first = components.filter(([id]) => drawn.has(id))
+    const rest = components.filter(([id]) => !drawn.has(id))
+    const ficha = component => {
       const item = h('details', 'gd-ficha')
       const summary = h('summary', 'gd-ficha-summary', component.name)
       if (component.status === 'pending') summary.appendChild(h('span', 'gd-tag', t('guided.pending')))
       summary.appendChild(h('span', 'gd-ficha-maker', component.maker))
       item.append(summary, ...renderFicha(component, t))
-      list.appendChild(item)
+      return item
     }
+    for (const [, component] of first) list.appendChild(ficha(component))
+    if (first.length) {
+      const toggle = h('button', 'gd-show-all', fichasShowAll ? t('guided.picker.hideAll') : t('guided.picker.showAll'))
+      toggle.type = 'button'
+      toggle.addEventListener('click', () => { fichasShowAll = !fichasShowAll; render() })
+      list.appendChild(toggle)
+    }
+    if (!first.length || fichasShowAll) for (const [, component] of rest) list.appendChild(ficha(component))
     return list
   }
 
@@ -132,11 +168,13 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     const chip = h('button', 'gd-chip')
     chip.type = 'button'
     chip.setAttribute('aria-label', t('guided.setup.change'))
+    const system = systems.length > 1 ? `${t('guided.picker.system')} ${systems[callContext.systemIndex].label} · ` : ''
+    const dapc = composerSelection(selection, data.catalog).options.dapc
     chip.append(
-      h('span', 'gd-chip-line', composed.system?.maxZones === 1 ? t('guided.summary.noZoning') : zonesText(current.zones) + (current.dapc ? t('guided.summary.dapc') : '')),
-      h('span', 'gd-chip-line gd-chip-sub', composed.system?.title ?? t('guided.setup.change'))
+      h('span', 'gd-chip-line', system + (composed.system.maxZones === 1 ? t('guided.summary.noZoning') : zonesText(selection.zones) + (dapc ? t('guided.summary.dapc') : ''))),
+      h('span', 'gd-chip-line gd-chip-sub', composed.system.title ?? t('guided.setup.change'))
     )
-    chip.addEventListener('click', () => { setupOpen = true; render() })
+    chip.addEventListener('click', () => { view = 'picker'; render() })
     return chip
   }
 
@@ -166,58 +204,120 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     return button
   }
 
-  function buildSetup () {
-    // TEMP Phase 10: the equipment stays the Daikin communicating set.
-    const draft = { zoning: true, freshAir: null, floatSwitch: false, ...current, zones: current?.zones ?? data.pickerSystem.maxZones, dapc: current?.dapc ?? false }
-    const yesNo = [{ value: true, label: t('guided.setup.yes') }, { value: false, label: t('guided.setup.no') }]
-    const card = h('section', 'gd-setup')
-    card.appendChild(h('h2', 'gd-setup-heading', t('guided.setup.heading')))
-
-    card.appendChild(h('p', 'gd-label', t('guided.setup.system')))
-    const system = card.appendChild(h('p', 'gd-setup-system'))
-
-    card.appendChild(h('p', 'gd-label', t('guided.setup.zoning')))
-    card.appendChild(segment(yesNo, () => draft.zoning, value => { draft.zoning = value; syncZoning() }))
-
-    const zoned = card.appendChild(h('div'))
-    zoned.appendChild(h('p', 'gd-label', t('guided.setup.zones')))
-    zoned.appendChild(segment(
-      Array.from({ length: data.pickerSystem.maxZones }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
-      () => draft.zones,
-      value => { draft.zones = value }
-    ))
-
-    zoned.appendChild(h('p', 'gd-label', t('guided.setup.dapc')))
-    zoned.appendChild(segment(yesNo, () => draft.dapc, value => { draft.dapc = value }))
-
-    card.appendChild(h('p', 'gd-label', t('guided.setup.freshAir')))
-    const freshAir = card.appendChild(segment(
-      [{ value: null, label: t('guided.setup.none') }, ...FRESH_AIR_CHOICES],
-      () => draft.freshAir,
-      value => { draft.freshAir = value }
-    ))
-    freshAir.classList.add('gd-segment--wrap')
-
-    card.appendChild(h('p', 'gd-label', t('guided.setup.floatSwitch')))
-    card.appendChild(segment(yesNo, () => draft.floatSwitch, value => { draft.floatSwitch = value }))
-
-    function syncZoning () {
-      zoned.hidden = !draft.zoning
-      system.textContent = compose({ dapc: false, zoning: draft.zoning }).system.title
+  // ── Equipment picker ─────────────────────────────────────
+  // Returns the scrolling body and the footer.
+  function buildPicker (composed, zones) {
+    const body = h('main', 'gd-picker')
+    if (systems.length > 1) {
+      const selector = segment(systems.map(({ label }, i) => ({ value: i, label })), () => callContext.systemIndex,
+        value => { selectSystem(value); listScroll = 0; render() })
+      selector.setAttribute('aria-label', t('guided.picker.system'))
+      body.append(h('p', 'gd-label', t('guided.picker.system')), selector, h('p', 'gd-models', systems[callContext.systemIndex].models))
     }
-    syncZoning()
+    const reasons = buildReasons(composed)
+    if (reasons) body.appendChild(reasons)
 
-    const start = h('button', 'gd-primary', t('guided.setup.start'))
-    start.type = 'button'
-    start.addEventListener('click', () => {
-      const { zoning, freshAir, floatSwitch } = draft
-      current = { ...normalizeContext(data.pickerSystem, draft), zoning, freshAir, floatSwitch }
-      equipment = null
-      setupOpen = false
+    const tabs = segment(TABS.map(value => ({ value, label: t(`guided.picker.tab.${value}`) })), () => tab,
+      value => { tab = value; showAll = false; listScroll = 0; render() })
+    tabs.classList.add('gd-tabs')
+    tabs.setAttribute('role', 'tablist')
+    body.appendChild(tabs)
+
+    const lists = pickerLists(tab, selection, data.catalog, { fromCall: callContext?.fromCall ?? [] })
+    const notices = callContext?.notices ?? []
+    for (const row of lists.call) body.appendChild(pickRow(row))
+    for (const notice of notices.filter(n => n.type === 'notInCatalog' && n.tab === tab)) {
+      body.appendChild(staticRow(notice.name, [t('guided.picker.fromCall'), t('guided.picker.notInCatalog')]))
+    }
+    const chargeOnly = notices.filter(n => n.type === 'chargeOnly' && n.tab === tab)
+    if (chargeOnly.length) {
+      const items = chargeOnly.map(n => `${n.name} (${t('guided.picker.chargeOnly')})`).join(', ')
+      body.appendChild(h('p', 'gd-muted', t('guided.picker.notDrawn', { items })))
+    }
+    if (lists.compatible.length) {
+      body.appendChild(h('p', 'gd-divider', t('guided.picker.compatible')))
+      for (const row of lists.compatible) body.appendChild(pickRow(row))
+    }
+    if (lists.rest.length) {
+      const toggle = h('button', 'gd-show-all', showAll ? t('guided.picker.hideAll') : t('guided.picker.showAll'))
+      toggle.type = 'button'
+      toggle.setAttribute('aria-expanded', String(showAll))
+      toggle.addEventListener('click', () => { showAll = !showAll; listScroll = body.scrollTop; render() })
+      body.appendChild(toggle)
+      if (showAll) for (const row of lists.rest) body.appendChild(pickRow(row))
+    }
+
+    function pickRow (row) {
+      const tags = [row.fromCall && t('guided.picker.fromCall'), row.reason === 'noDiagram' && t('guided.picker.noDiagram'),
+        row.reason === 'chargeOnly' && t('guided.picker.chargeOnly')].filter(Boolean)
+      if (!row.selectable) return staticRow(row.entry.name, tags)
+      const button = h('button', `gd-pick${row.selected ? ' is-selected' : ''}`)
+      button.type = 'button'
+      button.setAttribute('aria-pressed', String(row.selected))
+      button.append(h('span', 'gd-pick-check', row.selected ? '✓' : ''), h('span', 'gd-pick-name', row.entry.name))
+      for (const tag of tags) button.appendChild(h('span', 'gd-pick-tag', tag))
+      button.addEventListener('click', () => {
+        selection = toggleEntry(selection, row.entry, data.catalog, { thermostats: thermostats() })
+        listScroll = body.scrollTop
+        render()
+      })
+      return button
+    }
+
+    const footer = h('footer', 'gd-picker-footer')
+    if (zones) {
+      footer.appendChild(h('p', 'gd-label', zones.from ? t('guided.picker.zonesFrom', { n: zones.from }) : t('guided.picker.zones')))
+      footer.appendChild(segment(Array.from({ length: zones.limit }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
+        () => selection.zones, value => { selection = { ...selection, zones: value } }))
+    }
+    const equipment = [selection.indoor, selection.coil, selection.outdoor].filter(Boolean)
+    const summary = [...equipment, selection.accessories.length && t('guided.picker.accessories', { n: selection.accessories.length })].filter(Boolean)
+    footer.appendChild(h('p', 'gd-summary', summary.length ? summary.join(' · ') : t('guided.picker.nothing')))
+    const show = h('button', 'gd-primary', t('guided.picker.show'))
+    show.type = 'button'
+    show.disabled = !summary.length
+    show.addEventListener('click', () => {
+      attempted = true
+      if (compose().supported) view = 'diagram'
+      listScroll = 0
       render()
     })
-    card.appendChild(start)
+    footer.appendChild(show)
+    requestAnimationFrame(() => { body.scrollTop = listScroll })
+    return [body, footer]
+  }
+
+  function staticRow (name, tags) {
+    const row = h('div', 'gd-pick is-disabled')
+    row.append(h('span', 'gd-pick-check', ''), h('span', 'gd-pick-name', name))
+    for (const tag of tags) row.appendChild(h('span', 'gd-pick-tag', tag))
+    return row
+  }
+
+  // Why the selection does not draw, and what on the call has no diagram.
+  function buildReasons (composed) {
+    const notices = callContext?.notices ?? []
+    const lines = []
+    const listOf = type => notices.filter(n => n.type === type).map(n => n.name).join(', ')
+    if (listOf('notInCatalog')) lines.push(t('guided.picker.notInCatalogList', { items: listOf('notInCatalog') }))
+    if (listOf('noDiagram')) lines.push(t('guided.missing', { items: listOf('noDiagram') }))
+    if (attempted && !composed.supported) {
+      const nameOf = key => selectedName(key) ?? data.profiles[key]?.name ?? key
+      if (composed.missing.length) lines.push(t('guided.missing', { items: composed.missing.map(nameOf).join(', ') }))
+      if (composed.unmatched.length) lines.push(t('guided.unmatched', { items: composed.unmatched.map(nameOf).join(', ') }))
+      if (composed.conflicts.length) lines.push(t('guided.conflicts', { items: [...new Set(composed.conflicts.flatMap(c => c.rules))].join(', ') }))
+      if (!composed.missing.length && !composed.unmatched.length && !composed.conflicts.length) lines.push(t('guided.unavailable'))
+    }
+    if (!lines.length) return null
+    const card = h('section', 'gd-reasons')
+    for (const line of lines) card.appendChild(h('p', null, line))
     return card
+  }
+
+  // The selected catalog name behind a profile key.
+  function selectedName (key) {
+    return [selection.indoor, selection.coil, selection.outdoor, ...selection.accessories]
+      .find(name => name && data.catalog.byName.get(name)?.profile === key)
   }
 
   function segment (options, getValue, setValue) {
@@ -236,13 +336,10 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     return group
   }
 
-  function buildUnavailable ({ missing = [], unmatched = [] } = {}) {
+  // A composition that draws but gives no guide.
+  function buildUnavailable () {
     const card = h('section', 'gd-unavailable')
     card.appendChild(h('p', null, t('guided.unavailable')))
-    // TEMP Phase 10: assumed equipment is not on the call, so it is not named.
-    const unconnected = unmatched.filter(key => !ASSUMED_PROFILES.has(key)).map(key => data.profiles[key].name)
-    if (missing.length) card.appendChild(h('p', null, t('guided.missing', { items: missing.join(', ') })))
-    if (unconnected.length) card.appendChild(h('p', null, t('guided.unmatched', { items: unconnected.join(', ') })))
     card.appendChild(openFichasButton('gd-primary'))
     return card
   }
@@ -250,7 +347,6 @@ export async function mount (root, { context = null, standalone = false } = {}) 
   // Explore and Guided share the drawing, camera and sheet; they differ in what
   // sets the focus (a tapped group vs. the current step) and in the bottom bar.
   function buildView (ctx, composed) {
-    if (!composed.supported) return buildUnavailable(composed)
     const guided = mode === 'guided'
     const model = buildModel(data.library, composed.system, ctx)
     // The guide comes from the rules of this composition (Phase 9).
@@ -615,9 +711,26 @@ const STYLES = `
 .gd-segment-btn{flex:1;min-height:44px;min-width:44px;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-weight:700;cursor:pointer;}
 .gd-segment-btn.is-active{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);}
 .gd-lang{flex:0 0 44px;height:44px;margin-left:auto;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:700;cursor:pointer;}
-.gd-setup{margin:var(--space-3);padding:var(--space-4);border-radius:var(--fo-radius);background:var(--fo-panel);box-shadow:var(--fo-shadow-card);}
-.gd-setup-heading{margin:0 0 var(--space-3);font-size:var(--text-md);font-weight:800;}
-.gd-setup-system{margin:0 0 var(--space-3);font-weight:700;}
+.gd-picker{flex:1;min-height:0;overflow-y:auto;padding:0 var(--space-3) var(--space-3);}
+.gd-models{margin:calc(-1 * var(--space-2)) 0 var(--space-3);font-family:var(--fo-font-mono);font-size:var(--text-xs);color:var(--fo-ink-soft);overflow-wrap:anywhere;}
+.gd-reasons{margin:0 0 var(--space-3);padding:var(--space-3);border-radius:var(--fo-radius-md);background:var(--fo-panel);box-shadow:var(--fo-shadow-card);font-size:var(--text-sm);font-weight:700;color:var(--fo-accent-deep);}
+.gd-reasons p{margin:0 0 var(--space-1);}
+.gd-reasons p:last-child{margin-bottom:0;}
+.gd-tabs{position:sticky;top:0;z-index:1;padding:var(--space-1) 0;background:var(--fo-panel);}
+.gd-pick{display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:48px;margin:0 0 var(--space-2);padding:var(--space-2) var(--space-3);border:none;border-radius:var(--fo-radius-sm);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink);font-family:var(--fo-font-body);font-size:var(--text-sm);font-weight:700;text-align:left;cursor:pointer;}
+.gd-pick.is-selected{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);}
+.gd-pick.is-disabled{box-shadow:none;color:var(--fo-ink-soft);opacity:.6;cursor:default;}
+.gd-pick-check{flex:0 0 16px;font-weight:800;}
+.gd-pick-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gd-pick-tag{flex-shrink:0;padding:2px 6px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--fo-ink-soft);font-family:var(--fo-font-mono);font-size:10px;font-weight:600;color:var(--fo-ink-soft);}
+.gd-muted{margin:0 0 var(--space-2);font-size:var(--text-xs);color:var(--fo-ink-soft);}
+.gd-divider{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-3) 0 var(--space-2);font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:600;color:var(--fo-ink-soft);}
+.gd-divider::before,.gd-divider::after{content:'';flex:1;height:1px;background:var(--fo-panel-lo);}
+.gd-show-all{display:block;width:100%;min-height:44px;margin:var(--space-2) 0;border:none;background:none;color:var(--fo-accent-deep);font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:700;cursor:pointer;}
+.gd-picker-footer{flex-shrink:0;margin:0 var(--space-2);margin-bottom:calc(var(--space-2) + env(safe-area-inset-bottom,0px));padding:var(--space-2) var(--space-3) var(--space-3);border-radius:var(--fo-radius-md);background:var(--fo-panel);box-shadow:var(--fo-shadow-card);}
+.gd-picker-footer .gd-segment{margin-bottom:var(--space-2);}
+.gd-summary{margin:0;font-family:var(--fo-font-mono);font-size:var(--text-xs);color:var(--fo-ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gd-primary:disabled{opacity:.4;cursor:default;}
 .gd-label{margin:0 0 var(--space-1);font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:700;color:var(--fo-ink-soft);text-transform:uppercase;letter-spacing:.06em;}
 .gd-primary{width:100%;min-height:48px;margin-top:var(--space-2);border:none;border-radius:var(--fo-radius-sm);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-accent-deep);font-family:var(--fo-font-body);font-size:var(--text-base);font-weight:800;cursor:pointer;}
 .gd-explore{flex:1;min-height:0;display:flex;flex-direction:column;}

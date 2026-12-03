@@ -23,7 +23,7 @@ import { cancelConfirmationStyles, showCancelConfirmation } from '../lib/cancel-
 import { CalcPanel, calcPanelStyles } from '../components/calc-panel.js'
 import { Receipt, receiptStyles } from '../components/receipt.js'
 import { receiptModel } from '../lib/receipt.mjs'
-import { GUIDED_RETURN_KEY, guidedContextFromVisit, saveGuidedContext } from '../lib/guided-context.mjs'
+import { GUIDED_RETURN_KEY, activeCallFromVisit, saveGuidedContext } from '../lib/guided-context.mjs'
 import { OTHER_ITEM, buildTiles, sheetTiles, templateFor, tilePriceLabel, tileUsage, visibleTiles } from '../lib/acc-fix.mjs'
 import {
   addLocalVisitDraftItem,
@@ -273,7 +273,7 @@ function renderScreen (appEl) {
   appEl.appendChild(screen)
   renderBody()
   // The open Workspace is the active call for Guided.
-  saveGuidedContext(localStorage, guidedContextFromVisit(visit))
+  saveGuidedContext(localStorage, activeCallFromVisit(visit))
 }
 
 // The bottom bar is not mounted in Workspace; Guided and Calc float bottom-right.
@@ -286,7 +286,7 @@ function buildToolButtons () {
   guided.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="7" r="2.5"/><path d="M7.5 15.5C12 14 9 9 16.3 8.2"/><path d="M4 21h3M17 3h3"/></svg>'
   guided.addEventListener('click', async () => {
     await flushNotesDraftSave()
-    saveGuidedContext(localStorage, guidedContextFromVisit(visit))
+    saveGuidedContext(localStorage, activeCallFromVisit(visit))
     sessionStorage.setItem(GUIDED_RETURN_KEY, '/workspace')
     window.dispatchEvent(new CustomEvent('app:navigate', { detail: { route: '/guided' } }))
   })

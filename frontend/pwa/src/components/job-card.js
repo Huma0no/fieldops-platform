@@ -14,7 +14,7 @@
  */
 
 import { api } from '../../../shared/api.js'
-import { guidedContextFromVisit, saveGuidedContext } from '../lib/guided-context.mjs'
+import { activeCallFromVisit, saveGuidedContext } from '../lib/guided-context.mjs'
 import { Badge, Tag } from './badge.js'
 import { cancelConfirmationStyles, showCancelConfirmation } from '../lib/cancel-confirmation.mjs'
 import { getJobCardActionState, openPendingCancelWorkspace, startJobAndOpenWorkspace } from '../lib/job-card-actions.mjs'
@@ -257,7 +257,7 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
       loading = false
     }
     // The last expanded card is the active call for Guided.
-    if (expanded && guidedSource) saveGuidedContext(localStorage, guidedContextFromVisit(guidedSource))
+    if (expanded && guidedSource) saveGuidedContext(localStorage, activeCallFromVisit(guidedSource))
 
     render()
   }
