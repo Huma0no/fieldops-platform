@@ -9,6 +9,7 @@
 - **Existing database:** `npm run db:migrate` applies the pending files of `src/db/migrations/` in filename order, each in its own transaction, and records them in `schema_migrations`. Deploys run it before starting the server.
 - **Existing database without `schema_migrations`** (built before the runner): bring it up to migration 027 by hand (`npm run db:migrate025`, `026`, `027`; 025 aborts without changes if any visit has more than one completion submission, 027 removes existing sessions), then run `npm run db:migrate -- --baseline` once.
 - **Adding a migration:** a new numbered file in `src/db/migrations/` without `BEGIN`/`COMMIT` (the runner wraps it), and the same change folded into `schema.sql` in the same commit.
+- **Reserved numbers (2026-12-03):** 038 and 039 belong to Guided on `feat/guided-ut3000` (not on `main` until it merges). New migrations on `main` start at 040.
 
 ## 2. Server environment
 

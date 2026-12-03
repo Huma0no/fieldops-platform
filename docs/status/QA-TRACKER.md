@@ -211,7 +211,17 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 | ID | Finding | Priority | Status | Reference |
 |---|---|---|---|---|
-| D5-01 | Airplane mode with Tailscale on: Start stayed on "Starting…" and Generate Report on "Saving report…". **Root cause:** no request had a time limit, and both buttons waited for the server; a connection that looks up but never answers held them. Reproduced in Chrome with a proxy that accepts and never answers (`navigator.onLine` true): both hung over 30 s; true browser offline worked. That Tailscale keeps the phone looking online in airplane mode is the likely trigger, not verified on the phone. **Also found:** pending work was resent only on the browser's "online" event or app start (photos also by a timer only if some were waiting at start); the service worker kept dead requests open, so nothing loaded after reconnect; My Calls offered Start again after an offline Start. **Pilot data:** every call assigned that day is closed with its Report accepted, and all photos listed in those Reports are stored; 8918 Colonnade's two photos arrived 45 min after its Report. Anything held only on the phone cannot be seen from the server. | High | 🟢 Fixed 2026-12-02 (time limits, local fallback, retry after a successful sync). Device QA pending: airplane mode with Tailscale on | `OFFLINE-FIRST-CONTRACT.md` (No answer counts as offline), `tests/no-answer.test.js` |
+| D5-01 | Airplane mode with Tailscale on: Start stayed on "Starting…" and Generate Report on "Saving report…". **Root cause:** no request had a time limit, and both buttons waited for the server; a connection that looks up but never answers held them. Reproduced in Chrome with a proxy that accepts and never answers (`navigator.onLine` true): both hung over 30 s; true browser offline worked. That Tailscale keeps the phone looking online in airplane mode is the likely trigger, not verified on the phone. **Also found:** pending work was resent only on the browser's "online" event or app start (photos also by a timer only if some were waiting at start); the service worker kept dead requests open, so nothing loaded after reconnect; My Calls offered Start again after an offline Start. **Pilot data:** every call assigned that day is closed with its Report accepted, and all photos listed in those Reports are stored; 8918 Colonnade's two photos arrived 45 min after its Report. Anything held only on the phone cannot be seen from the server. | High | ✅ Closed 2026-12-03. Fixed 2026-12-02 (`682e118`: time limits, local fallback, retry after a successful sync). Device QA passed 2026-12-03 (Kristo's phone): airplane mode before opening the call, Report generated offline, sent on its own on reconnect, correct in Dispatch | `OFFLINE-FIRST-CONTRACT.md` (No answer counts as offline), `tests/no-answer.test.js` |
+
+## Field test findings — Day 6 (2026-12-03)
+
+**No new failures** (Kristo's field report). **Pilot count: 1 of 5.**
+
+**Passed:** D5-01 phone retest (see Day 5).
+
+**Migrations:** 038 and 039 are reserved for Guided (`feat/guided-ut3000`); new migrations on `main` start at 040 (`FIRST-LAUNCH-RUNBOOK.md` §1).
+
+**Catalog data gap (Kristo adds through Dispatch Catalog when ready):** 11 Trane outdoor models are not in the catalog: 4TTR5042, 4TTR5048, 4TTR5060, 4TTR6024, 5TTR6018, 5TTR6024, 5TTR6030, 5TTR6036, 5TTR6042, 5TTR6048, 5TTR6060.
 
 ## Future features (out of current scope)
 
@@ -254,6 +264,8 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 19. Call Intake: a Discard button inside the PDF review.
 20. Call Intake: re-read the stored PDF to allow Resume after a server restart (today Discard only).
 21. Dispatch global search bar — decided pattern: a header search in the masthead row, separate from each screen's local filters.
+22. Dispatch (Guided handoff, 2026-12-03): edit an equipment's control type, stages and wiring profile. Not specified yet.
+23. PDF Intake (Guided handoff, 2026-12-03): match coils against the CHPEA catalog rows. After Guided merges into `main`. Not specified yet.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
