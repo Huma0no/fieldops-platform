@@ -430,6 +430,10 @@ UPDATE catalog_items SET wiring_profile = 'daikin-one' WHERE item_name = 'Daikin
 UPDATE catalog_items SET wiring_profile = 'ewc-ut3000' WHERE item_name = 'UT3000';
 UPDATE catalog_items SET wiring_profile = 'ewc-dapc'   WHERE item_name = 'DAPC';
 UPDATE catalog_items SET wiring_profile = 'ewc-sbd2'   WHERE item_name = 'eBypass';
+UPDATE catalog_items SET wiring_profile = 'fin180p'        WHERE item_name = 'FIN180P';
+UPDATE catalog_items SET wiring_profile = 'fin6-md'        WHERE item_name = 'FIN6-MD';
+UPDATE catalog_items SET wiring_profile = 'aprilaire-8145' WHERE item_name = 'AprilAir';
+UPDATE catalog_items SET wiring_profile = 'float-switch'   WHERE item_name = 'Float Switch';
 
 
 -- ─────────────────────────────────────────────────────────────────────────────
