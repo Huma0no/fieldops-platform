@@ -1,0 +1,1375 @@
+{
+  "equipment": [
+    {
+      "model": "4TTR5042A1000AA",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "4TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "4TTR5048A1000AA",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "4TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "4TTR5060A1000AA",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "4TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "4TTR6024N1000AA",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "4TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "5TTR5018",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "5TTR5024",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "5TTR5030",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "5TTR5036",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "5TTR5042",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "5TTR5048",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "5TTR5060",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST24BU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST30BU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST36BU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST36CU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST42CU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST48CU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST48DU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "AMST60DU",
+      "unit_type": "air_handler",
+      "brand": "Goodman",
+      "series": "AMSTU1300 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBA25UH018",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBA25UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBA25UH024",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBA25UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBA25UH030",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBA25UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBA25UH036",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBA25UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBA25UH042",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBA25UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBA25UH048",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBA25UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBA25UH060",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBA25UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBK45UHET024",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBK45UHET SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBK45UHET030",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBK45UHET SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBK45UHET036",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBK45UHET SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBK45UHET042",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBK45UHET SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBK45UHET048",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBK45UHET SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CBK45UHET060",
+      "unit_type": "air_handler",
+      "brand": "Lennox",
+      "series": "CBK45UHET SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "CHPEA2422B3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA3026B3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA3026C3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA3626B3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA3626C3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA4830C3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA4830D3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA6030C3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "CHPEA6030D3",
+      "unit_type": "coil",
+      "brand": "Daikin",
+      "series": "CHPEA",
+      "control": "communicating",
+      "stages": null
+    },
+    {
+      "model": "DC6VSS2410",
+      "unit_type": "condenser",
+      "brand": "Daikin",
+      "series": "DC6VSS",
+      "control": "communicating",
+      "stages": "variable"
+    },
+    {
+      "model": "DC6VSS3010",
+      "unit_type": "condenser",
+      "brand": "Daikin",
+      "series": "DC6VSS",
+      "control": "communicating",
+      "stages": "variable"
+    },
+    {
+      "model": "DC6VSS3610",
+      "unit_type": "condenser",
+      "brand": "Daikin",
+      "series": "DC6VSS",
+      "control": "communicating",
+      "stages": "variable"
+    },
+    {
+      "model": "DC6VSS4210",
+      "unit_type": "condenser",
+      "brand": "Daikin",
+      "series": "DC6VSS",
+      "control": "communicating",
+      "stages": "variable"
+    },
+    {
+      "model": "DC6VSS4810",
+      "unit_type": "condenser",
+      "brand": "Daikin",
+      "series": "DC6VSS",
+      "control": "communicating",
+      "stages": "variable"
+    },
+    {
+      "model": "DC6VSS6010",
+      "unit_type": "condenser",
+      "brand": "Daikin",
+      "series": "DC6VSS",
+      "control": "communicating",
+      "stages": "variable"
+    },
+    {
+      "model": "DD96TC0403BN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DD96TC0603BN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DD96TC0804CN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DD96TC1005CN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DD96TC1205DN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DR96TC0403BN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DR96TC0603BN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DR96TC0803BN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DR96TC0804CN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DR96TC1005CN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DR96TC1005DN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "DR96TC1205DN",
+      "unit_type": "furnace",
+      "brand": "Daikin",
+      "series": "DR96TC/DD96TC SERIES",
+      "control": "communicating",
+      "stages": "2"
+    },
+    {
+      "model": "EL17XP1-18",
+      "unit_type": "heat_pump",
+      "brand": "Lennox",
+      "series": "EL17XP1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL17XP1-24",
+      "unit_type": "heat_pump",
+      "brand": "Lennox",
+      "series": "EL17XP1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL17XP1-30",
+      "unit_type": "heat_pump",
+      "brand": "Lennox",
+      "series": "EL17XP1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL17XP1-36",
+      "unit_type": "heat_pump",
+      "brand": "Lennox",
+      "series": "EL17XP1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL17XP1-42",
+      "unit_type": "heat_pump",
+      "brand": "Lennox",
+      "series": "EL17XP1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL17XP1-48",
+      "unit_type": "heat_pump",
+      "brand": "Lennox",
+      "series": "EL17XP1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL17XP1-60",
+      "unit_type": "heat_pump",
+      "brand": "Lennox",
+      "series": "EL17XP1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL196UH030XE36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "EL196UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL196UH045XE36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "EL196UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL196UH070XE36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "EL196UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL196UH090XE48CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "EL196UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "EL196UH110XE60CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "EL196UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS4BA1810AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS4BA2410AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS4BA3010AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS4BA3610AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS4BA4210AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS4BA4810AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS4BA6010AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS5BA1810AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS5BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS5BA2410AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS5BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS5BA3010AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS5BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS5BA3610AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS5BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS5BA4210AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS5BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS5BA4810AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS5BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLXS5BA6010AA",
+      "unit_type": "condenser",
+      "brand": "Goodman",
+      "series": "GLXS5BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLZS4BA1810AA",
+      "unit_type": "heat_pump",
+      "brand": "Goodman",
+      "series": "GLZS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLZS4BA2410AA",
+      "unit_type": "heat_pump",
+      "brand": "Goodman",
+      "series": "GLZS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLZS4BA3010AA",
+      "unit_type": "heat_pump",
+      "brand": "Goodman",
+      "series": "GLZS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLZS4BA3610AA",
+      "unit_type": "heat_pump",
+      "brand": "Goodman",
+      "series": "GLZS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLZS4BA4210AA",
+      "unit_type": "heat_pump",
+      "brand": "Goodman",
+      "series": "GLZS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLZS4BA4810AA",
+      "unit_type": "heat_pump",
+      "brand": "Goodman",
+      "series": "GLZS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GLZS4BA6010AA",
+      "unit_type": "heat_pump",
+      "brand": "Goodman",
+      "series": "GLZS4BA",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GR9S800403AU",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S80 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GR9S800603AU",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S80 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GR9S800604BU",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S80 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GR9S800804BU",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S80 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "GR9S800805CU",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S80 SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-018",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-024",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-030",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-036",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-041",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-042",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-047",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-048",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-059",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML14KC1-060",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML14KC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17KC2-024",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17KC2",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17KC2-036",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17KC2",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17KC2-048",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17KC2",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17KC2-060",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17KC2",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17XC1-018",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17XC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17XC1-024",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17XC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17XC1-030",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17XC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17XC1-036",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17XC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17XC1-042",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17XC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17XC1-047",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17XC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML17XC1-059",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML17XC1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH030V36A",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHV SERIES(DIP SWITCH)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH045E36A",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH045V36A",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHV SERIES(DIP SWITCH)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH070E36A",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH070E36B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH070V36A",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHV SERIES(DIP SWITCH)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH070V48B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHV SERIES(DIP SWITCH)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH090E48B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH090E60C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH090V48B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHV SERIES(DIP SWITCH)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH110E60C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH110V60C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHV SERIES(DIP SWITCH)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML180UH135E60D",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML18XC2-036",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML18XC2",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML18XC2-048",
+      "unit_type": "condenser",
+      "brand": "Lennox",
+      "series": "ML18XC2",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH030XE36B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH045XE36B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH070XE36B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH070XE48B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH090XE36C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH090XE48C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH090XE60C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH110XE60C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML196UH135XE60D",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML196UH SERIES(HIGH EFFICIENCY)",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML296UH045XV36B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML296UH070XV36B",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML296UH090XV48C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "ML296UH110XV60C",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UH SERIES",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "S8X1A040M3PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "S8X1B040M2PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "S8X1B060M4PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "S8X1B080M4PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "S8X1C080M5PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "S8X1C100M5PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "control": null,
+      "stages": null
+    },
+    {
+      "model": "S8X1D120M5PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "control": null,
+      "stages": null
+    }
+  ],
+  "items": [
+    {
+      "item_name": "AprilAir",
+      "category": "accessory",
+      "wiring_profile": "aprilaire-8145"
+    },
+    {
+      "item_name": "Bypass",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "DAPC",
+      "category": "accessory",
+      "wiring_profile": "ewc-dapc"
+    },
+    {
+      "item_name": "Dehum",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "EEV Wire",
+      "category": "accessory",
+      "wiring_profile": "none"
+    },
+    {
+      "item_name": "F/A",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "FIN180P",
+      "category": "accessory",
+      "wiring_profile": "fin180p"
+    },
+    {
+      "item_name": "FIN6-MD",
+      "category": "accessory",
+      "wiring_profile": "fin6-md"
+    },
+    {
+      "item_name": "Float Switch",
+      "category": "accessory",
+      "wiring_profile": "float-switch"
+    },
+    {
+      "item_name": "HZ322",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "Harmony",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "LP Kit Goodman",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "LP Kit Lennox 1stg",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "LP Kit Lennox 2stg",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "Other",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "Out of town fee",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "RDS",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "Trane Harness",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "UT3000",
+      "category": "accessory",
+      "wiring_profile": "ewc-ut3000"
+    },
+    {
+      "item_name": "Weight-In-Data",
+      "category": "accessory",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "eBypass",
+      "category": "accessory",
+      "wiring_profile": "ewc-sbd2"
+    },
+    {
+      "item_name": "Daikin One",
+      "category": "thermostat",
+      "wiring_profile": "daikin-one"
+    },
+    {
+      "item_name": "Ecobee",
+      "category": "thermostat",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "S1200",
+      "category": "thermostat",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "T-10",
+      "category": "thermostat",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "T-4",
+      "category": "thermostat",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "T-6",
+      "category": "thermostat",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "T-8321",
+      "category": "thermostat",
+      "wiring_profile": null
+    },
+    {
+      "item_name": "TH2110",
+      "category": "thermostat",
+      "wiring_profile": null
+    }
+  ]
+}

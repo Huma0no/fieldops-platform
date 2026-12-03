@@ -17,7 +17,7 @@ const COLUMNS = 'SELECT model, unit_type, brand, series, control, stages FROM ca
 const ITEMS = 'SELECT item_name, wiring_profile FROM catalog_items ORDER BY item_name';
 
 describe('Guided catalog values', () => {
-  let seeded, migrated, equipmentProfileKey;
+  let seeded, migrated, snapshotOfSeed, equipmentProfileKey;
 
   // The real seed and migrations 038 and 039 run in a transaction that is rolled back.
   beforeAll(async () => {
@@ -31,6 +31,8 @@ describe('Guided catalog values', () => {
       await client.query('BEGIN');
       await client.query(read('scripts/seed-catalog.sql'));
       seeded = await snapshot();
+      const { catalogSnapshot } = await import('../scripts/guided-catalog-snapshot.mjs');
+      snapshotOfSeed = await catalogSnapshot(client);
       // Back to the catalog of a database built before 038, then migrate it twice.
       await client.query(`DELETE FROM catalog_equipment WHERE unit_type = 'coil';
         UPDATE catalog_equipment SET control = NULL, stages = NULL;
@@ -67,13 +69,23 @@ describe('Guided catalog values', () => {
     expect(keys['daikin.coil.communicating'].every(model => model.startsWith('CHPEA'))).toBe(true);
   });
 
-  it('resolves every item wiring_profile to an existing profile', () => {
+  it('resolves every item wiring_profile to an existing profile; "none" is charge only', () => {
     const withProfile = seeded.items.filter(row => row.wiring_profile);
     expect(Object.fromEntries(withProfile.map(row => [row.item_name, row.wiring_profile]))).toEqual({
       'Daikin One': 'daikin-one', UT3000: 'ewc-ut3000', DAPC: 'ewc-dapc', eBypass: 'ewc-sbd2',
       FIN180P: 'fin180p', 'FIN6-MD': 'fin6-md', AprilAir: 'aprilaire-8145', 'Float Switch': 'float-switch',
+      'EEV Wire': 'none',
     });
-    for (const row of withProfile) expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);
+    for (const row of withProfile.filter(row => row.wiring_profile !== 'none')) {
+      expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);
+    }
+    expect(fs.existsSync(path.join(profilesDir, 'none.json'))).toBe(false);
+  });
+
+  it('ships a standalone catalog snapshot equal to the seed for profile fields, without prices', () => {
+    const file = JSON.parse(read('frontend/guided/data/catalog.snapshot.json'));
+    expect(file).toEqual(snapshotOfSeed);
+    expect(JSON.stringify(file)).not.toMatch(/price/);
   });
 
   it('keeps catalog model numbers out of the profile and rule files', () => {
