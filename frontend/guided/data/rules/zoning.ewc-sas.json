@@ -1,0 +1,15 @@
+{
+  "id": "zoning.ewc-sas",
+  "order": 50,
+  "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "thermostat": { "control": "communicating" } },
+  "implies": ["ewc-sas"],
+  "contributes": {
+    "devices": [
+      { "id": "sensor", "order": 170, "component": "ewc-sas", "side": "right", "column": "outer", "anchor": "sas", "in": ["a", "b"] }
+    ],
+    "wires": [
+      { "order": 210, "from": "sensor.a", "to": "sas._", "color": "black" },
+      { "order": 220, "from": "sensor.b", "to": "sas._", "color": "black" }
+    ]
+  }
+}

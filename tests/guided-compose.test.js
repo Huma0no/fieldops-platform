@@ -52,6 +52,13 @@ describe('Guided composer', () => {
     for (const key of ['title', 'setup', 'maxZones', 'colors']) expect(composed.system[key]).toEqual(legacy.system[key]);
   });
 
+  it('splits the UT3000 into one connection type per rule, in step order', () => {
+    expect([...rules].sort((a, b) => a.order - b.order).map(rule => rule.id).filter(id => /zoned|zoning|dapc|bypass/.test(id))).toEqual([
+      'zoning.ewc-ut3000', 'bus.communicating.zoned', 'thermostat.communicating.zoned', 'zoning.ewc-damper',
+      'dapc.ewc', 'bypass.ewc-sbd2', 'zoning.ewc-sas', 'zoning.xfmr-dedicated',
+    ]);
+  });
+
   it('outputs profile keys as components and leaves the rule data untouched', () => {
     const before = clone(rules);
     const { system } = compose(selectionFor(3, true));
@@ -85,10 +92,10 @@ describe('Guided composer', () => {
     const device = { id: 'xfmr', component: 'ewc-damper', side: 'left', column: 'outer', anchor: 'xf', in: [] };
     const extra = contributes => [...rules, { id: 'extra', order: 99, requires: {}, contributes }];
     expect(compose(selectionFor(1, false), { r: extra({ devices: [device] }) }).conflicts)
-      .toEqual([{ type: 'node', id: 'xfmr', rules: ['zoning.ewc-ut3000', 'extra'] }]);
+      .toEqual([{ type: 'node', id: 'xfmr', rules: ['zoning.xfmr-dedicated', 'extra'] }]);
     // Same pair written from the other end and inside a zone template.
     expect(compose(selectionFor(1, false), { r: extra({ wires: [{ from: 'z1c.C', to: 'tstat1.C', color: 'black' }] }) }).conflicts)
-      .toEqual([{ type: 'wire', id: 'tstat1.C~z1c.C', rules: ['zoning.ewc-ut3000', 'extra'] }]);
+      .toEqual([{ type: 'wire', id: 'tstat1.C~z1c.C', rules: ['thermostat.communicating.zoned', 'extra'] }]);
   });
 
   it('skips the communicating bus for a conventional indoor unit', () => {

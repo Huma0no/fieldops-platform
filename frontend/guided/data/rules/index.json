@@ -1,6 +1,10 @@
 [
-  "bus.communicating.zoned.json",
   "zoning.ewc-ut3000.json",
+  "bus.communicating.zoned.json",
+  "thermostat.communicating.zoned.json",
+  "zoning.ewc-damper.json",
   "dapc.ewc.json",
-  "bypass.ewc-sbd2.json"
+  "bypass.ewc-sbd2.json",
+  "zoning.ewc-sas.json",
+  "zoning.xfmr-dedicated.json"
 ]

@@ -1,0 +1,21 @@
+{
+  "id": "zoning.ewc-damper",
+  "order": 25,
+  "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "thermostat": { "control": "communicating" } },
+  "implies": ["ewc-damper"],
+  "contributes": {
+    "colors": { "damperCOM": "white", "damperPO": "red", "damperPC": "blue" },
+    "devices": [
+      { "id": "damper3", "order": 10, "component": "ewc-damper", "zone": 3, "side": "left", "column": "outer", "anchor": "d3", "in": ["COM", "PO", "PC"], "labels": { "COM": "1 COM", "PO": "4 PO", "PC": "6 PC" } },
+      { "id": "damper2", "order": 110, "component": "ewc-damper", "zone": 2, "side": "right", "column": "outer", "anchor": "d2", "in": ["COM", "PO", "PC"], "labels": { "COM": "1 COM", "PO": "4 PO", "PC": "6 PC" } },
+      { "id": "damper1", "order": 140, "component": "ewc-damper", "zone": 1, "side": "right", "column": "outer", "anchor": "d1", "in": ["COM", "PO", "PC"], "labels": { "COM": "1 COM", "PO": "4 PO", "PC": "6 PC" } }
+    ],
+    "wireTemplates": {
+      "perZone": [
+        { "from": "damper{n}.COM", "to": "d{n}.C", "color": "damperCOM", "when": { "dapc": false } },
+        { "from": "damper{n}.PC", "to": "d{n}.PC", "color": "damperPC", "when": { "dapc": false } },
+        { "from": "damper{n}.PO", "to": "d{n}.PO", "color": "damperPO", "when": { "dapc": false } }
+      ]
+    }
+  }
+}
