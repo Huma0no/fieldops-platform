@@ -9,5 +9,7 @@
   "dapc.ewc.json",
   "bypass.ewc-sbd2.json",
   "zoning.ewc-sas.json",
+  "freshair.furnace-24v.json",
+  "float-switch.daikin-condensate.json",
   "zoning.xfmr-dedicated.json"
 ]

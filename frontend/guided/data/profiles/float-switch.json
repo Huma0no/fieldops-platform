@@ -1,0 +1,29 @@
+{
+  "name": "Float switch",
+  "maker": "RectorSeal AquaGuard",
+  "kind": "float-switch",
+  "status": "ok",
+  "src": "AquaGuard AG-1100+ sheet",
+  "spec": {
+    "rating": "24 V AC, 5 A max, Class 2",
+    "test": "With the unit on, pull the float pin up: the outdoor unit must stop.",
+    "communicating": "Follow the equipment manufacturer (the sheet gives no diagram).",
+    "thirdLead": "Normally open short wire: not used, cap it."
+  },
+  "terminals": {
+    "COM": {
+      "fn": "Common · ribbed lead",
+      "desc": "The sheets do not say which lead goes to CONDENSATE IN or OUT; the switch only opens the circuit.",
+      "exp": "Closed to the other lead = normal; open = water",
+      "src": "AquaGuard AG-1100+ sheet p1"
+    },
+    "NC": {
+      "fn": "Normally closed · non-ribbed lead",
+      "desc": "The sheets do not say which lead goes to CONDENSATE IN or OUT; the switch only opens the circuit.",
+      "exp": "Closed to the other lead = normal; open = water",
+      "src": "AquaGuard AG-1100+ sheet p1"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

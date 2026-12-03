@@ -1,0 +1,92 @@
+{
+  "name": "FIN-6MD fresh air damper",
+  "maker": "Broan",
+  "kind": "fresh-air",
+  "status": "ok",
+  "src": "FIN-6MD manual",
+  "spec": {
+    "power": "24 VAC, Class 2 transformer 10 VA or higher (p1)"
+  },
+  "terminals": {
+    "Y": {
+      "fn": "Cooling call",
+      "desc": "Synchronizes ventilation with cooling.",
+      "exp": "24 VAC to C on a cooling call",
+      "src": "FIN-6MD manual p2"
+    },
+    "W": {
+      "fn": "Heat call",
+      "desc": "Synchronizes ventilation with heating.",
+      "exp": "24 VAC to C on a heat call",
+      "src": "FIN-6MD manual p2"
+    },
+    "GF": {
+      "fn": "AHU fan",
+      "desc": "Manual also shows G/GF for fan control (mandatory wiring in the manual) — not connected in field practice.",
+      "exp": "Not connected in field practice",
+      "src": "FIN-6MD manual p2",
+      "shown": true
+    },
+    "G": {
+      "fn": "Thermostat fan",
+      "desc": "Manual also shows G/GF for fan control (mandatory wiring in the manual) — not connected in field practice.",
+      "exp": "Not connected in field practice",
+      "src": "FIN-6MD manual p2",
+      "shown": true
+    },
+    "R": {
+      "fn": "24 VAC",
+      "desc": "24 VAC from a Class 2 transformer, 10 VA or higher.",
+      "exp": "24 VAC (to C)",
+      "src": "FIN-6MD manual p2"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "24 V common. Respect the polarity.",
+      "exp": "0 V reference",
+      "src": "FIN-6MD manual p2"
+    }
+  },
+  "parts": [
+    {
+      "id": "onoff",
+      "type": "switch",
+      "title": "Integrated ON/OFF switch",
+      "desc": "Must be ON.",
+      "states": [
+        "ON",
+        "OFF"
+      ],
+      "src": "FIN-6MD manual p2"
+    },
+    {
+      "id": "mode",
+      "type": "dial",
+      "title": "MODE",
+      "desc": "Modes 1 and 2 are code-compliant (1 = factory set); A to E are Comfort modes by climate zone.",
+      "default": "1",
+      "src": "FIN-6MD manual p2"
+    },
+    {
+      "id": "runtime",
+      "type": "dial",
+      "title": "Run time %",
+      "desc": "Required airflow divided by measured airflow.",
+      "src": "FIN-6MD manual p2"
+    }
+  ],
+  "leds": [
+    {
+      "id": "status",
+      "color": "status",
+      "title": "Status LED",
+      "states": {
+        "1 blink": "Sensor error",
+        "2 blinks": "Damper error",
+        "Continuous blink": "Damper adjustment mode (normal)",
+        "1 s on / 10 s off": "Learning mode, 48 hours after power on (normal)"
+      },
+      "src": "FIN-6MD manual p2"
+    }
+  ]
+}

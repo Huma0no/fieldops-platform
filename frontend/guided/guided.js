@@ -498,7 +498,7 @@ export async function mount (root, { context = null, standalone = false } = {}) 
       if (fact.desc) sheetBody.appendChild(h('p', 'gd-desc', fact.desc))
       sheetBody.appendChild(factRow(t('guided.fact.expected'), fact.exp))
       if (fact.alt) sheetBody.appendChild(factRow(t('guided.fact.alternate'), fact.alt))
-      if (node.unusedInSetup || terminal.unused) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsed')))
+      if (node.unusedInSetup || (terminal.unused && !fact.shown)) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsed')))
       if (node.idle) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsedHere')))
 
       sheetBody.appendChild(h('p', 'gd-label', t('guided.fact.connects')))

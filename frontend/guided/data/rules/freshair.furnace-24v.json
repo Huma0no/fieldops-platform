@@ -1,0 +1,16 @@
+{
+  "id": "freshair.furnace-24v",
+  "order": 60,
+  "requires": { "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "accessory": [{ "kind": "fresh-air" }] },
+  "contributes": {
+    "devices": [
+      { "id": "freshAir", "order": 102, "component": { "accessory": { "kind": "fresh-air" } }, "column": "outer", "anchor": "furnace.lv" }
+    ],
+    "wires": [
+      { "order": 230, "from": "freshAir.Y", "to": "furnace.lv.Y", "color": "yellow" },
+      { "order": 231, "from": "freshAir.W", "to": "furnace.lv.W", "color": "white" },
+      { "order": 232, "from": "freshAir.R", "to": "furnace.lv.R", "color": "red" },
+      { "order": 233, "from": "freshAir.C", "to": "furnace.lv.C", "color": "blue" }
+    ]
+  }
+}

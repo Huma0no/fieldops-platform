@@ -1,0 +1,102 @@
+{
+  "name": "FIN-180P fresh air unit",
+  "maker": "Broan",
+  "kind": "fresh-air",
+  "status": "ok",
+  "src": "FIN-180P manual",
+  "spec": {
+    "power": "120 VAC plug for the fan; 24 VAC from the furnace for the control",
+    "airflow": "Speed switch: 130 or 180 CFM (factory 130)",
+    "wiring": "Y, W, R, C: option \"AHU blower not activated when supply fan is running\" (p12)"
+  },
+  "terminals": {
+    "Y": {
+      "fn": "Cooling call",
+      "desc": "Synchronizes ventilation with cooling.",
+      "exp": "24 VAC to C on a cooling call",
+      "src": "FIN-180P manual p12"
+    },
+    "W": {
+      "fn": "Heat call",
+      "desc": "Synchronizes ventilation with heating.",
+      "exp": "24 VAC to C on a heat call",
+      "src": "FIN-180P manual p12"
+    },
+    "R": {
+      "fn": "24 VAC",
+      "desc": "24 VAC for the control and the damper.",
+      "exp": "24 VAC (to C)",
+      "src": "FIN-180P manual p12"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "24 V common. Respect the polarity.",
+      "exp": "0 V reference",
+      "src": "FIN-180P manual p12"
+    }
+  },
+  "parts": [
+    {
+      "id": "onoff",
+      "type": "switch",
+      "title": "Integrated ON/OFF switch",
+      "desc": "Must be ON. A remote switch can replace it.",
+      "states": [
+        "ON",
+        "OFF"
+      ],
+      "src": "FIN-180P manual p4, p7"
+    },
+    {
+      "id": "speed",
+      "type": "switch",
+      "title": "Speed switch",
+      "desc": "Sets the fan speed.",
+      "states": [
+        "130 CFM",
+        "180 CFM"
+      ],
+      "default": "130 CFM",
+      "src": "FIN-180P manual p7"
+    },
+    {
+      "id": "mode",
+      "type": "dial",
+      "title": "MODE",
+      "desc": "Modes 1 to 3 are code-compliant; A to E are Comfort modes by climate zone.",
+      "src": "FIN-180P manual p4"
+    },
+    {
+      "id": "runtime",
+      "type": "dial",
+      "title": "Run time %",
+      "desc": "Ventilation run time. \"Test\" forces the unit on.",
+      "src": "FIN-180P manual p7, p13"
+    }
+  ],
+  "leds": [
+    {
+      "id": "green",
+      "color": "green",
+      "title": "Green LED",
+      "states": {
+        "ON": "Ventilating",
+        "2 s on / 1 s off": "Standby",
+        "1 s on / 5 s off": "Unit off",
+        "Off": "Check 24 VAC between R and C"
+      },
+      "src": "FIN-180P manual p15, p17"
+    },
+    {
+      "id": "red",
+      "color": "red",
+      "title": "Red LED",
+      "states": {
+        "1 blink": "Sensor error",
+        "2 blinks": "Damper error",
+        "ON": "120 VAC not detected"
+      },
+      "src": "FIN-180P manual p17"
+    }
+  ]
+}

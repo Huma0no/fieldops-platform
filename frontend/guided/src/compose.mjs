@@ -11,7 +11,9 @@
 //                `accessory` is a list: each entry must be met by one selected accessory.
 //   when         context condition, same semantics as in the system file
 //   implies      profile keys drawn without being selected
-//   contributes  fragments of the system; `component` is { role } or a profile key.
+//   contributes  fragments of the system; `component` is { role }, { accessory: conditions }
+//                or a profile key. `board.node` is the device the hub board stands for:
+//                `node.block.terminal` then means that board block.
 //                `order` on devices and wires is the drawing order across rules.
 
 import { matches } from './model.mjs'
@@ -51,7 +53,7 @@ export function composeSystem (selection, profiles, rules) {
 
   // ── Merge the fragments ────────────────────────────────
   const component = (ref, rule) => {
-    const key = ref.role ? roles[ref.role] : ref
+    const key = ref.role ? roles[ref.role] : ref.accessory ? accessories.find(entry => meets(entry, ref.accessory)) : ref
     if (!used.has(key)) throw new Error(`Guided rule "${rule.id}": component ${JSON.stringify(ref)} is neither selected nor implied`)
     return key
   }
@@ -91,6 +93,8 @@ export function composeSystem (selection, profiles, rules) {
   // Wires need maxZones, so they merge after every rule has set it.
   const zoneNumbers = Array.from({ length: system.maxZones ?? 0 }, (_, i) => i + 1)
   const atZone = (wire, n) => ({ ...wire, from: wire.from.replaceAll('{n}', n), to: wire.to.replaceAll('{n}', n) })
+  const hubPrefix = `${system.board?.node}.`
+  const onHub = ref => ref.startsWith(hubPrefix) ? ref.slice(hubPrefix.length) : ref
   const drawn = []
   for (const rule of applied) {
     for (const wire of rule.contributes.wireTemplates?.perZone ?? []) {
@@ -99,7 +103,8 @@ export function composeSystem (selection, profiles, rules) {
       if (expanded.map(w => claimWire(w, rule)).some(Boolean)) system.wireTemplates.perZone.push(wire)
       drawn.push(...expanded)
     }
-    for (const wire of rule.contributes.wires ?? []) {
+    for (const raw of rule.contributes.wires ?? []) {
+      const wire = { ...raw, from: onHub(raw.from), to: onHub(raw.to) }
       if (!matches(wire.when, context) || !claimWire(wire, rule)) continue
       system.wires.push(wire)
       drawn.push(wire)
@@ -124,9 +129,27 @@ export function composeSystem (selection, profiles, rules) {
   if (unmatched.length || !system.board) return { supported: false, missing: [], conflicts: [], unmatched }
   if (dangling.length) throw new Error(`Guided rules: wire endpoint "${dangling[0]}" is not a node of the composed system`)
 
-  system.devices = inDrawingOrder(system.devices)
+  const nodeById = new Map([...system.blocks, ...system.devices].map(node => [node.id, node]))
+  system.devices = inDrawingOrder(system.devices.map(device => {
+    const anchor = onHub(device.anchor).split('.')[0]
+    const placed = { ...device, anchor, side: device.side ?? nodeById.get(anchor)?.side }
+    return withTerminals(placed, profiles[device.component], drawn)
+  }))
   system.wires = inDrawingOrder(system.wires)
   return { supported: true, system }
+}
+
+// A device shows the terminals its rule lists, then every other terminal a rule
+// wires, in profile order, plus the profile terminals marked `shown` (never wired).
+function withTerminals (device, profile, wires) {
+  const listed = new Set([...(device.in ?? []), ...(device.out ?? [])])
+  const wired = new Set(wires.flatMap(wire => [wire.from, wire.to]))
+  const extra = [
+    ...Object.entries(profile.terminals ?? {}).filter(([id, fact]) => fact.shown || wired.has(`${device.id}.${id}`)).map(([id]) => id),
+    ...Object.entries(profile.blocks ?? {}).flatMap(([block, { terminals = {} }]) =>
+      Object.keys(terminals).map(id => `${block}.${id}`).filter(id => wired.has(`${device.id}.${id}`))),
+  ].filter(id => !listed.has(id))
+  return extra.length ? { ...device, in: [...(device.in ?? []), ...extra] } : device
 }
 
 function inDrawingOrder (entries) {

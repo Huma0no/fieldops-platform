@@ -40,11 +40,12 @@ describe('Guided profile files', () => {
     expect(needed.filter(file => !listed.has(file))).toEqual([]);
   });
 
-  it('assembles the v0.1 component ids, in the v0.1 order', async () => {
+  it('assembles the v0.1 component ids in the v0.1 order, then the new profiles under their key', async () => {
     const { libraryFromProfiles } = await import('../frontend/guided/src/profiles.mjs');
     const { components } = libraryFromProfiles(Object.fromEntries(index().map(file => [file, readProfile(file)])));
     expect(Object.keys(components)).toEqual(
-      ['ut3000', 'dapc', 'sbd2', 'damper', 'tstat', 'furnace', 'coil', 'outdoor', 'sas', 'xfmr', 'taps']);
+      ['ut3000', 'dapc', 'sbd2', 'damper', 'tstat', 'furnace', 'coil', 'outdoor', 'sas', 'xfmr', 'taps',
+        'fin180p', 'fin6-md', 'aprilaire-8145', 'float-switch']);
     expect(Object.values(components).every(Boolean)).toBe(true);
   });
 });

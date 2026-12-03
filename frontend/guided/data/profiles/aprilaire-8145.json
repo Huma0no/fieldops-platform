@@ -1,0 +1,71 @@
+{
+  "name": "Aprilaire 8145 ventilator",
+  "maker": "Aprilaire",
+  "kind": "fresh-air",
+  "status": "ok",
+  "src": "Aprilaire 8145 manual",
+  "spec": {
+    "power": "120 VAC plug for the ventilator; 24 VAC from the furnace for the control",
+    "airflow": "90–255 CFM by measured port pressure (p8)"
+  },
+  "terminals": {
+    "R": {
+      "fn": "24 VAC",
+      "desc": "24 VAC from the furnace.",
+      "exp": "24 VAC (to C)",
+      "src": "Aprilaire 8145 manual p6"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "24 V common.",
+      "exp": "0 V reference",
+      "src": "Aprilaire 8145 manual p6"
+    },
+    "Y": {
+      "fn": "Cooling call",
+      "desc": "Cooling input.",
+      "exp": "24 VAC to C on a cooling call",
+      "src": "Aprilaire 8145 manual p6"
+    },
+    "W": {
+      "fn": "Heat call",
+      "desc": "Heat input.",
+      "exp": "24 VAC to C on a heat call",
+      "src": "Aprilaire 8145 manual p6"
+    },
+    "GS": {
+      "fn": "Fan input",
+      "desc": "Manual also shows GS/GH for fan control — not connected in field practice.",
+      "exp": "Not connected in field practice",
+      "src": "Aprilaire 8145 manual p6",
+      "shown": true
+    },
+    "GH": {
+      "fn": "Fan output",
+      "desc": "Manual also shows GS/GH for fan control — not connected in field practice.",
+      "exp": "Not connected in field practice",
+      "src": "Aprilaire 8145 manual p6",
+      "shown": true
+    }
+  },
+  "parts": [
+    {
+      "id": "control",
+      "type": "buttons",
+      "title": "Ventilation control",
+      "desc": "Up / Down change the ventilation time (6–60 min/hr); hold Down for OFF. Hold the Test button 5 s for Test Mode.",
+      "src": "Aprilaire 8145 manual p7, p8"
+    }
+  ],
+  "leds": [
+    {
+      "id": "fresh",
+      "color": "green",
+      "title": "Fresh Air LED",
+      "states": {
+        "ON": "Ventilating"
+      },
+      "src": "Aprilaire 8145 manual p7"
+    }
+  ]
+}
