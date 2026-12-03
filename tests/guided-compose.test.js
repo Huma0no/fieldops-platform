@@ -16,7 +16,7 @@ const selectionFor = (zones, dapc) => ({
 });
 
 describe('Guided composer', () => {
-  let composeSystem, buildModel, computeLayout, guideAvailable, selectionFromContext, systemWithComponentIds;
+  let composeSystem, buildModel, computeLayout, guideAvailable, systemWithComponentIds;
   let profiles, rules, library, guide;
 
   beforeAll(async () => {
@@ -24,7 +24,6 @@ describe('Guided composer', () => {
     ({ buildModel } = await import('../frontend/guided/src/model.mjs'));
     ({ computeLayout } = await import('../frontend/guided/src/layout.mjs'));
     ({ guideAvailable } = await import('../frontend/guided/src/guide.mjs'));
-    ({ selectionFromContext } = await import('../frontend/guided/src/selection.mjs'));
     const adapter = await import('../frontend/guided/src/profiles.mjs');
     systemWithComponentIds = adapter.systemWithComponentIds;
     const files = readJson('profiles/index.json');
@@ -122,25 +121,6 @@ describe('Guided composer', () => {
     expect(guideAvailable(guide, { ...model, nodes: new Map([...model.nodes].filter(([id]) => id !== 'sbd2')) })).toBe(false);
     expect(guideAvailable(guide, { ...model, wires: model.wires.filter(w => w.from.node !== 'sensor') })).toBe(false);
     expect(guide.requires).toBeUndefined();
-  });
-
-  it('maps the v0.1 context to a selection (TEMP Phase 10)', () => {
-    expect(selectionFromContext({ zones: 2, dapc: true })).toEqual(selectionFor(2, true));
-    const call = { zones: 3, dapc: false, equipment: { board: 'UT3000', thermostat: 'Daikin One' } };
-    expect(selectionFromContext(call)).toEqual(selectionFor(3, false));
-    const other = equipment => compose(selectionFromContext({ zones: 1, dapc: false, equipment }));
-    expect(other({ board: 'HZ322', thermostat: 'Ecobee' }).missing).toEqual(['Ecobee', 'HZ322']);
-    expect(other({ board: null, thermostat: 'Daikin One' })).toMatchObject({ supported: true, system: { board: { component: DAIKIN.indoor } } });
-    expect(other({ board: null, thermostat: null }).supported).toBe(false);
-    expect(other({ board: 'UT3000', thermostat: null }).supported).toBe(false);
-  });
-
-  it('maps the picker choices to accessories; zoning off drops the board and the DAPC (TEMP Phase 10)', () => {
-    const pick = draft => selectionFromContext({ zones: 2, dapc: true, ...draft });
-    expect(pick({ zoning: false, freshAir: 'fin180p', floatSwitch: true }))
-      .toEqual({ ...DAIKIN, accessories: ['fin180p', 'float-switch'], zones: 1, options: { dapc: false } });
-    expect(pick({ zoning: true, freshAir: null, floatSwitch: true }).accessories)
-      .toEqual(['ewc-ut3000', 'ewc-dapc', 'ewc-sbd2', 'float-switch']);
   });
 
   it('keeps profiles self-contained', () => {

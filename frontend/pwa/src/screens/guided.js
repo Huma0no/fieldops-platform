@@ -2,15 +2,17 @@
  * src/screens/guided.js
  * FieldOps host for the Guided module (frontend/guided). Resolves the active
  * call (last expanded My Calls card or open Workspace), otherwise offers a
- * picker of the technician's open calls plus "None" (manual setup).
+ * picker of the technician's open calls plus "None" (equipment picker). The
+ * call is read again each time Guided opens and passed with the cached catalog;
+ * the stored copy is only for opening the last call offline.
  */
 
 import { api }                  from '../../../shared/api.js'
 import { t }                    from '../../../shared/i18n.js'
 import { NavBar, navBarStyles } from '../components/nav-bar.js'
-import { getCachedMyCallsVisits, getLocalVisitDraft } from '../lib/db.js'
+import { getCachedMyCallsVisits, getCatalog, getLocalVisitDraft } from '../lib/db.js'
 import {
-  GUIDED_RETURN_KEY, guidedContextFromVisit, pickableCalls, readGuidedContext, saveGuidedContext,
+  GUIDED_RETURN_KEY, pickableCalls, readGuidedContext, resolveActiveCall, saveGuidedContext,
 } from '../lib/guided-context.mjs'
 
 const STYLES_ID = 'styles-guided-screen'
@@ -42,21 +44,29 @@ export default async function mount (appEl) {
   if (!returnRoute) screen.appendChild(NavBar({ active: 'guided', onNavigate: navigate }))
   appEl.appendChild(screen)
 
-  const context = readGuidedContext(localStorage)
-  if (context) showModule(context)
+  const sources = { loadDraft: id => getLocalVisitDraft(id), loadDetail: id => api.get(`/visits/${id}`) }
+  const saved = readGuidedContext(localStorage)
+  if (saved) openCall(saved)
   else showPicker()
 
-  function renderTop (context) {
+  // The call as it is now; the saved copy when neither source answers.
+  async function openCall (stored) {
+    const call = await resolveActiveCall(stored, sources)
+    saveGuidedContext(localStorage, call)
+    showModule(call)
+  }
+
+  function renderTop (call) {
     top.innerHTML = ''
     if (returnRoute) {
       const back = button('gs-link', `‹ ${t('guided.backToWorkspace')}`)
       back.addEventListener('click', () => navigate(returnRoute))
       top.appendChild(back)
     }
-    if (context) {
+    if (call) {
       const label = document.createElement('span')
       label.className = 'gs-call'
-      label.textContent = t('guided.call', { label: context.label })
+      label.textContent = t('guided.call', { label: call.label })
       const change = button('gs-link', t('guided.call.change'))
       change.addEventListener('click', showPicker)
       top.append(label, change)
@@ -64,14 +74,15 @@ export default async function mount (appEl) {
     top.hidden = !top.childElementCount
   }
 
-  async function showModule (context) {
-    renderTop(context)
+  async function showModule (call) {
+    renderTop(call)
     body.innerHTML = ''
     const root = document.createElement('div')
     root.className = 'gs-module'
     body.appendChild(root)
+    const [equipment, items] = await Promise.all(['equipment', 'items'].map(key => getCatalog(key).catch(() => null)))
     const { mount: mountGuided } = await import('../../guided/guided.js')
-    await mountGuided(root, { context })
+    await mountGuided(root, { call, catalog: { equipment: equipment ?? [], items: items ?? [] } })
   }
 
   async function showPicker () {
@@ -92,11 +103,12 @@ export default async function mount (appEl) {
     for (const call of calls) {
       const option = button('gs-option', call.label)
       option.addEventListener('click', async () => {
-        const detail = await api.get(`/visits/${call.id}`).catch(() => getLocalVisitDraft(call.id).catch(() => null))
-        const context = guidedContextFromVisit(detail)
-        if (!context) { message.textContent = t('guided.call.offline'); return }
-        saveGuidedContext(localStorage, context)
-        showModule(context)
+        // No saved copy to fall back on: a call that neither source answers is not opened.
+        const none = { visitId: call.id }
+        const picked = await resolveActiveCall(none, sources)
+        if (picked === none) { message.textContent = t('guided.call.offline'); return }
+        saveGuidedContext(localStorage, picked)
+        showModule(picked)
       })
       wrap.appendChild(option)
     }

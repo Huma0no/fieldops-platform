@@ -1,58 +1,70 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-describe('Guided context from a FieldOps call', () => {
-  let guidedContextFromVisit, pickableCalls, readGuidedContext, saveGuidedContext, GUIDED_CONTEXT_KEY;
-  let supported;
+const dataDir = path.join(__dirname, '../frontend/guided/data');
+const readJson = file => JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'));
+
+// A real-shaped call: UT3000, 2 zones, DAPC, FIN180P, float switch, charge-only EEV Wire.
+const detail = {
+  id: 'visit-1',
+  address: { street: '111326 TEST' },
+  systems: [{ systemNumber: 1, indoorModel: 'DR96TC0603BN', outdoorModel: 'DC6VSS3610', coilModel: 'CHPEA3626C3' }],
+  items: [
+    { itemName: 'UT3000', category: 'accessory', quantity: 1 },
+    { itemName: 'DAPC', category: 'accessory', quantity: 1 },
+    { itemName: 'EEV Wire', category: 'accessory', quantity: 1 },
+    { itemName: 'FIN180P', category: 'accessory', quantity: 1 },
+    { itemName: 'Float Switch', category: 'accessory', quantity: 1 },
+    { itemName: 'Daikin One', category: 'thermostat', quantity: 2 },
+    { itemName: 'Pressure Test', category: 'fix', quantity: 1 },
+  ],
+};
+
+describe('Guided active call on the FieldOps side', () => {
+  let activeCallFromVisit, resolveActiveCall, pickableCalls, readGuidedContext, saveGuidedContext, GUIDED_CONTEXT_KEY;
 
   beforeAll(async () => {
-    ({ guidedContextFromVisit, pickableCalls, readGuidedContext, saveGuidedContext, GUIDED_CONTEXT_KEY } =
+    ({ activeCallFromVisit, resolveActiveCall, pickableCalls, readGuidedContext, saveGuidedContext, GUIDED_CONTEXT_KEY } =
       await import('../frontend/pwa/src/lib/guided-context.mjs'));
-    const { composeSystem } = await import('../frontend/guided/src/compose.mjs');
-    const { selectionFromContext } = await import('../frontend/guided/src/selection.mjs');
-    const dataDir = path.join(__dirname, '../frontend/guided/data');
-    const read = file => JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'));
-    const profiles = Object.fromEntries(read('profiles/index.json').map(file => [file.replace(/\.json$/, ''), read(`profiles/${file}`)]));
-    const rules = read('rules/index.json').map(file => read(`rules/${file}`));
-    supported = context => composeSystem(selectionFromContext(context), profiles, rules).supported;
   });
 
-  const detail = {
-    id: 'visit-1',
-    address: { street: '111326 TEST' },
-    systems: [{ systemNumber: 1, indoorModel: 'DR96TC', outdoorModel: 'DC6VS', coilModel: 'CHPEA' }],
-    items: [
-      { itemName: 'UT3000', category: 'accessory', quantity: 1 },
-      { itemName: 'DAPC', category: 'accessory', quantity: 1 },
-      { itemName: 'Daikin One', category: 'thermostat', quantity: 3 },
-    ],
-  };
-
-  it('reads zones, DAPC, equipment and models from the visit detail', () => {
-    expect(guidedContextFromVisit(detail)).toEqual({
+  it('keeps every system and every item of the visit detail', () => {
+    const two = { ...detail, systems: [...detail.systems, { systemNumber: 2, indoorModel: 'GR9S800603AU', outdoorModel: null, coilModel: null }] };
+    expect(activeCallFromVisit(two)).toEqual({
       visitId: 'visit-1',
       label: '111326 TEST',
-      zones: 3,
-      dapc: true,
-      equipment: { board: 'UT3000', thermostat: 'Daikin One' },
-      models: { indoor: 'DR96TC', outdoor: 'DC6VS', coil: 'CHPEA' },
+      systems: [
+        { indoor: 'DR96TC0603BN', outdoor: 'DC6VSS3610', coil: 'CHPEA3626C3' },
+        { indoor: 'GR9S800603AU', outdoor: null, coil: null },
+      ],
+      items: [
+        { name: 'UT3000', category: 'accessory', quantity: 1 },
+        { name: 'DAPC', category: 'accessory', quantity: 1 },
+        { name: 'EEV Wire', category: 'accessory', quantity: 1 },
+        { name: 'FIN180P', category: 'accessory', quantity: 1 },
+        { name: 'Float Switch', category: 'accessory', quantity: 1 },
+        { name: 'Daikin One', category: 'thermostat', quantity: 2 },
+        { name: 'Pressure Test', category: 'fix', quantity: 1 },
+      ],
     });
   });
 
   it('reads the Workspace draft item shape', () => {
-    const draft = { id: 'visit-2', _items: [
-      { item_name: 'UT3000', category: 'accessory', quantity: 1 },
-      { item_name: 'Daikin One', category: 'thermostat', quantity: 2 },
-    ] };
-    expect(guidedContextFromVisit(draft)).toMatchObject({ zones: 2, dapc: false, equipment: { board: 'UT3000', thermostat: 'Daikin One' } });
+    const draft = { id: 'visit-2', _items: [{ item_name: 'UT3000', category: 'accessory', quantity: 1 }] };
+    expect(activeCallFromVisit(draft)).toMatchObject({ systems: [], items: [{ name: 'UT3000', category: 'accessory', quantity: 1 }] });
+    expect(activeCallFromVisit(null)).toBeNull();
   });
 
-  it('composes a system for Daikin One thermostats, with the UT3000 or with no board', () => {
-    expect(supported(guidedContextFromVisit(detail))).toBe(true);
-    const ecobee = { ...detail, items: [{ itemName: 'UT3000', category: 'accessory' }, { itemName: 'Ecobee', category: 'thermostat', quantity: 2 }] };
-    expect(supported(guidedContextFromVisit(ecobee))).toBe(false);
-    const noBoard = { ...detail, items: [{ itemName: 'Daikin One', category: 'thermostat', quantity: 1 }] };
-    expect(supported(guidedContextFromVisit(noBoard))).toBe(true);
+  it('recomputes on open from the device draft or the server; the saved copy is only the offline fallback', async () => {
+    const saved = activeCallFromVisit(detail);
+    const changed = { ...detail, items: [{ itemName: 'Daikin One', category: 'thermostat', quantity: 3 }] };
+    const fail = () => Promise.reject(new Error('offline'));
+    const none = () => Promise.resolve(null);
+    expect(await resolveActiveCall(saved, { loadDraft: () => Promise.resolve(changed), loadDetail: fail }))
+      .toMatchObject({ items: [{ name: 'Daikin One', quantity: 3 }] });
+    expect(await resolveActiveCall(saved, { loadDraft: none, loadDetail: () => Promise.resolve(changed) }))
+      .toMatchObject({ items: [{ name: 'Daikin One', quantity: 3 }] });
+    expect(await resolveActiveCall(saved, { loadDraft: fail, loadDetail: fail })).toEqual(saved);
   });
 
   it('lists only open calls in the picker', () => {
@@ -63,13 +75,113 @@ describe('Guided context from a FieldOps call', () => {
     ])).toEqual([{ id: 'a', label: 'A St' }, { id: 'b', label: '42' }]);
   });
 
-  it('stores and reads the active call, ignoring unreadable values', () => {
+  it('stores and reads the active call, ignoring unreadable values; a v0.1 copy reads with no systems or items', () => {
     const values = new Map();
     const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
     expect(readGuidedContext(storage)).toBeNull();
-    saveGuidedContext(storage, guidedContextFromVisit(detail));
-    expect(readGuidedContext(storage)).toMatchObject({ visitId: 'visit-1', zones: 3 });
+    saveGuidedContext(storage, activeCallFromVisit(detail));
+    expect(readGuidedContext(storage)).toEqual(activeCallFromVisit(detail));
     values.set(GUIDED_CONTEXT_KEY, '{broken');
     expect(readGuidedContext(storage)).toBeNull();
+    values.set(GUIDED_CONTEXT_KEY, JSON.stringify({ visitId: 'old', label: 'Old', zones: 3, dapc: true, equipment: { board: 'UT3000' } }));
+    expect(readGuidedContext(storage)).toEqual({ visitId: 'old', label: 'Old', systems: [], items: [] });
+  });
+});
+
+describe('Guided context from the call (module side)', () => {
+  let activeCallFromVisit, guidedCatalog, contextFromCall, composerSelection, composeSystem;
+  let profiles, rules, catalog;
+
+  beforeAll(async () => {
+    ({ activeCallFromVisit } = await import('../frontend/pwa/src/lib/guided-context.mjs'));
+    ({ guidedCatalog, composerSelection } = await import('../frontend/guided/src/catalog.mjs'));
+    ({ contextFromCall } = await import('../frontend/guided/src/context.mjs'));
+    ({ composeSystem } = await import('../frontend/guided/src/compose.mjs'));
+    profiles = Object.fromEntries(readJson('profiles/index.json').map(file => [file.replace(/\.json$/, ''), readJson(`profiles/${file}`)]));
+    rules = readJson('rules/index.json').map(file => readJson(`rules/${file}`));
+    catalog = guidedCatalog(readJson('catalog.snapshot.json'), profiles, rules);
+  });
+
+  const contextOf = (visit, systemIndex) => contextFromCall(activeCallFromVisit(visit), catalog, systemIndex);
+  const withItems = items => ({ ...detail, items });
+  const thermostat = (itemName, quantity) => ({ itemName, category: 'thermostat', quantity });
+  const board = { itemName: 'UT3000', category: 'accessory', quantity: 1 };
+
+  it('selects the call equipment and the accessories that have a diagram; zones from the thermostats', () => {
+    const context = contextOf(detail);
+    expect(context.selection).toEqual({
+      indoor: 'DR96TC0603BN', coil: 'CHPEA3626C3', outdoor: 'DC6VSS3610',
+      accessories: ['UT3000', 'DAPC', 'FIN180P', 'Float Switch', 'Daikin One'],
+      zones: 2,
+    });
+    expect(context).toMatchObject({ systemIndex: 0, systemCount: 1, thermostats: 2 });
+    expect(composeSystem(composerSelection(context.selection, catalog), profiles, rules)).toMatchObject({ supported: true });
+  });
+
+  it('keeps a charge-only item off the diagram and out of the missing list', () => {
+    const context = contextOf(detail);
+    expect(context.fromCall).not.toContain('EEV Wire');
+    expect(context.notices).toEqual([{ type: 'chargeOnly', name: 'EEV Wire', tab: 'accessories' }]);
+    const result = composeSystem(composerSelection({ ...context.selection, accessories: [...context.selection.accessories] }, catalog), profiles, rules);
+    expect(JSON.stringify(result)).not.toMatch(/EEV/);
+  });
+
+  it('draws the selected system of a multi-system visit, with every visit accessory on it', () => {
+    const two = { ...detail, systems: [...detail.systems, { systemNumber: 2, indoorModel: 'DD96TC0804CN', outdoorModel: 'DC6VSS4810', coilModel: 'CHPEA4830C3' }] };
+    const second = contextOf(two, 1);
+    expect(second).toMatchObject({ systemIndex: 1, systemCount: 2 });
+    expect(second.selection).toMatchObject({ indoor: 'DD96TC0804CN', coil: 'CHPEA4830C3', outdoor: 'DC6VSS4810' });
+    expect(second.selection.accessories).toEqual(contextOf(two, 0).selection.accessories);
+  });
+
+  it('sums the thermostat quantity across thermostat items, capped at the board limit', () => {
+    const mixed = contextOf(withItems([board, thermostat('Daikin One', 1), thermostat('Ecobee', 1)]));
+    expect(mixed).toMatchObject({ thermostats: 2, selection: { zones: 2 } });
+    // One thermostat kind is drawn: the first with a diagram; the other stays on the call list.
+    expect(mixed.selection.accessories).toEqual(['UT3000', 'Daikin One']);
+    expect(mixed.fromCall).toEqual(expect.arrayContaining(['Daikin One', 'Ecobee']));
+    expect(contextOf(withItems([board, thermostat('Daikin One', 3), thermostat('Daikin One', 2)])))
+      .toMatchObject({ thermostats: 5, zoneLimit: 3, selection: { zones: 3 } });
+  });
+
+  it('draws one thermostat per system without a zone board', () => {
+    expect(contextOf(withItems([thermostat('Daikin One', 3)]))).toMatchObject({ thermostats: 3, zoneLimit: 1, selection: { zones: 1 } });
+  });
+
+  it('names a model that is not in the catalog and an entry without a diagram', () => {
+    const odd = {
+      ...detail,
+      systems: [{ systemNumber: 1, indoorModel: 'XYZ-123', outdoorModel: 'GLXS4BA3610AA', coilModel: 'CHPEA3626C3' }],
+      items: [thermostat('Daikin One', 1), { itemName: 'Dehum', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
+    };
+    const context = contextOf(odd);
+    expect(context.selection).toMatchObject({ indoor: null, outdoor: null, coil: 'CHPEA3626C3', accessories: ['Daikin One'] });
+    expect(context.notices).toEqual([
+      { type: 'notInCatalog', name: 'XYZ-123', tab: 'indoor' },
+      { type: 'noDiagram', name: 'GLXS4BA3610AA', tab: 'outdoor' },
+      { type: 'noDiagram', name: 'Dehum', tab: 'accessories' },
+      { type: 'notInCatalog', name: 'Mystery Box', tab: 'accessories' },
+    ]);
+  });
+
+  it('labels each system by number and tonnage, with its models below', async () => {
+    const { systemLabels } = await import('../frontend/guided/src/context.mjs');
+    const call = activeCallFromVisit({ ...detail, systems: [
+      { systemNumber: 1, indoorModel: 'DR96TC0603BN', outdoorModel: 'DC6VSS3610', coilModel: 'CHPEA3626C3' },
+      { systemNumber: 2, indoorModel: 'DR96TC0403BN', outdoorModel: 'DC6VSS2410', coilModel: null },
+      { systemNumber: 3, indoorModel: 'DR96TC0403BN', outdoorModel: 'XYZ-999', coilModel: null },
+    ] });
+    expect(systemLabels(call, catalog)).toEqual([
+      { label: '1 · 3 ton', models: 'DC6VSS3610 · DR96TC0603BN · CHPEA3626C3' },
+      { label: '2 · 2 ton', models: 'DC6VSS2410 · DR96TC0403BN' },
+      { label: '3', models: 'XYZ-999 · DR96TC0403BN' },
+    ]);
+  });
+
+  it('starts empty with no call', () => {
+    expect(contextFromCall(null, catalog)).toMatchObject({
+      systemCount: 0, thermostats: 0, fromCall: [], notices: [],
+      selection: { indoor: null, coil: null, outdoor: null, accessories: [], zones: 1 },
+    });
   });
 });
