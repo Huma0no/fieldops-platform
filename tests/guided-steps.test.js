@@ -128,4 +128,8 @@ describe('Guided steps generated from rules', () => {
     const sw = fs.readFileSync(path.join(__dirname, '../frontend/pwa/sw.js'), 'utf8');
     expect(sw).not.toMatch(/guide\.json/);
   });
+
+  it('notes the R-32 zoning kit on the CHPEA coil ficha, without drawing it', () => {
+    expect(profiles[DAIKIN.coil].spec.zoningKit).toBe('Daikin lists 0230K00007 (R32 Zoning Accessory Kit) for zoning with this coil — SS-FCoil-R32 p19.');
+  });
 });

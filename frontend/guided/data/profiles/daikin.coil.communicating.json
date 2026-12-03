@@ -8,7 +8,8 @@
     "type": "Communicating cased coil with EEV board",
     "comm": "Communicating 1, 2, R, C",
     "harness": "Communications harness: 1 black, 2 gray, R red, C blue (CHPEA manual p19, p29)",
-    "power": "Its own 24 VAC transformer from the coil kit: purple → TR1, yellow → TH1; primary from a spare LINE / NEUTRAL spade on the furnace board. Never from furnace R/C or EAC, never 120 V on the coil board (CHPEA manual p17, p29)"
+    "power": "Its own 24 VAC transformer from the coil kit: purple → TR1, yellow → TH1; primary from a spare LINE / NEUTRAL spade on the furnace board. Never from furnace R/C or EAC, never 120 V on the coil board (CHPEA manual p17, p29)",
+    "zoningKit": "Daikin lists 0230K00007 (R32 Zoning Accessory Kit) for zoning with this coil — SS-FCoil-R32 p19."
   },
   "terminals": {
     "1": {
