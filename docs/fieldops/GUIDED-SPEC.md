@@ -2,7 +2,7 @@
 
 **Version:** 0.2
 **Date:** 2026-12-01
-**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phases 6–8 done on `feat/guided-ut3000`; Phases 9–10 pending.
+**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phases 6–9 done on `feat/guided-ut3000`; Phase 10 pending.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
 ## Purpose
@@ -80,7 +80,7 @@ Unsupported combination (e.g. a conventional thermostat with a communicating-onl
 
 ### Rule format
 
-One JSON file per rule in `frontend/guided/data/rules/`, one connection type per rule. Rule order is step order.
+One JSON file per rule in `frontend/guided/data/rules/`, one connection type per rule. Rule order is step order within a voltage class (see Guided steps).
 
 | Field | Meaning |
 |---|---|
@@ -88,7 +88,9 @@ One JSON file per rule in `frontend/guided/data/rules/`, one connection type per
 | `requires` | `{ role: { attribute: value } }`. Roles: `indoor`, `coil`, `outdoor`, `thermostat`, `zoneBoard` (the accessory of kind `zone-control`). Attributes: `key`, `kind`, `control`, `maker`. `null` instead of conditions means the role must be empty. `accessory` is a list: each entry must be met by one selected accessory. |
 | `when` | Context condition (`zones`, `dapc`). Also allowed on one wire. |
 | `implies` | Profile keys drawn without being selected. |
-| `contributes` | Fragments of the composed system: `title`, `setup`, `maxZones`, `colors`, `board`, `boardItems`, `blocks`, `devices`, `wireTemplates.perZone`, `wires`. |
+| `contributes` | Fragments of the composed system: `title`, `setup`, `maxZones`, `map` (the guide's step 0 warning), `colors`, `board`, `boardItems`, `blocks`, `devices`, `wireTemplates.perZone`, `wires`. |
+| `voltage` | `"line"` for a 120 V rule; its steps come after every low-voltage step. A rule never mixes 120 V and low-voltage wires. |
+| `step` / `steps` | The guide step(s) for the wires the rule draws: `id`, `title`, `cable`, `notes[]`, `facts[]`, optional `frame`, `wires`, `contextWires`, `when`, `phase`. See Guided steps. |
 
 - `component` is a profile key, `{ "role": … }` or `{ "accessory": { attribute: value } }`.
 - `order` on a device or wire is its drawing order across rules; it is independent of the rule order.
@@ -96,6 +98,18 @@ One JSON file per rule in `frontend/guided/data/rules/`, one connection type per
 - **Terminals of a device.** Those listed in `in` / `out`, then every other terminal a rule wires, in profile order, plus profile terminals marked `shown` (drawn, never wired). A device without `side` takes the side of its anchor.
 - **Conflicts.** Two rules writing the same node, setting, color or board item, or the same terminal pair with a different wire, make the selection unsupported and are listed.
 - **Unmatched.** A selected or implied profile that no wire reaches makes the selection unsupported and is named.
+
+### Guided steps
+
+The guide is generated from the composed system; there is no guide file per system (the v0.1 file is kept in `data/legacy/` as a test fixture only).
+
+- Each applied rule that draws at least one wire in the composition contributes its step(s). A rule with no wire gives no step.
+- Defaults: `frame` = the nodes the rule's wires touch (including the hub block they land on); `wires` = every wire the rule drew, as node pairs. A step with its own `frame` / `wires` overrides them (needed when one rule has several steps, e.g. DAPC).
+- An `id` containing `{n}` is one step per zone; zones 1..N of one step come consecutively (all thermostats, then all dampers). This replaces v0.1's per-zone interleaving.
+- Order: low-voltage steps in rule order (by connection type: communicating bus → thermostats → dampers → DAPC chain → SBD2 / tubes → coil 24 V → fresh air → float switch → SAS → UT3000 transformer secondary); then every `voltage: "line"` step (CHPEA transformer primary, UT3000 transformer primary); then `phase: "power-on"` steps (DAPC commissioning, SBD2 Auto Setup), which have no wires.
+- Step 0 (system map) shows the `map` warning: "Wire everything with power OFF. Connect the transformer last." — consistent with the 120 V steps coming last.
+- Facts are `ref`s into profiles, never retyped; `@device.path` reads the profile of that device (e.g. the selected fresh air unit).
+- Guided is offered when the composition is supported and gives at least one step.
 
 ## Accessory wiring
 
@@ -139,7 +153,7 @@ Unchanged from v0.1 except where composition replaces hand-written data:
 - Real wire colors with dark outline; damper chain colored by function (COM white, PO red, PC blue); pressure tubes as thick gray tubes. Blocks unused by the composed setup are drawn dimmed, labeled "Not used in this setup".
 - Camera animates the `viewBox`; ⤢ or double tap returns to the full view; no pinch-zoom required.
 - Explore: overview → tap group to focus (one tap between groups) → tap terminal for its sheet → tap title for the ficha. Fichas list shows every profile as collapsed accordions with extras (SAS table, SBD2 Auto Setup — recommended, not required — DAPC commissioning).
-- Guided: header setup chip, Guided | Explore selector; step 0 map; bottom bar with progress dots, step title, "Step N of M"; step details (cable, notes, facts) collapsed. Step fields: `id`, `title`, `frame`, `wires`, `contextWires`, `when`, `cable`, `notes[]`, `facts[]` (`ref` into a profile; values never retyped).
+- Guided: header setup chip, Guided | Explore selector; step 0 map; bottom bar with progress dots, step title, "Step N of M"; step details (cable, notes, facts) collapsed. Step fields: `id`, `title`, `frame`, `wires`, `contextWires`, `when`, `cable`, `notes[]`, `facts[]` (`ref` into a profile; values never retyped), `phase`. Steps come from the rules (Rule format → Guided steps); Guided works for every supported composition, including the base Daikin diagram.
 - Language EN/ES via `frontend/shared/i18n.js`; inside FieldOps reads the global setting. Step text authored EN/ES; profile text EN in v0.2.
 
 ## FieldOps integration
@@ -163,8 +177,9 @@ Phase 10 manual picker and fichas order: call items first; below a subtle divide
 
 ## Open items
 
-- **R-32 zoning kit.** CHPEA p15: with a zone control system, "the zone controller must be powered through a zoning kit to ensure that the zoning dampers actuate during mitigation mode", part number in the product specification sheet. The coil spec sheet (SS-FCoil-R32 p19) lists **0230K00007, "R32 Zoning Accessory Kit"**, for all CAPTA, CHPTA, CHPEA, CAPEA, CAPFA, CAUTA and CSCT. It is a separate Daikin part, not the UT3000 dedicated transformer. Whether the crews' UT3000 + DAPC installs need it is pending from Kristo. Not drawn; no catalog item.
-- Until Phase 9, diagrams without a zone board have Explore only, and the UT3000 guide has no steps for fresh air or float switch.
+- Closed (Kristo, 2026-12-03): **R-32 zoning kit 0230K00007** (SS-FCoil-R32 p19) — not used by the crews; omitted by decision. Not drawn, no catalog item; the CHPEA coil ficha names it.
+- Closed (Kristo, 2026-12-03): **FIN6-MD** — Y, W, R, C only, confirmed; the manual-difference note on G/GF stays.
+- DR96TC Y–C / W–C in communicating mode: still to be measured; facts stay "Not in manual · not verified".
 - Until Phase 10, a call with Daikin One and no zone board draws the base Daikin diagram with assumed equipment.
 - Field-installed bus cables (thermostat, outdoor unit) and the 24 V accessory wires use drawing-convention colors; only the coil harness colors come from a manual.
 
