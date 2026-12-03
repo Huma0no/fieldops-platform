@@ -19,7 +19,7 @@ const ITEMS = 'SELECT item_name, wiring_profile FROM catalog_items ORDER BY item
 describe('Guided catalog values', () => {
   let seeded, migrated, equipmentProfileKey;
 
-  // The real seed and migration 038 run in a transaction that is rolled back.
+  // The real seed and migrations 038 and 039 run in a transaction that is rolled back.
   beforeAll(async () => {
     ({ equipmentProfileKey } = await import('../frontend/guided/src/profile-key.mjs'));
     const client = await pool.connect();
@@ -35,8 +35,10 @@ describe('Guided catalog values', () => {
       await client.query(`DELETE FROM catalog_equipment WHERE unit_type = 'coil';
         UPDATE catalog_equipment SET control = NULL, stages = NULL;
         UPDATE catalog_items SET wiring_profile = NULL`);
-      await client.query(read('src/db/migrations/038_guided_wiring_profile_fields.sql'));
-      await client.query(read('src/db/migrations/038_guided_wiring_profile_fields.sql'));
+      for (const file of ['038_guided_wiring_profile_fields.sql', '039_guided_fresh_air_items.sql']) {
+        await client.query(read(`src/db/migrations/${file}`));
+        await client.query(read(`src/db/migrations/${file}`));
+      }
       migrated = await snapshot();
     } finally {
       await client.query('ROLLBACK');
@@ -44,7 +46,7 @@ describe('Guided catalog values', () => {
     }
   });
 
-  it('migration 038 writes the same values as the seed', () => {
+  it('migrations 038 and 039 write the same values as the seed', () => {
     expect(migrated).toEqual(seeded);
   });
 
@@ -69,6 +71,7 @@ describe('Guided catalog values', () => {
     const withProfile = seeded.items.filter(row => row.wiring_profile);
     expect(Object.fromEntries(withProfile.map(row => [row.item_name, row.wiring_profile]))).toEqual({
       'Daikin One': 'daikin-one', UT3000: 'ewc-ut3000', DAPC: 'ewc-dapc', eBypass: 'ewc-sbd2',
+      FIN180P: 'fin180p', 'FIN6-MD': 'fin6-md', AprilAir: 'aprilaire-8145', 'Float Switch': 'float-switch',
     });
     for (const row of withProfile) expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);
   });
