@@ -15,11 +15,14 @@ const COMPONENT_PROFILES = {
   taps: 'pressure-taps.json',
 }
 
+// Profiles without a v0.1 id follow under their profile key.
 export function libraryFromProfiles (profilesByFile) {
+  const known = new Set(Object.values(COMPONENT_PROFILES))
   return {
-    components: Object.fromEntries(
-      Object.entries(COMPONENT_PROFILES).map(([id, file]) => [id, profilesByFile[file]])
-    ),
+    components: Object.fromEntries([
+      ...Object.entries(COMPONENT_PROFILES).map(([id, file]) => [id, profilesByFile[file]]),
+      ...Object.entries(profilesByFile).filter(([file]) => !known.has(file)).map(([file, profile]) => [file.replace(/\.json$/, ''), profile]),
+    ]),
   }
 }
 

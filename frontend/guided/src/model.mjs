@@ -33,6 +33,15 @@ function requireFact (terminals, terminalId, where) {
   return fact
 }
 
+// "lv.Y" is terminal Y of the component's "lv" block, drawn on the device.
+function deviceTerminal (component, id, deviceId) {
+  const where = `device ${deviceId}`
+  const [blockId, terminalId] = id.split('.')
+  if (!terminalId) return { label: id, fact: requireFact(component.terminals, id, where) }
+  const block = component.blocks?.[blockId]
+  return { label: `${block?.short} ${terminalId}`, fact: requireFact(block?.terminals, terminalId, where) }
+}
+
 export function isFieldMeasureSource (src) {
   return /^not in manual/i.test(String(src ?? ''))
 }
@@ -74,13 +83,10 @@ export function buildModel (library, system, rawContext) {
     const component = library.components[device.component]
     if (!component) throw new Error(`Guided data: unknown component "${device.component}" for ${device.id}`)
     const unused = new Set(device.unused ?? [])
-    const terminal = face => id => ({
-      id,
-      face,
-      label: device.labels?.[id] ?? id,
-      fact: requireFact(component.terminals, id, `device ${device.id}`),
-      unused: unused.has(id),
-    })
+    const terminal = face => id => {
+      const { fact, label } = deviceTerminal(component, id, device.id)
+      return { id, face, label: device.labels?.[id] ?? label, fact, unused: unused.has(id) || Boolean(fact.shown) }
+    }
     nodes.set(device.id, {
       kind: 'device',
       id: device.id,

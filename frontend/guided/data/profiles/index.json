@@ -9,5 +9,9 @@
   "daikin.condenser.communicating.variable.json",
   "ewc-sas.json",
   "xfmr-dedicated.json",
-  "pressure-taps.json"
+  "pressure-taps.json",
+  "fin180p.json",
+  "fin6-md.json",
+  "aprilaire-8145.json",
+  "float-switch.json"
 ]

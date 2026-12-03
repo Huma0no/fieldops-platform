@@ -1,0 +1,14 @@
+{
+  "id": "float-switch.daikin-condensate",
+  "order": 70,
+  "requires": { "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "accessory": [{ "kind": "float-switch" }] },
+  "contributes": {
+    "devices": [
+      { "id": "floatSwitch", "order": 104, "component": { "accessory": { "kind": "float-switch" } }, "column": "outer", "anchor": "furnace.cond" }
+    ],
+    "wires": [
+      { "order": 240, "from": "floatSwitch.COM", "to": "furnace.cond.IN", "color": "black" },
+      { "order": 241, "from": "floatSwitch.NC", "to": "furnace.cond.OUT", "color": "black" }
+    ]
+  }
+}
