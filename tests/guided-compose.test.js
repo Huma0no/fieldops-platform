@@ -135,6 +135,14 @@ describe('Guided composer', () => {
     expect(other({ board: 'UT3000', thermostat: null }).supported).toBe(false);
   });
 
+  it('maps the picker choices to accessories; zoning off drops the board and the DAPC (TEMP Phase 10)', () => {
+    const pick = draft => selectionFromContext({ zones: 2, dapc: true, ...draft });
+    expect(pick({ zoning: false, freshAir: 'fin180p', floatSwitch: true }))
+      .toEqual({ ...DAIKIN, accessories: ['fin180p', 'float-switch'], zones: 1, options: { dapc: false } });
+    expect(pick({ zoning: true, freshAir: null, floatSwitch: true }).accessories)
+      .toEqual(['ewc-ut3000', 'ewc-dapc', 'ewc-sbd2', 'float-switch']);
+  });
+
   it('keeps profiles self-contained', () => {
     const keys = Object.keys(profiles);
     for (const key of keys) {
