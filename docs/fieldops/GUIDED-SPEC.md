@@ -2,8 +2,8 @@
 
 **Version:** 0.2
 **Date:** 2026-12-01
-**Status:** Phases 1–4 done on `feat/guided-ut3000` (one hand-built system: UT3000 · communicating). Phase 5 (public hosting) pending. v0.2 redesign (Phases 6–10) not started.
-**Branch rule:** built on `feat/guided-ut3000`, rebased on `main`; never deployed to the pilot until the pilot ends.
+**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phase 6 done on `feat/guided-ut3000`; Phases 7–10 pending.
+**Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
 ## Purpose
 
@@ -25,26 +25,26 @@ Builders specify different combinations (e.g. Daikin One + DR96TC + CHPEA + DC6V
 | **Connection rule** | Data that says which terminals of which profiles are wired together, under which condition (which other profiles are present, zones, options). |
 | **Composed system** | The result of resolving the selected profiles through the rules: nodes, wires, layout and steps. The renderer, Explore and Guided consume only this. |
 
-### Equipment → Wiring Profile (the 5-data rule)
+### Equipment → Wiring Profile (the profile rule)
 
-An indoor/outdoor/coil model's profile is derived from five catalog values, never stored separately:
+An indoor/outdoor/coil model's profile is derived from four catalog values, never stored separately:
 
-**manufacturer + position (indoor / outdoor) + unit type + control + stages**
+**manufacturer + unit type + control + stages** (unit type implies position: furnace, air handler and coil are indoor; condenser and heat pump are outdoor)
 
 - Unit type: Furnace, AirHandler, Coil, Condenser, Heat Pump.
 - Control: `communicating` or `conventional` (24 V).
 - Stages: `1`, `2` or `variable`.
 
-Example: every Daikin DR96TC furnace → `daikin.indoor.furnace.communicating.2`. Two models with the same five values always wire the same way; if field reality ever contradicts that, the fix is a sixth value, not a per-model exception.
+Example: every Daikin DR96TC furnace → `daikin.furnace.communicating.2`. Two models with the same four values always wire the same way; if field reality ever contradicts that, the fix is a fifth value, not a per-model exception.
 
-Accessories, thermostats and zone boards don't fit the five values; their catalog item carries an explicit profile key (one profile per item in practice).
+Accessories, thermostats and zone boards don't fit the four values; their catalog item carries an explicit profile key (one profile per item in practice).
 
 **Implied profiles** — components that are drawn but are not sold or registered as catalog items (dedicated transformer, SAS sensor, zone dampers, pressure taps). A rule of a catalog profile brings them in (e.g. UT3000 implies transformer, SAS and one damper per zone; DAPC implies pressure taps). They are marked `implied: true` and never appear in the manual picker lists.
 
 ### Catalog changes (on the feature branch only)
 
 - Equipment gains **control** and **stages**, filled per series in the seed.
-- **Coils** become catalog entries (unit type Coil, indoor). First entry: Daikin CHPEA. Every existing screen that lists or matches indoor units (call intake, corrections, catalog editor, Workspace systems, My Calls) keeps showing only furnaces and air handlers; coils appear only in Guided.
+- **Coils** become catalog entries (unit type `coil`, indoor). First entries: Daikin CHPEA (9 models). Call intake, Workspace systems and My Calls keep listing only furnaces and air handlers as indoor units. Coils are selectable in the existing Coil field of Corrections and visible in the Dispatch catalog editor.
 - Accessory / thermostat / zone-board items gain an optional **wiring profile** key. An item without one (e.g. charge-only items) adds nothing to the diagram.
 - Editing the new fields in Dispatch → Catalog is **parked until after the pilot**; until then they change only through the seed/migration.
 
@@ -120,7 +120,7 @@ Next accessories after Phase 10: dehumidifier, then other zone boards.
 
 ## Open items
 
-- **Guided mode does not work on the pilot; Explore works** (Kristo, 2026-12-01). v0.1 is on `main` and therefore visible in the pilot as is; paused and out of pilot scope. CC diagnosis (2026-12-02): most likely the v0.1 availability gate working as designed (the only guide requires UT3000 + Daikin One; only 1 of 24 pilot visits qualified). Pending Kristo's confirmation of the call and the message shown. v0.2 composition replaces the fixed `requires` check (Phase 7). Secondary risk: v0.1 context uses only the first thermostat and is captured when the card opens — Phase 10 context must recompute on open.
+- Resolved (Kristo, 2026-12-03): not a failure — the v0.1 availability gate worked as designed; the call had no UT3000, and Change → None → Choose Setup opened the guide. v0.2 removes the fixed gate (Phases 7 and 10).
 
 - FIN180P and float switch: wiring source (manual or field practice) needed before Phase 8; field-practice facts are marked "Not in manual".
 - EEV Wire item: confirm whether it adds any component to the diagram or is charge-only.
