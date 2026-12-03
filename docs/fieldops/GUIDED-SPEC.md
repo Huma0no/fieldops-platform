@@ -46,6 +46,7 @@ Accessories, thermostats and zone boards don't fit the four values; their catalo
 - Equipment gains **control** and **stages**, filled per series in the seed.
 - **Coils** become catalog entries (unit type `coil`, indoor). First entries: Daikin CHPEA (9 models). Call intake, Workspace systems and My Calls keep listing only furnaces and air handlers as indoor units. Coils are selectable in the existing Coil field of Corrections and visible in the Dispatch catalog editor.
 - Accessory / thermostat / zone-board items gain an optional **wiring profile** key. An item without one (e.g. charge-only items) adds nothing to the diagram.
+- Phase 8 sets the profile key of four existing items and adds none: `FIN180P` → `fin180p`, `FIN6-MD` → `fin6-md`, `AprilAir` → `aprilaire-8145` (always the 8145), `Float Switch` → `float-switch` (migration 039 and the seed). The FieldOps review of these items is parked until after the pilot.
 - Editing the new fields in Dispatch → Catalog is **parked until after the pilot**; until then they change only through the seed/migration.
 
 FieldOps scope is frozen during the pilot: these changes live on the feature branch and ship with Guided after the pilot.
@@ -76,6 +77,42 @@ Rules:
 6. **Steps** — built from the rules that produced wires, in rule order; step 0 is the system map.
 
 Unsupported combination (e.g. a conventional thermostat with a communicating-only setup) is detected in step 3 and shown as "This combination is not supported", with the conflicting items named.
+
+### Rule format
+
+One JSON file per rule in `frontend/guided/data/rules/`, one connection type per rule. Rule order is step order.
+
+| Field | Meaning |
+|---|---|
+| `id`, `order` | Identity; rules apply in ascending `order`. |
+| `requires` | `{ role: { attribute: value } }`. Roles: `indoor`, `coil`, `outdoor`, `thermostat`, `zoneBoard` (the accessory of kind `zone-control`). Attributes: `key`, `kind`, `control`, `maker`. `null` instead of conditions means the role must be empty. `accessory` is a list: each entry must be met by one selected accessory. |
+| `when` | Context condition (`zones`, `dapc`). Also allowed on one wire. |
+| `implies` | Profile keys drawn without being selected. |
+| `contributes` | Fragments of the composed system: `title`, `setup`, `maxZones`, `colors`, `board`, `boardItems`, `blocks`, `devices`, `wireTemplates.perZone`, `wires`. |
+
+- `component` is a profile key, `{ "role": … }` or `{ "accessory": { attribute: value } }`.
+- `order` on a device or wire is its drawing order across rules; it is independent of the rule order.
+- **Hub.** `board.node` names the device the board stands for (`furnace`). Accessory rules write `furnace.<block>.<terminal>` and the composer resolves it to the board block when the furnace is the hub, or to the furnace device when a zone board is.
+- **Terminals of a device.** Those listed in `in` / `out`, then every other terminal a rule wires, in profile order, plus profile terminals marked `shown` (drawn, never wired). A device without `side` takes the side of its anchor.
+- **Conflicts.** Two rules writing the same node, setting, color or board item, or the same terminal pair with a different wire, make the selection unsupported and are listed.
+- **Unmatched.** A selected or implied profile that no wire reaches makes the selection unsupported and is named.
+
+## Accessory wiring
+
+Field practice (Kristo, 2026-12-03) is authoritative for how the crews wire. Where a manual differs, the drawing follows the field and the terminal note shows the manual's version with its source. A connection that would contradict a manual's safety warning is not drawn until it is resolved.
+
+| Connection | Drawn | Manual |
+|---|---|---|
+| Float switch, Daikin furnace | The two leads to the furnace's CONDENSATE IN and OUT, with or without UT3000 | DR96TC p36, p52: agrees. The manuals do not say which lead goes to IN or OUT. The UT3000 transformer R option (UT3000 p10) is not drawn. |
+| Fresh air (FIN180P, FIN6-MD, Aprilaire 8145) | Y, W, R, C to the furnace's 24 V terminals | FIN180P p12 has this four-wire option. FIN6-MD p2 also wires G/GF and 8145 p6 also wires GS/GH, for fan control: shown on the device, not connected in field practice. |
+| Furnace Y and W in communicating mode | Feed the fresh air unit | DR96TC p32 describes them as thermostat inputs; their output in communicating mode is **not in manual, not verified**. Kristo measures Y–C and W–C. |
+| Bus without a zone board | Thermostat R, C, 1, 2 → coil board; coil four-wire harness → furnace; outdoor 1 and 2 → furnace | CHPEA p21 fig. 30: agrees. |
+| Bus with UT3000 | v0.1 order: UT3000 → furnace → coil → outdoor | UT3000 manual. |
+| Coil communications harness | 1 black, 2 gray, R red, C blue | CHPEA p19, p29: agrees. |
+
+**Three transformers.** Furnace (factory), CHPEA coil (its own, in the coil kit) and, with zoning, the dedicated UT3000 one. The coil board is never fed from furnace R/C (CHPEA p19) and never takes 120 V (CHPEA p17). The coil transformer is **not drawn yet**, see Open items.
+
+**Float switch, non-Daikin (not built).** One lead to the thermostat's R wire, the other to furnace board R: in series on R.
 
 ## Context
 
@@ -118,12 +155,17 @@ Unchanged: Guided icon in the bottom bar and floating button in Workspace; activ
 
 Next accessories after Phase 10: dehumidifier, then other zone boards.
 
+Phase 10 manual picker and fichas order: call items first; below a subtle divider, accessories that have a rule connecting them to the selected equipment; then "Show all" (full catalog, items without a diagram greyed). Fichas follow the same order.
+
 ## Open items
+
+- **CHPEA transformer (blocks `chpea-xfmr`).** The reported wiring puts the 120 V primary on the coil board's TR1/TH1. CHPEA p29 puts the 24 V secondary there (purple → TR1, yellow → TH1); the 120 V leads (black COM, red 120) go to field power, and p17 says never to connect high voltage to the coil board. The green wire goes to cabinet and field ground, not to a board terminal. Not drawn until confirmed.
+- **R-32 zoning kit** — part number, catalog item and wiring pending from Kristo. Not drawn; it is not the UT3000 dedicated transformer (CHPEA p15 asks for it when a zone controller is used).
+- Field-installed bus cables (thermostat, outdoor unit) and the 24 V accessory wires use drawing-convention colors; only the coil harness colors come from a manual.
 
 - Resolved (Kristo, 2026-12-03): not a failure — the v0.1 availability gate worked as designed; the call had no UT3000, and Change → None → Choose Setup opened the guide. v0.2 removes the fixed gate (Phases 7 and 10).
 - Phase 10: v0.1 context uses only the first thermostat and is captured when the card opens; the v0.2 context must be recomputed each time Guided opens.
 
-- FIN180P and float switch: wiring source (manual or field practice) needed before Phase 8; field-practice facts are marked "Not in manual".
 - EEV Wire item: confirm whether it adds any component to the diagram or is charge-only.
 - Visit accessories are not assigned to a system; multi-system houses show all accessories on the selected system.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
