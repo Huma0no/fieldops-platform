@@ -15,7 +15,7 @@ import { createCamera, fitBox } from './src/camera.mjs'
 import { WIRE_COLORS, nodeSubtitle, renderDrawing, terminalLabel } from './src/render.mjs'
 import { buildSteps, guideAvailable, localized, stepForNode } from './src/guide.mjs'
 import { composeSystem } from './src/compose.mjs'
-import { ASSUMED_PROFILES, selectionFromContext } from './src/selection.mjs'
+import { ASSUMED_PROFILES, FRESH_AIR_CHOICES, selectionFromContext } from './src/selection.mjs'
 import { libraryFromProfiles, systemWithComponentIds } from './src/profiles.mjs'
 import { factRow, h, renderFicha, renderItem, sourceLine } from './src/ficha.mjs'
 
@@ -137,7 +137,7 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     chip.type = 'button'
     chip.setAttribute('aria-label', t('guided.setup.change'))
     chip.append(
-      h('span', 'gd-chip-line', zonesText(current.zones) + (current.dapc ? t('guided.summary.dapc') : '')),
+      h('span', 'gd-chip-line', composed.system?.maxZones === 1 ? t('guided.summary.noZoning') : zonesText(current.zones) + (current.dapc ? t('guided.summary.dapc') : '')),
       h('span', 'gd-chip-line gd-chip-sub', composed.system?.title ?? t('guided.setup.change'))
     )
     chip.addEventListener('click', () => { setupOpen = true; render() })
@@ -171,31 +171,51 @@ export async function mount (root, { context = null, standalone = false } = {}) 
   }
 
   function buildSetup () {
-    const draft = { zones: current?.zones ?? data.pickerSystem.maxZones, dapc: current?.dapc ?? false }
+    // TEMP Phase 10: the equipment stays the Daikin communicating set.
+    const draft = { zoning: true, freshAir: null, floatSwitch: false, ...current, zones: current?.zones ?? data.pickerSystem.maxZones, dapc: current?.dapc ?? false }
+    const yesNo = [{ value: true, label: t('guided.setup.yes') }, { value: false, label: t('guided.setup.no') }]
     const card = h('section', 'gd-setup')
     card.appendChild(h('h2', 'gd-setup-heading', t('guided.setup.heading')))
 
     card.appendChild(h('p', 'gd-label', t('guided.setup.system')))
-    card.appendChild(h('p', 'gd-setup-system', data.pickerSystem.title))
+    const system = card.appendChild(h('p', 'gd-setup-system'))
 
-    card.appendChild(h('p', 'gd-label', t('guided.setup.zones')))
-    card.appendChild(segment(
+    card.appendChild(h('p', 'gd-label', t('guided.setup.zoning')))
+    card.appendChild(segment(yesNo, () => draft.zoning, value => { draft.zoning = value; syncZoning() }))
+
+    const zoned = card.appendChild(h('div'))
+    zoned.appendChild(h('p', 'gd-label', t('guided.setup.zones')))
+    zoned.appendChild(segment(
       Array.from({ length: data.pickerSystem.maxZones }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
       () => draft.zones,
       value => { draft.zones = value }
     ))
 
-    card.appendChild(h('p', 'gd-label', t('guided.setup.dapc')))
-    card.appendChild(segment(
-      [{ value: true, label: t('guided.setup.yes') }, { value: false, label: t('guided.setup.no') }],
-      () => draft.dapc,
-      value => { draft.dapc = value }
+    zoned.appendChild(h('p', 'gd-label', t('guided.setup.dapc')))
+    zoned.appendChild(segment(yesNo, () => draft.dapc, value => { draft.dapc = value }))
+
+    card.appendChild(h('p', 'gd-label', t('guided.setup.freshAir')))
+    const freshAir = card.appendChild(segment(
+      [{ value: null, label: t('guided.setup.none') }, ...FRESH_AIR_CHOICES],
+      () => draft.freshAir,
+      value => { draft.freshAir = value }
     ))
+    freshAir.classList.add('gd-segment--wrap')
+
+    card.appendChild(h('p', 'gd-label', t('guided.setup.floatSwitch')))
+    card.appendChild(segment(yesNo, () => draft.floatSwitch, value => { draft.floatSwitch = value }))
+
+    function syncZoning () {
+      zoned.hidden = !draft.zoning
+      system.textContent = compose({ dapc: false, zoning: draft.zoning }).system.title
+    }
+    syncZoning()
 
     const start = h('button', 'gd-primary', t('guided.setup.start'))
     start.type = 'button'
     start.addEventListener('click', () => {
-      current = normalizeContext(data.pickerSystem, draft)
+      const { zoning, freshAir, floatSwitch } = draft
+      current = { ...normalizeContext(data.pickerSystem, draft), zoning, freshAir, floatSwitch }
       equipment = null
       setupOpen = false
       render()
@@ -587,6 +607,8 @@ const STYLES = `
 .gd-banner{margin:0 var(--space-3) var(--space-2);font-size:var(--text-xs);font-weight:600;color:var(--fo-accent-deep);}
 .gd-unavailable{margin:var(--space-3);padding:var(--space-4);border-radius:var(--fo-radius);background:var(--fo-panel);box-shadow:var(--fo-shadow-card);font-weight:700;}
 .gd-segment{display:flex;gap:var(--space-2);margin-bottom:var(--space-3);}
+.gd-segment--wrap{flex-wrap:wrap;}
+.gd-segment--wrap .gd-segment-btn{flex:1 0 40%;}
 .gd-segment-btn{flex:1;min-height:44px;min-width:44px;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-weight:700;cursor:pointer;}
 .gd-segment-btn.is-active{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);}
 .gd-lang{flex:0 0 44px;height:44px;margin-left:auto;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:700;cursor:pointer;}
