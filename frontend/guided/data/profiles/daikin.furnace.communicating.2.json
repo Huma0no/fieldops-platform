@@ -34,6 +34,71 @@
       "src": "DR96TC/DD96TC manual"
     }
   },
+  "blocks": {
+    "comm": {
+      "title": "COMMUNICATING"
+    },
+    "lv": {
+      "title": "24 V TERMINALS",
+      "short": "24V",
+      "terminals": {
+        "R": {
+          "fn": "24 VAC",
+          "desc": "24 V from the furnace transformer (40 VA, 3 A fuse).",
+          "exp": "24 VAC (to C)",
+          "src": "DR96TC/DD96TC manual p32, p52"
+        },
+        "C": {
+          "fn": "Common",
+          "desc": "24 V common from the furnace transformer.",
+          "exp": "0 V reference",
+          "src": "DR96TC/DD96TC manual p32, p52"
+        },
+        "G": {
+          "fn": "Fan",
+          "desc": "Thermostat fan input.",
+          "exp": "24 VAC to C on a fan call from a 24 V thermostat",
+          "src": "DR96TC/DD96TC manual p32"
+        },
+        "W": {
+          "fn": "Heat call",
+          "desc": "The manual describes W as a thermostat input. Its output in communicating mode is not verified: measure W to C on a heat call.",
+          "exp": "Not verified in communicating mode",
+          "src": "Not in manual · not verified"
+        },
+        "Y": {
+          "fn": "Cooling call",
+          "desc": "The manual describes Y as a thermostat input. Its output in communicating mode is not verified: measure Y to C on a cooling call.",
+          "exp": "Not verified in communicating mode",
+          "src": "Not in manual · not verified"
+        },
+        "DH/Y2": {
+          "fn": "Dehumidify / 2nd stage",
+          "desc": "Thermostat input.",
+          "exp": "24 VAC to C on a call from a 24 V thermostat",
+          "src": "DR96TC/DD96TC manual p32"
+        }
+      }
+    },
+    "cond": {
+      "title": "CONDENSATE",
+      "short": "COND",
+      "terminals": {
+        "IN": {
+          "fn": "Condensate switch in",
+          "desc": "24 VAC auxiliary alarm circuit for a normally closed condensate switch. When it opens, the control shows EEF and turns off the outdoor unit; normal operation resumes after it stays closed for 30 s.",
+          "exp": "Closed = normal; open = EEF",
+          "src": "DR96TC/DD96TC manual p36, p52"
+        },
+        "OUT": {
+          "fn": "Condensate switch out",
+          "desc": "24 VAC auxiliary alarm circuit for a normally closed condensate switch. When it opens, the control shows EEF and turns off the outdoor unit; normal operation resumes after it stays closed for 30 s.",
+          "exp": "Closed = normal; open = EEF",
+          "src": "DR96TC/DD96TC manual p36, p52"
+        }
+      }
+    }
+  },
   "parts": [
     {
       "id": "btn",

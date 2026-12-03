@@ -1,0 +1,19 @@
+{
+  "id": "bus.communicating.direct",
+  "order": 10,
+  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "thermostat": { "control": "communicating" }, "coil": { "control": "communicating" }, "outdoor": { "control": "communicating" } },
+  "contributes": {
+    "devices": [
+      { "id": "coil", "order": 90, "component": { "role": "coil" }, "side": "left", "column": "outer", "anchor": "comm", "in": ["1", "2", "R", "C"] },
+      { "id": "outdoor", "order": 100, "component": { "role": "outdoor" }, "side": "left", "column": "outer", "anchor": "comm", "in": ["1", "2", "R", "C"], "unused": ["R", "C"] }
+    ],
+    "wires": [
+      { "order": 10, "from": "coil.1", "to": "comm.1", "color": "black" },
+      { "order": 20, "from": "coil.2", "to": "comm.2", "color": "gray" },
+      { "order": 30, "from": "coil.R", "to": "comm.R", "color": "red" },
+      { "order": 40, "from": "coil.C", "to": "comm.C", "color": "blue" },
+      { "order": 50, "from": "outdoor.1", "to": "comm.1", "color": "green" },
+      { "order": 60, "from": "outdoor.2", "to": "comm.2", "color": "yellow" }
+    ]
+  }
+}

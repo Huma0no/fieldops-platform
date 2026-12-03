@@ -27,6 +27,7 @@ export function computeLayout (model, metrics = METRICS) {
   const boxes = new Map()
   const blocks = [...model.nodes.values()].filter(n => n.kind === 'block')
   const devices = [...model.nodes.values()].filter(n => n.kind === 'device')
+  const hasOuter = side => devices.some(d => d.side === side && d.column === 'outer')
   const hasMid = Object.fromEntries(SIDES.map(side => [side, devices.some(d => d.side === side && d.column === 'mid')]))
 
   // ── Vertical placement ─────────────────────────────────
@@ -99,21 +100,25 @@ export function computeLayout (model, metrics = METRICS) {
   const columnX = {}
   const gapX = {}
   let x = 0
-  columnX['left:2'] = x; x += m.deviceW
+  columnX['left:2'] = x
+  if (hasOuter('left')) x += m.deviceW
   if (hasMid.left) {
     gapX['left:2'] = x; x += gapWidth['left:2']
     columnX['left:1'] = x; x += m.midW
   }
-  gapX['left:1'] = x; x += gapWidth['left:1']
+  gapX['left:1'] = x
+  if (hasMid.left || hasOuter('left')) x += gapWidth['left:1']
   const boardW = 2 * m.blockW + m.boardCenter
   const board = { x, y: 0, w: boardW, h: boardBottom }
   x += boardW
-  gapX['right:1'] = x; x += gapWidth['right:1']
+  gapX['right:1'] = x
+  if (hasMid.right || hasOuter('right')) x += gapWidth['right:1']
   if (hasMid.right) {
     columnX['right:1'] = x; x += m.midW
     gapX['right:2'] = x; x += gapWidth['right:2']
   }
-  columnX['right:2'] = x; x += m.deviceW
+  columnX['right:2'] = x
+  if (hasOuter('right')) x += m.deviceW
   const width = x
 
   const rects = new Map()

@@ -130,7 +130,7 @@ describe('Guided composer', () => {
     expect(selectionFromContext(call)).toEqual(selectionFor(3, false));
     const other = equipment => compose(selectionFromContext({ zones: 1, dapc: false, equipment }));
     expect(other({ board: 'HZ322', thermostat: 'Ecobee' }).missing).toEqual(['Ecobee', 'HZ322']);
-    expect(other({ board: null, thermostat: 'Daikin One' })).toMatchObject({ supported: false, missing: [] });
+    expect(other({ board: null, thermostat: 'Daikin One' })).toMatchObject({ supported: true, system: { board: { component: DAIKIN.indoor } } });
     expect(other({ board: null, thermostat: null }).supported).toBe(false);
     expect(other({ board: 'UT3000', thermostat: null }).supported).toBe(false);
   });

@@ -12,6 +12,7 @@ export const WIRE_COLORS = {
   red: '#d23a2e',
   black: '#1f2023',
   blue: '#2f6bd6',
+  gray: '#9aa0a6',
 }
 
 function el (tag, attrs = {}, parent = null, text = null) {
@@ -68,7 +69,7 @@ export function renderDrawing (model, layout, { t, metrics }) {
     const classes = ['gd-node', `gd-node--${node.kind}`]
     if (node.kind === 'device' && node.column === 'mid') classes.push('gd-node--mid')
     if (node.inactive) classes.push('gd-inactive')
-    if (node.unusedInSetup) classes.push('gd-unused')
+    if (node.unusedInSetup || node.idle) classes.push('gd-unused')
     const g = el('g', { class: classes.join(' '), 'data-node': node.id }, nodesLayer)
     el('rect', { class: 'gd-box', x: rect.x, y: rect.y, width: rect.w, height: rect.h, rx: node.kind === 'block' ? 4 : 8 }, g)
     // The title area opens the component's ficha (blocks open the board's).

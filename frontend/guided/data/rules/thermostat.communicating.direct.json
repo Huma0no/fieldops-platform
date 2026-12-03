@@ -1,0 +1,16 @@
+{
+  "id": "thermostat.communicating.direct",
+  "order": 20,
+  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "coil": { "control": "communicating" }, "outdoor": { "control": "communicating" }, "thermostat": { "control": "communicating" } },
+  "contributes": {
+    "devices": [
+      { "id": "tstat1", "order": 80, "component": { "role": "thermostat" }, "side": "left", "column": "outer", "anchor": "comm", "in": ["1", "2", "R", "C"] }
+    ],
+    "wires": [
+      { "order": 70, "from": "tstat1.1", "to": "coil.1", "color": "green" },
+      { "order": 80, "from": "tstat1.2", "to": "coil.2", "color": "yellow" },
+      { "order": 90, "from": "tstat1.R", "to": "coil.R", "color": "red" },
+      { "order": 100, "from": "tstat1.C", "to": "coil.C", "color": "white" }
+    ]
+  }
+}

@@ -62,7 +62,8 @@ export function buildModel (library, system, rawContext) {
         id,
         face: 'out',
         label: id,
-        fact: requireFact(libBlock.terminals, id, `block ${block.id}`),
+        // A board block without its own facts shows the component's main terminals.
+        fact: requireFact(libBlock.terminals ?? boardComponent.terminals, id, `block ${block.id}`),
         unused: false,
       })),
     })
@@ -124,6 +125,11 @@ export function buildModel (library, system, rawContext) {
       color: system.colors?.[raw.color] ?? raw.color ?? null,
       inactive: nodes.get(from.node).inactive || nodes.get(to.node).inactive,
     })
+  }
+
+  for (const node of nodes.values()) {
+    // A hub block no wire reaches is drawn, dimmed.
+    node.idle = Boolean(system.board.node) && node.kind === 'block' && !wires.some(w => w.from.node === node.id || w.to.node === node.id)
   }
 
   const boardItems = (system.boardItems ?? []).map(item => {

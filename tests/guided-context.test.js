@@ -47,12 +47,12 @@ describe('Guided context from a FieldOps call', () => {
     expect(guidedContextFromVisit(draft)).toMatchObject({ zones: 2, dapc: false, equipment: { board: 'UT3000', thermostat: 'Daikin One' } });
   });
 
-  it('composes a system only for UT3000 with Daikin One thermostats', () => {
+  it('composes a system for Daikin One thermostats, with the UT3000 or with no board', () => {
     expect(supported(guidedContextFromVisit(detail))).toBe(true);
     const ecobee = { ...detail, items: [{ itemName: 'UT3000', category: 'accessory' }, { itemName: 'Ecobee', category: 'thermostat', quantity: 2 }] };
     expect(supported(guidedContextFromVisit(ecobee))).toBe(false);
     const noBoard = { ...detail, items: [{ itemName: 'Daikin One', category: 'thermostat', quantity: 1 }] };
-    expect(supported(guidedContextFromVisit(noBoard))).toBe(false);
+    expect(supported(guidedContextFromVisit(noBoard))).toBe(true);
   });
 
   it('lists only open calls in the picker', () => {
