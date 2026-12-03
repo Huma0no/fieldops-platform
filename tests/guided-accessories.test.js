@@ -88,7 +88,7 @@ describe('Guided diagrams without a zone board and with accessories', () => {
   });
 
   describe('line voltage and transformers', () => {
-    const typed = (model, re) => model.wires.filter(w => re.test(w.id)).map(w => `${w.id} ${w.color} ${w.type}`).sort();
+    const typed = (model, re) => model.wires.filter(w => re.test(w.id)).map(w => `${w.id} ${w.color} ${w.type}${w.adapter ? ` ${w.adapter}` : ''}`).sort();
 
     it.each([[[], 'line.'], [['ewc-ut3000'], 'furnace.line.']])('powers the coil from its own transformer with %j (CHPEA p29)', (items, line) => {
       expect(typed(modelOf(items), /^chpeaXfmr\./)).toEqual([
@@ -97,6 +97,14 @@ describe('Guided diagrams without a zone board and with accessories', () => {
         'chpeaXfmr.PU>coil.TR1 purple wire',
         'chpeaXfmr.YL>coil.TH1 yellow wire',
       ]);
+    });
+
+    it('feeds the UT3000 transformer from the same LINE and NEUTRAL through piggyback adapters', () => {
+      expect(typed(modelOf(['ewc-ut3000']), /^xfmr\.pri\./)).toEqual([
+        'xfmr.pri.L>furnace.line.LINE black line piggyback',
+        'xfmr.pri.N>furnace.line.NEUTRAL white line piggyback',
+      ]);
+      expect(terminalOf(modelOf(['ewc-ut3000']), 'xfmr', 'pri.L').fact.desc).toMatch(/Do not cut factory transformer leads/);
     });
 
     it('never feeds the coil board from furnace R/C or line voltage, and never uses EAC', () => {
@@ -131,6 +139,10 @@ describe('Guided diagrams without a zone board and with accessories', () => {
       expect([...focusGroup(zoned, 'xfmr').nodes].sort()).toEqual(['xf', 'xfmr']);
       expect([...focusGroup(modelOf(), 'comm').wires].filter(id => id.startsWith('chpeaXfmr.'))).toEqual([
         'chpeaXfmr.PU>coil.TR1', 'chpeaXfmr.YL>coil.TH1', 'chpeaXfmr.120>line.LINE', 'chpeaXfmr.COM>line.NEUTRAL']);
+      expect([...focusGroup(zoned, 'xf').wires].sort()).toEqual([
+        'xfmr.C>xf.C', 'xfmr.R>xf.R', 'xfmr.pri.L>furnace.line.LINE', 'xfmr.pri.N>furnace.line.NEUTRAL']);
+      expect([...focusGroup(zoned, 'out').wires].filter(id => id.startsWith('xfmr.'))).toEqual([
+        'xfmr.pri.L>furnace.line.LINE', 'xfmr.pri.N>furnace.line.NEUTRAL']);
     });
 
     it('shows LINE, NEUTRAL and the switched EAC on the furnace device with UT3000', () => {
