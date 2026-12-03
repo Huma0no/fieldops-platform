@@ -1,0 +1,59 @@
+{
+  "id": "power.chpea-xfmr-primary",
+  "order": 85,
+  "voltage": "line",
+  "requires": { "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "thermostat": { "control": "communicating" }, "coil": { "key": "daikin.coil.communicating" }, "outdoor": { "control": "communicating" } },
+  "contributes": {
+    "wires": [
+      { "order": 252, "from": "chpeaXfmr.120", "to": "furnace.line.LINE", "color": "red", "type": "line" },
+      { "order": 253, "from": "chpeaXfmr.COM", "to": "furnace.line.NEUTRAL", "color": "black", "type": "line" }
+    ]
+  },
+  "step": {
+    "id": "coilXfmrLine",
+    "title": {
+      "en": "Coil transformer primary · 120 V",
+      "es": "Primario del transformador del coil · 120 V"
+    },
+    "cable": {
+      "en": "Transformer kit leads · red 120 V, black COM · 1/4 in quick-connects",
+      "es": "Cables del kit · rojo 120 V, negro COM · spades de 1/4 in"
+    },
+    "notes": [
+      {
+        "warn": true,
+        "en": "Line voltage: power off before connecting.",
+        "es": "Voltaje de línea: corta la energía antes de conectar."
+      },
+      {
+        "en": "Red 120 V tap → a spare LINE spade, black COM → a spare NEUTRAL spade on the furnace board.",
+        "es": "Tap rojo de 120 V → un spade LINE libre, negro COM → un spade NEUTRAL libre en el board del furnace."
+      },
+      {
+        "warn": true,
+        "en": "Never from EAC: it is switched with the blower.",
+        "es": "Nunca desde EAC: solo tiene voltaje cuando corre el blower."
+      },
+      {
+        "en": "The 208 and 230 taps stay unused on a 115 V furnace.",
+        "es": "Los taps de 208 y 230 no se usan en un furnace de 115 V."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "chpea-xfmr.spec.primary",
+        "label": {
+          "en": "Primary",
+          "es": "Primario"
+        }
+      },
+      {
+        "ref": "furnace.blocks.line.terminals.LINE.exp",
+        "label": {
+          "en": "LINE – NEUTRAL",
+          "es": "LINE – NEUTRAL"
+        }
+      }
+    ]
+  }
+}

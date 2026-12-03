@@ -15,11 +15,17 @@
 //                or a profile key. `board.node` is the device the hub board stands for:
 //                `node.block.terminal` then means that board block.
 //                `order` on devices and wires is the drawing order across rules.
+//                `map` is the guide's system map (step 0).
+//   voltage      "line" for 120 V rules: their steps come after every low-voltage step.
+//   step/steps   guide step(s) for the wires the rule draws (docs/fieldops/GUIDED-SPEC.md,
+//                Guided mode). Default frame: the nodes those wires touch; default wires:
+//                all of them. An id with {n} is one step per zone. `phase: "power-on"`
+//                steps come last. A fact ref "@device.path" reads the device's profile.
 
 import { matches } from './model.mjs'
 import { parseProfileKey } from './profile-key.mjs'
 
-const SCALARS = ['title', 'setup', 'maxZones']
+const SCALARS = ['title', 'setup', 'maxZones', 'map']
 
 export function composeSystem (selection, profiles, rules) {
   const context = { dapc: false, ...selection.options, zones: selection.zones }
@@ -96,19 +102,24 @@ export function composeSystem (selection, profiles, rules) {
   const hubPrefix = `${system.board?.node}.`
   const onHub = ref => ref.startsWith(hubPrefix) ? ref.slice(hubPrefix.length) : ref
   const drawn = []
+  const drawnBy = new Map() // rule → its wires, zone templates unexpanded
   for (const rule of applied) {
+    const own = []
     for (const wire of rule.contributes.wireTemplates?.perZone ?? []) {
       if (!matches(wire.when, context)) continue
       const expanded = zoneNumbers.map(n => atZone(wire, n))
       if (expanded.map(w => claimWire(w, rule)).some(Boolean)) system.wireTemplates.perZone.push(wire)
       drawn.push(...expanded)
+      own.push(wire)
     }
     for (const raw of rule.contributes.wires ?? []) {
       const wire = { ...raw, from: onHub(raw.from), to: onHub(raw.to) }
       if (!matches(wire.when, context) || !claimWire(wire, rule)) continue
       system.wires.push(wire)
       drawn.push(wire)
+      own.push(wire)
     }
+    drawnBy.set(rule, own)
   }
   if (conflicts.length) return { supported: false, missing: [], conflicts, unmatched: [] }
 
@@ -136,7 +147,31 @@ export function composeSystem (selection, profiles, rules) {
     return withTerminals(placed, profiles[device.component], drawn)
   }))
   system.wires = inDrawingOrder(system.wires)
+  system.guide = { map: system.map, steps: guideSteps(applied, drawnBy, system.devices) }
+  delete system.map
   return { supported: true, system }
+}
+
+// Low voltage in rule order, then 120 V, then power-on steps. A rule that draws no
+// wire in this composition gives no step.
+function guideSteps (applied, drawnBy, devices) {
+  const unique = list => [...new Set(list)]
+  const componentOf = new Map(devices.map(device => [device.id, device.component]))
+  const withDevice = ref => ref.replace(/^@([^.]+)/, (_, id) => componentOf.get(id))
+  const entries = []
+  for (const rule of applied) {
+    const wires = drawnBy.get(rule)
+    if (!wires.length) continue
+    const pairs = unique(wires.map(wire => `${wire.from.split('.')[0]}~${wire.to.split('.')[0]}`))
+    const frame = unique(pairs.flatMap(pair => pair.split('~')))
+    for (const raw of rule.steps ?? (rule.step ? [rule.step] : [])) {
+      const step = { frame, wires: pairs, ...raw, ...(rule.voltage && { voltage: rule.voltage }) }
+      if (step.facts) step.facts = step.facts.map(fact => ({ ...fact, ref: withDevice(fact.ref) }))
+      const rank = step.phase === 'power-on' ? 2 : step.voltage === 'line' ? 1 : 0
+      entries.push({ rank, entry: step.id.includes('{n}') ? { perZone: [step] } : step })
+    }
+  }
+  return entries.sort((a, b) => a.rank - b.rank).map(({ entry }) => entry)
 }
 
 // A device shows the terminals its rule lists, then every other terminal a rule

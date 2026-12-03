@@ -16,5 +16,32 @@
         { "from": "tstat{n}.R", "to": "z{n}c.R", "color": "red" }
       ]
     }
+  },
+  "step": {
+    "id": "tstat{n}",
+    "title": {
+      "en": "Zone {n} thermostat",
+      "es": "Termostato zona {n}"
+    },
+    "cable": {
+      "en": "18 AWG solid, color-coded · 4 conductors (C, 2, 1, R)",
+      "es": "18 AWG sólido, con código de colores · 4 conductores (C, 2, 1, R)"
+    },
+    "facts": [
+      {
+        "ref": "tstat.spec.wiring",
+        "label": {
+          "en": "Run",
+          "es": "Tramo"
+        }
+      },
+      {
+        "ref": "tstat.terminals.1.exp",
+        "label": {
+          "en": "Check",
+          "es": "Verifica"
+        }
+      }
+    ]
   }
 }

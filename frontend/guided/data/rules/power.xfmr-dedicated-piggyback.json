@@ -1,11 +1,60 @@
 {
   "id": "power.xfmr-dedicated-piggyback",
   "order": 90,
+  "voltage": "line",
   "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "thermostat": { "control": "communicating" }, "coil": { "key": "daikin.coil.communicating" }, "outdoor": { "control": "communicating" } },
   "contributes": {
     "wires": [
       { "order": 254, "from": "xfmr.pri.L", "to": "furnace.line.LINE", "color": "black", "type": "line", "adapter": "piggyback" },
       { "order": 255, "from": "xfmr.pri.N", "to": "furnace.line.NEUTRAL", "color": "white", "type": "line", "adapter": "piggyback" }
+    ]
+  },
+  "step": {
+    "id": "xfmrLine",
+    "title": {
+      "en": "UT3000 transformer primary · 120 V",
+      "es": "Primario del transformador del UT3000 · 120 V"
+    },
+    "cable": {
+      "en": "Transformer primary leads · piggyback quick-connect adapters",
+      "es": "Cables del primario · adaptadores piggyback"
+    },
+    "notes": [
+      {
+        "warn": true,
+        "en": "Line voltage: power off before connecting.",
+        "es": "Voltaje de línea: corta la energía antes de conectar."
+      },
+      {
+        "en": "Piggyback adapters on the same furnace LINE and NEUTRAL spades as the coil transformer.",
+        "es": "Adaptadores piggyback en los mismos spades LINE y NEUTRAL del furnace que usa el transformador del coil."
+      },
+      {
+        "warn": true,
+        "en": "Do not cut factory transformer leads.",
+        "es": "No cortes los cables de fábrica del transformador."
+      },
+      {
+        "warn": true,
+        "en": "Never from EAC: it is switched with the blower.",
+        "es": "Nunca desde EAC: solo tiene voltaje cuando corre el blower."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "xfmr.spec.rating",
+        "label": {
+          "en": "Rating",
+          "es": "Capacidad"
+        }
+      },
+      {
+        "ref": "xfmr.blocks.pri.terminals.L.exp",
+        "label": {
+          "en": "L – N",
+          "es": "L – N"
+        }
+      }
     ]
   }
 }

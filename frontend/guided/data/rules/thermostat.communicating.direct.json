@@ -12,5 +12,38 @@
       { "order": 90, "from": "tstat1.R", "to": "coil.R", "color": "red" },
       { "order": 100, "from": "tstat1.C", "to": "coil.C", "color": "white" }
     ]
+  },
+  "step": {
+    "id": "tstat",
+    "title": {
+      "en": "Thermostat → coil board",
+      "es": "Termostato → board del coil"
+    },
+    "cable": {
+      "en": "18 AWG solid, color-coded · 4 conductors (C, 2, 1, R)",
+      "es": "18 AWG sólido, con código de colores · 4 conductores (C, 2, 1, R)"
+    },
+    "notes": [
+      {
+        "en": "Thermostat 1, 2, R, C to coil board 1, 2, R, C (CHPEA fig. 30).",
+        "es": "1, 2, R, C del termostato a 1, 2, R, C del board del coil (CHPEA fig. 30)."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "tstat.spec.wiring",
+        "label": {
+          "en": "Run",
+          "es": "Tramo"
+        }
+      },
+      {
+        "ref": "tstat.terminals.1.exp",
+        "label": {
+          "en": "Check",
+          "es": "Verifica"
+        }
+      }
+    ]
   }
 }

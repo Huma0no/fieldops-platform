@@ -28,5 +28,188 @@
       { "order": 170, "from": "taps.S", "to": "dapcPwr.SUP", "type": "tube" },
       { "order": 180, "from": "taps.R", "to": "dapcPwr.RET", "type": "tube" }
     ]
-  }
+  },
+  "steps": [
+    {
+      "id": "dapcIn{n}",
+      "when": {
+        "dapc": true
+      },
+      "title": {
+        "en": "Zone {n} damper → DAPC input",
+        "es": "Damper zona {n} → entrada DAPC"
+      },
+      "frame": [
+        "d{n}",
+        "dapc{n}",
+        "damper{n}"
+      ],
+      "wires": [
+        "d{n}~dapc{n}"
+      ],
+      "contextWires": [
+        "dapc{n}~damper{n}"
+      ],
+      "cable": {
+        "en": "18 AWG solid · 3 conductors (C, PC, PO)",
+        "es": "18 AWG sólido · 3 conductores (C, PC, PO)"
+      },
+      "notes": [
+        {
+          "warn": true,
+          "en": "Polarity: terminal order differs between the controller (C · PC · PO), the DAPC (COM · PC · PO) and the damper (1 · 4 · 6). Match by name.",
+          "es": "Polaridad: el orden de terminales cambia entre el controlador (C · PC · PO), el DAPC (COM · PC · PO) y el damper (1 · 4 · 6). Conecta por nombre."
+        }
+      ]
+    },
+    {
+      "id": "dapcOut{n}",
+      "when": {
+        "dapc": true
+      },
+      "title": {
+        "en": "DAPC output → zone {n} damper",
+        "es": "Salida DAPC → damper zona {n}"
+      },
+      "frame": [
+        "d{n}",
+        "dapc{n}",
+        "damper{n}"
+      ],
+      "wires": [
+        "dapc{n}~damper{n}"
+      ],
+      "contextWires": [
+        "d{n}~dapc{n}"
+      ],
+      "cable": {
+        "en": "18 AWG solid · 3 conductors (COM, PC, PO)",
+        "es": "18 AWG sólido · 3 conductores (COM, PC, PO)"
+      },
+      "notes": [
+        {
+          "warn": true,
+          "en": "Polarity: match by name: 1 = COM, 4 = PO, 6 = PC.",
+          "es": "Polaridad: conecta por nombre: 1 = COM, 4 = PO, 6 = PC."
+        }
+      ],
+      "facts": [
+        {
+          "ref": "damper.spec.polarity",
+          "label": {
+            "en": "Damper",
+            "es": "Damper"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dapcPower",
+      "when": {
+        "dapc": true
+      },
+      "title": {
+        "en": "DAPC R/C ← UT3000 T'FORMER",
+        "es": "DAPC R/C ← UT3000 T'FORMER"
+      },
+      "frame": [
+        "xf",
+        "dapcPwr"
+      ],
+      "wires": [
+        "xf~dapcPwr"
+      ],
+      "cable": {
+        "en": "18 AWG solid · 2 conductors (R, C)",
+        "es": "18 AWG sólido · 2 conductores (R, C)"
+      },
+      "notes": [
+        {
+          "en": "Two wires per screw on DAPC R and C: one from the UT3000, one to the SBD2.",
+          "es": "Dos cables por tornillo en R y C del DAPC: uno desde el UT3000 y otro hacia el SBD2."
+        },
+        {
+          "en": "DATA is not used with the UT3000.",
+          "es": "DATA no se usa con el UT3000."
+        }
+      ],
+      "facts": [
+        {
+          "ref": "dapc.spec.power",
+          "label": {
+            "en": "Power",
+            "es": "Consumo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dapcTubes",
+      "when": {
+        "dapc": true
+      },
+      "title": {
+        "en": "DAPC pressure tubes",
+        "es": "Tubos de presión del DAPC"
+      },
+      "frame": [
+        "taps",
+        "dapcPwr"
+      ],
+      "wires": [
+        "taps~dapcPwr"
+      ],
+      "cable": {
+        "en": "Pressure tubing · supply → SUP, return → RET",
+        "es": "Tubo de presión · suministro → SUP, retorno → RET"
+      },
+      "facts": [
+        {
+          "ref": "dapc.spec.mounting",
+          "label": {
+            "en": "Mounting",
+            "es": "Montaje"
+          }
+        }
+      ]
+    },
+    {
+      "id": "commissioning",
+      "phase": "power-on",
+      "when": {
+        "dapc": true
+      },
+      "title": {
+        "en": "Power on · DAPC commissioning",
+        "es": "Encendido · puesta en marcha del DAPC"
+      },
+      "frame": [
+        "xf",
+        "dapcPwr"
+      ],
+      "wires": [],
+      "notes": [
+        {
+          "en": "Turn power on.",
+          "es": "Energiza el sistema."
+        }
+      ],
+      "facts": [
+        {
+          "ref": "dapc.spec.setpoint",
+          "label": {
+            "en": "Set-point",
+            "es": "Set-point"
+          }
+        },
+        {
+          "ref": "dapc.commissioning",
+          "label": {
+            "en": "Zones",
+            "es": "Zonas"
+          }
+        }
+      ]
+    }
+  ]
 }

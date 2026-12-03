@@ -20,5 +20,57 @@
       { "order": 90, "from": "outdoor.2", "to": "coil.2", "color": "yellow" },
       { "order": 100, "from": "outdoor.1", "to": "coil.1", "color": "green" }
     ]
+  },
+  "step": {
+    "id": "bus",
+    "title": {
+      "en": "Communicating HVAC bus",
+      "es": "Bus HVAC comunicante"
+    },
+    "cable": {
+      "en": "18 AWG solid, color-coded · 4 conductors (C, 2, 1, R) · outdoor uses 1 and 2",
+      "es": "18 AWG sólido, con código de colores · 4 conductores (C, 2, 1, R) · la exterior usa 1 y 2"
+    },
+    "notes": [
+      {
+        "en": "Daisy-chain UT3000 → furnace → CAPE coil → outdoor. Avoid making all connections at the furnace.",
+        "es": "En cadena: UT3000 → furnace → serpentín CAPE → exterior. Evita hacer todas las conexiones en el furnace."
+      },
+      {
+        "en": "The outdoor unit needs only 1 and 2.",
+        "es": "La unidad exterior solo necesita 1 y 2."
+      },
+      {
+        "en": "Outdoor runs ≥ 75 ft, or shorter runs picking up electrical interference (rare): use 18/4 and double up — two conductors per data circuit (1 and 2), joined at both ends.",
+        "es": "Tramos a la exterior ≥ 75 ft, o tramos más cortos que captan interferencia eléctrica (raro): usa 18/4 y duplica los conductores: dos por cada circuito de datos (1 y 2), unidos en ambos extremos."
+      },
+      {
+        "en": "BIAS dip switches #1 and #2 ON.",
+        "es": "Dip switches BIAS #1 y #2 en ON."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "ut3000.blocks.out.terminals.G.exp",
+        "label": {
+          "en": "Data 1 – C",
+          "es": "Data 1 – C"
+        }
+      },
+      {
+        "ref": "ut3000.blocks.out.terminals.Y.exp",
+        "label": {
+          "en": "Data 2 – C",
+          "es": "Data 2 – C"
+        }
+      },
+      {
+        "ref": "ut3000.parts.dip.desc",
+        "label": {
+          "en": "Dip switches",
+          "es": "Dip switches"
+        }
+      }
+    ]
   }
 }

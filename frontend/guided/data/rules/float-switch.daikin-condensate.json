@@ -10,5 +10,45 @@
       { "order": 240, "from": "floatSwitch.COM", "to": "furnace.cond.IN", "color": "black" },
       { "order": 241, "from": "floatSwitch.NC", "to": "furnace.cond.OUT", "color": "black" }
     ]
+  },
+  "step": {
+    "id": "floatSwitch",
+    "title": {
+      "en": "Float switch → CONDENSATE IN / OUT",
+      "es": "Float switch → CONDENSATE IN / OUT"
+    },
+    "cable": {
+      "en": "Float switch leads · 2 conductors",
+      "es": "Cables del float switch · 2 conductores"
+    },
+    "notes": [
+      {
+        "en": "Either lead to IN, the other to OUT: the switch only opens the circuit.",
+        "es": "Un cable a IN y el otro a OUT, en cualquier orden: el switch solo abre el circuito."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "float-switch.spec.thirdLead",
+        "label": {
+          "en": "Third lead",
+          "es": "Tercer cable"
+        }
+      },
+      {
+        "ref": "float-switch.spec.test",
+        "label": {
+          "en": "Test",
+          "es": "Prueba"
+        }
+      },
+      {
+        "ref": "furnace.blocks.cond.terminals.IN.exp",
+        "label": {
+          "en": "Furnace",
+          "es": "Furnace"
+        }
+      }
+    ]
   }
 }

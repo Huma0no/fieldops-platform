@@ -31,5 +31,10 @@ export function libraryFromProfiles (profilesByFile) {
 export function systemWithComponentIds (system) {
   const ids = Object.fromEntries(Object.entries(COMPONENT_PROFILES).map(([id, file]) => [file.replace(/\.json$/, ''), id]))
   const withId = entry => ({ ...entry, component: ids[entry.component] ?? entry.component })
-  return { ...system, board: withId(system.board), devices: system.devices.map(withId) }
+  // A fact ref that starts with a profile key ("@device" refs) reads the v0.1 id.
+  const keys = Object.keys(ids).sort((a, b) => b.length - a.length)
+  const ref = value => { const key = keys.find(k => value.startsWith(`${k}.`)); return key ? ids[key] + value.slice(key.length) : value }
+  const step = s => s.perZone ? { perZone: s.perZone.map(step) } : s.facts ? { ...s, facts: s.facts.map(f => ({ ...f, ref: ref(f.ref) })) } : s
+  const guide = system.guide && { ...system.guide, steps: system.guide.steps.map(step) }
+  return { ...system, board: withId(system.board), devices: system.devices.map(withId), ...(guide && { guide }) }
 }

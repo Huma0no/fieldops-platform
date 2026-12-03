@@ -3,6 +3,7 @@
   "order": 5,
   "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "thermostat": { "control": "communicating" } },
   "contributes": {
+    "map": {"warning": {"en": "Wire everything with power OFF. Connect the transformer last.", "es": "Cablea todo con la energía APAGADA. Conecta el transformador al final."}},
     "title": "UT3000 · communicating",
     "setup": "communicating",
     "maxZones": 3,
