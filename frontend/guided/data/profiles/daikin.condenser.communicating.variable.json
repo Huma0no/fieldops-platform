@@ -1,0 +1,49 @@
+{
+  "name": "Daikin DC6VS outdoor unit",
+  "maker": "Daikin",
+  "kind": "outdoor-unit",
+  "status": "ok",
+  "src": "DC6VS manual",
+  "spec": {
+    "type": "Communicating outdoor unit",
+    "comm": "1 and 2 only from the indoor side"
+  },
+  "terminals": {
+    "1": {
+      "fn": "Data 1",
+      "desc": "From the indoor unit (or CAPE coil) 1.",
+      "exp": "Same bus as indoor",
+      "src": "Daikin One Touch guide"
+    },
+    "2": {
+      "fn": "Data 2",
+      "desc": "From the indoor unit (or CAPE coil) 2.",
+      "exp": "Same bus as indoor",
+      "src": "Daikin One Touch guide"
+    },
+    "R": {
+      "fn": "R",
+      "desc": "Not required in this setup.",
+      "exp": "Not used",
+      "src": "UT3000 manual"
+    },
+    "C": {
+      "fn": "C",
+      "desc": "Not required in this setup.",
+      "exp": "Not used",
+      "src": "UT3000 manual"
+    }
+  },
+  "parts": [],
+  "leds": [
+    {
+      "id": "disp",
+      "color": "display",
+      "title": "LED display",
+      "states": {
+        "code": "Status and stored fault codes"
+      },
+      "src": "DC6VS manual"
+    }
+  ]
+}

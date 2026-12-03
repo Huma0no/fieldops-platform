@@ -1,0 +1,28 @@
+{
+  "implied": true,
+  "name": "Transformer 40–60 VA",
+  "maker": "field supplied",
+  "kind": "transformer",
+  "status": "ok",
+  "src": "UT3000 manual",
+  "spec": {
+    "rating": "Dedicated, 40 VA min / 60 VA max",
+    "primary": "Line voltage with over-current protection"
+  },
+  "terminals": {
+    "R": {
+      "fn": "24 V secondary",
+      "desc": "To UT3000 T'FORMER R.",
+      "exp": "24 VAC",
+      "src": "UT3000 manual"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "To UT3000 T'FORMER C.",
+      "exp": "0 V reference",
+      "src": "UT3000 manual"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

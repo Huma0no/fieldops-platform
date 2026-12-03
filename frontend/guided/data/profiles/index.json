@@ -1,0 +1,13 @@
+[
+  "ewc-ut3000.json",
+  "ewc-dapc.json",
+  "ewc-sbd2.json",
+  "ewc-damper.json",
+  "daikin-one.json",
+  "daikin.furnace.communicating.2.json",
+  "daikin.coil.communicating.json",
+  "daikin.condenser.communicating.variable.json",
+  "ewc-sas.json",
+  "xfmr-dedicated.json",
+  "pressure-taps.json"
+]

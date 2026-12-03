@@ -1,0 +1,24 @@
+// Adapter: maps per-profile files back to the component ids the v0.1 system and
+// guide files reference. Order is the Fichas list order.
+
+const COMPONENT_PROFILES = {
+  ut3000: 'ewc-ut3000.json',
+  dapc: 'ewc-dapc.json',
+  sbd2: 'ewc-sbd2.json',
+  damper: 'ewc-damper.json',
+  tstat: 'daikin-one.json',
+  furnace: 'daikin.furnace.communicating.2.json',
+  coil: 'daikin.coil.communicating.json',
+  outdoor: 'daikin.condenser.communicating.variable.json',
+  sas: 'ewc-sas.json',
+  xfmr: 'xfmr-dedicated.json',
+  taps: 'pressure-taps.json',
+}
+
+export function libraryFromProfiles (profilesByFile) {
+  return {
+    components: Object.fromEntries(
+      Object.entries(COMPONENT_PROFILES).map(([id, file]) => [id, profilesByFile[file]])
+    ),
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "name": "Daikin CHPEA coil (CAPE)",
+  "maker": "Daikin",
+  "kind": "evaporator-coil",
+  "status": "ok",
+  "src": "CHPEA manual",
+  "spec": {
+    "type": "Communicating cased coil with EEV board",
+    "comm": "Communicating 1, 2, R, C"
+  },
+  "terminals": {
+    "1": {
+      "fn": "Data 1",
+      "desc": "Communicating bus line 1. Coil manual lists ≈ 2.8 VDC; UT3000 manual gives 2.3 for CAPE + 2-stage furnace.",
+      "exp": "2.3 VDC to C (CAPE + 2-stage furnace)",
+      "src": "UT3000 manual / CHPEA manual"
+    },
+    "2": {
+      "fn": "Data 2",
+      "desc": "Communicating bus line 2. Coil manual lists ≈ 2.2 VDC. 1 − 2 must be 0.6 VDC.",
+      "exp": "1.7 VDC to C (CAPE + 2-stage furnace)",
+      "src": "UT3000 manual / CHPEA manual"
+    },
+    "R": {
+      "fn": "24 VAC",
+      "desc": "From the indoor unit.",
+      "exp": "24 VAC (to C)",
+      "src": "CHPEA manual"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "From the indoor unit.",
+      "exp": "0 V reference",
+      "src": "CHPEA manual"
+    }
+  },
+  "parts": [
+    {
+      "id": "learn",
+      "type": "button",
+      "title": "LEARN button",
+      "desc": "Press > 5 s to reset the communicating network.",
+      "src": "CHPEA manual"
+    },
+    {
+      "id": "card",
+      "type": "memory-card",
+      "title": "Memory card",
+      "desc": "Holds shared data for the network. Wrong card → code d4.",
+      "src": "CHPEA manual"
+    },
+    {
+      "id": "fuse",
+      "type": "fuse",
+      "title": "Fuse F2U",
+      "desc": "Board fuse; check when there is no 24 V at the control.",
+      "states": [
+        "ok",
+        "blown"
+      ],
+      "default": "ok",
+      "src": "CHPEA manual"
+    }
+  ],
+  "leds": [
+    {
+      "id": "seg",
+      "color": "7-segment",
+      "title": "7-segment display",
+      "states": {
+        "code": "Fault codes, most recent first (\"- -\" = none)"
+      },
+      "src": "CHPEA manual"
+    }
+  ]
+}

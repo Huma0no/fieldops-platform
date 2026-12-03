@@ -1,0 +1,39 @@
+{
+  "name": "Daikin One Touch",
+  "maker": "Daikin",
+  "kind": "thermostat",
+  "status": "ok",
+  "src": "Daikin One Touch guide",
+  "spec": {
+    "wiring": "18 gauge, max 125 ft to indoor unit",
+    "labels": "1, 2, C, R"
+  },
+  "terminals": {
+    "1": {
+      "fn": "Data 1",
+      "desc": "Communication line 1.",
+      "exp": "0.6 VDC between 1 and 2",
+      "src": "Daikin One Touch guide"
+    },
+    "2": {
+      "fn": "Data 2",
+      "desc": "Communication line 2.",
+      "exp": "0.6 VDC between 1 and 2",
+      "src": "Daikin One Touch guide"
+    },
+    "R": {
+      "fn": "24 VAC",
+      "desc": "Power.",
+      "exp": "24 VAC (to C)",
+      "src": "Daikin One Touch guide"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "Power common.",
+      "exp": "0 V reference",
+      "src": "Daikin One Touch guide"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

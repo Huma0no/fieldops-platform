@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-2316815f8a98'
+const SHELL_CACHE  = 'fieldops-shell-dfb561c55486'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -55,7 +55,6 @@ const SHELL_ASSETS = [
   '/src/lib/workspace-visit.mjs',
   '/src/lib/acc-fix.mjs',
   '/src/lib/company-form.mjs',
-  '/src/lib/report-share.mjs',
   '/src/lib/lineset.mjs',
   '/src/lib/session-boot.mjs',
   '/src/lib/guided-context.mjs',
@@ -72,8 +71,21 @@ const SHELL_ASSETS = [
   '/guided/src/guide.mjs',
   '/guided/src/layout.mjs',
   '/guided/src/model.mjs',
+  '/guided/src/profile-key.mjs',
+  '/guided/src/profiles.mjs',
   '/guided/src/render.mjs',
-  '/guided/data/guided-component-library.v0.1.json',
+  '/guided/data/profiles/index.json',
+  '/guided/data/profiles/ewc-ut3000.json',
+  '/guided/data/profiles/ewc-dapc.json',
+  '/guided/data/profiles/ewc-sbd2.json',
+  '/guided/data/profiles/ewc-damper.json',
+  '/guided/data/profiles/daikin-one.json',
+  '/guided/data/profiles/daikin.furnace.communicating.2.json',
+  '/guided/data/profiles/daikin.coil.communicating.json',
+  '/guided/data/profiles/daikin.condenser.communicating.variable.json',
+  '/guided/data/profiles/ewc-sas.json',
+  '/guided/data/profiles/xfmr-dedicated.json',
+  '/guided/data/profiles/pressure-taps.json',
   '/guided/data/ut3000-comm.system.json',
   '/guided/data/ut3000-comm.guide.json',
 ]

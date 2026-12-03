@@ -1,0 +1,100 @@
+{
+  "name": "SBD2 smart bypass",
+  "maker": "EWC Controls",
+  "kind": "bypass-damper",
+  "status": "ok",
+  "src": "SBD2 submittal",
+  "spec": {
+    "power": "24 VAC constant, 4.0 VA / 2.0 W",
+    "range": "0.25–1.8\" wc",
+    "sensor": "Belimo D3 differential pressure",
+    "wiring": "18 AWG copper",
+    "tubes": "Two pitot tubes within 2 ft of the air handler, center line of supply and return plenums; supply → +, return → −",
+    "interface": "NFC · Belimo Assistant app"
+  },
+  "terminals": {
+    "1": {
+      "fn": "1 (−) · 24 VAC common",
+      "desc": "24 VAC common.",
+      "exp": "0 V reference",
+      "src": "SBD2 submittal"
+    },
+    "2": {
+      "fn": "2 (+) · 24 VAC hot",
+      "desc": "Constant 24 VAC. Other terminals not used.",
+      "exp": "24 VAC to terminal 1",
+      "src": "SBD2 submittal"
+    },
+    "P": {
+      "fn": "+ pressure port",
+      "desc": "Pitot tube in the supply plenum.",
+      "exp": "Static pressure",
+      "src": "SBD2 submittal"
+    },
+    "M": {
+      "fn": "− pressure port",
+      "desc": "Pitot tube in the return plenum.",
+      "exp": "Static pressure",
+      "src": "SBD2 submittal"
+    }
+  },
+  "parts": [
+    {
+      "id": "setup",
+      "type": "button",
+      "title": "Bypass Setup button (LED)",
+      "desc": "Press once with a pen to start Auto Setup.",
+      "src": "SBD2 submittal"
+    },
+    {
+      "id": "gear",
+      "type": "lever",
+      "title": "Manual gear release",
+      "desc": "Frees the gear to move the blade by hand.",
+      "states": [
+        "engaged",
+        "released"
+      ],
+      "default": "engaged",
+      "src": "SBD2 submittal"
+    }
+  ],
+  "leds": [
+    {
+      "id": "pwr",
+      "color": "green",
+      "title": "Power LED",
+      "states": {
+        "on": "Solid green = powered"
+      },
+      "src": "SBD2 submittal"
+    },
+    {
+      "id": "set",
+      "color": "yellow",
+      "title": "Bypass Setup LED",
+      "states": {
+        "blink": "Blinking = waiting for Auto Setup (damper stays CLOSED)",
+        "on": "Solid = Auto Setup running",
+        "off": "Off = setup done, controlling static pressure"
+      },
+      "src": "SBD2 submittal"
+    }
+  ],
+  "autoSetup": {
+    "recommended": true,
+    "before": [
+      "Both pitot tubes installed",
+      "All zone dampers open",
+      "System at full CFM (wait 15 min after cooling start-up)",
+      "Dehumidification off",
+      "ERV / bypass humidifier off-line",
+      "Filter new or clean"
+    ],
+    "steps": [
+      "Press Bypass Setup once (LED goes solid)",
+      "SBD2 opens and measures, then closes and measures",
+      "LED off = done · LED blinking again = check tubes and retry"
+    ]
+  }
+}

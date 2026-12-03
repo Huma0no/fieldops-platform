@@ -1,0 +1,118 @@
+{
+  "implied": true,
+  "name": "Supply air sensor (SAS)",
+  "maker": "EWC Controls",
+  "kind": "sensor",
+  "status": "ok",
+  "src": "SAS sheet",
+  "spec": {
+    "type": "Thermistor, 12\" leads",
+    "test": "Disconnect both leads, measure with ohmmeter; ±3% of table"
+  },
+  "table": [
+    [
+      45,
+      22767
+    ],
+    [
+      50,
+      19903
+    ],
+    [
+      55,
+      17438
+    ],
+    [
+      60,
+      15313
+    ],
+    [
+      65,
+      13475
+    ],
+    [
+      70,
+      11884
+    ],
+    [
+      75,
+      10501
+    ],
+    [
+      80,
+      9298
+    ],
+    [
+      85,
+      8249
+    ],
+    [
+      90,
+      7333
+    ],
+    [
+      95,
+      6530
+    ],
+    [
+      100,
+      5826
+    ],
+    [
+      105,
+      5208
+    ],
+    [
+      110,
+      4663
+    ],
+    [
+      115,
+      4182
+    ],
+    [
+      120,
+      3757
+    ],
+    [
+      125,
+      3381
+    ],
+    [
+      130,
+      3047
+    ],
+    [
+      135,
+      2751
+    ],
+    [
+      140,
+      2487
+    ],
+    [
+      145,
+      2252
+    ],
+    [
+      150,
+      2042
+    ]
+  ],
+  "terminals": {
+    "a": {
+      "fn": "Lead",
+      "desc": "Thermistor lead (non-polarized).",
+      "exp": "≈ 10.5 kΩ at 75°F",
+      "src": "SAS sheet"
+    },
+    "b": {
+      "fn": "Lead",
+      "desc": "Thermistor lead (non-polarized).",
+      "exp": "≈ 10.5 kΩ at 75°F",
+      "src": "SAS sheet"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

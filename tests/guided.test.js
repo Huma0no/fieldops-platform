@@ -3,6 +3,10 @@ const path = require('node:path');
 
 const dataDir = path.join(__dirname, '../frontend/guided/data');
 const readJson = file => JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'));
+const loadLibrary = async () => {
+  const { libraryFromProfiles } = await import('../frontend/guided/src/profiles.mjs');
+  return libraryFromProfiles(Object.fromEntries(readJson('profiles/index.json').map(file => [file, readJson(`profiles/${file}`)])));
+};
 
 describe('Guided UT3000 communicating system', () => {
   let library, system;
@@ -13,7 +17,7 @@ describe('Guided UT3000 communicating system', () => {
   for (const zones of [1, 2, 3]) for (const dapc of [false, true]) contexts.push({ zones, dapc });
 
   beforeAll(async () => {
-    library = readJson('guided-component-library.v0.1.json');
+    library = await loadLibrary();
     system = readJson('ut3000-comm.system.json');
     ({ buildModel, focusGroup, terminalConnections, isFieldMeasureSource, normalizeContext } =
       await import('../frontend/guided/src/model.mjs'));
@@ -133,7 +137,7 @@ describe('Guided UT3000 communicating install guide', () => {
   let library, system, guide, buildModel, buildSteps, guideAvailable, resolveRef, stepForNode;
 
   beforeAll(async () => {
-    library = readJson('guided-component-library.v0.1.json');
+    library = await loadLibrary();
     system = readJson('ut3000-comm.system.json');
     guide = readJson('ut3000-comm.guide.json');
     ({ buildModel } = await import('../frontend/guided/src/model.mjs'));
@@ -224,7 +228,7 @@ describe('Guided board parts, LEDs and wire color roles', () => {
   let library, system, buildModel, computeLayout;
 
   beforeAll(async () => {
-    library = readJson('guided-component-library.v0.1.json');
+    library = await loadLibrary();
     system = readJson('ut3000-comm.system.json');
     ({ buildModel } = await import('../frontend/guided/src/model.mjs'));
     ({ computeLayout } = await import('../frontend/guided/src/layout.mjs'));
