@@ -12,5 +12,6 @@
   "freshair.furnace-24v.json",
   "float-switch.daikin-condensate.json",
   "zoning.xfmr-dedicated.json",
-  "power.chpea-xfmr.json"
+  "power.chpea-xfmr.json",
+  "power.xfmr-dedicated-piggyback.json"
 ]

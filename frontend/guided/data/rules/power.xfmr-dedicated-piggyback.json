@@ -1,0 +1,11 @@
+{
+  "id": "power.xfmr-dedicated-piggyback",
+  "order": 90,
+  "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "thermostat": { "control": "communicating" }, "coil": { "key": "daikin.coil.communicating" }, "outdoor": { "control": "communicating" } },
+  "contributes": {
+    "wires": [
+      { "order": 254, "from": "xfmr.pri.L", "to": "furnace.line.LINE", "color": "black", "type": "line", "adapter": "piggyback" },
+      { "order": 255, "from": "xfmr.pri.N", "to": "furnace.line.NEUTRAL", "color": "white", "type": "line", "adapter": "piggyback" }
+    ]
+  }
+}

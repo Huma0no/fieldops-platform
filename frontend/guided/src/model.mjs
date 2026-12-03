@@ -125,6 +125,7 @@ export function buildModel (library, system, rawContext) {
       from,
       to,
       type: raw.type ?? 'wire',
+      adapter: raw.adapter ?? null,
       // A color may name a role in system.colors (e.g. "damperCOM"), so a role is a one-line change.
       color: system.colors?.[raw.color] ?? raw.color ?? null,
       inactive: nodes.get(from.node).inactive || nodes.get(to.node).inactive,

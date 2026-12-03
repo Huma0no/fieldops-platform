@@ -23,6 +23,26 @@
       "src": "UT3000 manual"
     }
   },
+  "blocks": {
+    "pri": {
+      "title": "PRIMARY 120 V",
+      "short": "120V",
+      "terminals": {
+        "L": {
+          "fn": "Primary, line",
+          "desc": "Line voltage — power off before connecting. To furnace board LINE through a piggyback (stacked) quick-connect adapter: the spare spades are taken by the CHPEA transformer. Do not cut factory transformer leads.",
+          "exp": "120 VAC to N",
+          "src": "Field practice; UT3000 manual: line voltage with over-current protection"
+        },
+        "N": {
+          "fn": "Primary, common",
+          "desc": "Line voltage — power off before connecting. To furnace board NEUTRAL through a piggyback (stacked) quick-connect adapter. Do not cut factory transformer leads.",
+          "exp": "0 V reference",
+          "src": "Field practice; UT3000 manual: line voltage with over-current protection"
+        }
+      }
+    }
+  },
   "parts": [],
   "leds": []
 }

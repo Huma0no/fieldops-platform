@@ -525,6 +525,7 @@ export async function mount (root, { context = null, standalone = false } = {}) 
       if (node.idle) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsedHere')))
       const connections = terminalConnections(model, node.id, terminal.id)
       if (connections.some(({ wire }) => wire.type === 'line')) sheetBody.appendChild(h('p', 'gd-warn', t('guided.lineVoltage')))
+      if (connections.some(({ wire }) => wire.adapter === 'piggyback')) sheetBody.appendChild(h('p', 'gd-warn', t('guided.piggyback')))
 
       sheetBody.appendChild(h('p', 'gd-label', t('guided.fact.connects')))
       if (!connections.length) sheetBody.appendChild(h('p', 'gd-desc', t('guided.fact.noConnection')))
@@ -712,6 +713,7 @@ const STYLES = `
 .gd-wire--line .gd-wire-outline{stroke:#c2410c;stroke-width:5;}
 .gd-wire--line .gd-wire-core{stroke-dasharray:6 3;}
 .gd-wire--line.gd-emph .gd-wire-outline,.gd-wire--line.gd-sel .gd-wire-outline{stroke-width:6.4;}
+.gd-piggyback{fill:#fff;stroke:#c2410c;stroke-width:1.2;}
 .gd-term.gd-sel .gd-hit{fill:rgba(181,100,30,.18);}
 .gd-term.gd-sel .gd-pin{fill:#b5641e;}
 .gd-map .gd-node.gd-target>.gd-box{stroke:#b5641e;stroke-width:1.6;}

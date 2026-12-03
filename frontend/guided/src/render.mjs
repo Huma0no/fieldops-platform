@@ -138,6 +138,15 @@ export function renderDrawing (model, layout, { t, metrics }) {
       el('polyline', { class: 'gd-wire-outline', points }, g)
       el('polyline', { class: 'gd-wire-core', points, stroke: WIRE_COLORS[wire.color] ?? '#888' }, g)
     }
+    // A piggyback (stacked) quick-connect adapter: two offset spades where the wire meets the terminal.
+    if (wire.adapter === 'piggyback') {
+      const path = layout.wirePaths.get(wire.id)
+      const pin = layout.pins.get(pinKey(wire.to.node, wire.to.terminal))
+      const next = path[0].x === pin.x && path[0].y === pin.y ? path[1] : path[path.length - 2]
+      const x = pin.x + Math.sign(next.x - pin.x) * 9
+      el('rect', { class: 'gd-piggyback', x: x - 4, y: pin.y - 4.5, width: 8, height: 5, rx: 1 }, g)
+      el('rect', { class: 'gd-piggyback', x: x - 2, y: pin.y - 1.5, width: 8, height: 5, rx: 1 }, g)
+    }
     wireEls.set(wire.id, g)
   }
 

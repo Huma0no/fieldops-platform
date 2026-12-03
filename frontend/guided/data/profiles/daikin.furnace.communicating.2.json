@@ -47,7 +47,7 @@
       "terminals": {
         "LINE": {
           "fn": "120 VAC line",
-          "desc": "Line voltage — power off before connecting. LINE quick-connects on the control board, fed through the blower door switch. Transformer primaries land here: the CHPEA transformer on a spare spade. Never from EAC.",
+          "desc": "Line voltage — power off before connecting. LINE quick-connects on the control board, fed through the blower door switch. Transformer primaries land here: the CHPEA transformer on a spare spade, the UT3000 transformer on a piggyback (stacked) adapter. Never from EAC.",
           "exp": "120 VAC to NEUTRAL with the blower door closed",
           "src": "DR96TC/DD96TC manual p31, p52; spare spades: field practice"
         },

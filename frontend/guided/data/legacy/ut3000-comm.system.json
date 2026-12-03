@@ -57,7 +57,7 @@
     { "id": "taps", "component": "taps", "when": { "dapc": true }, "side": "left", "column": "outer", "anchor": "xf",
       "in": ["S", "R", "S2", "R2"], "labels": { "S": "Supply", "R": "Return", "S2": "Supply pitot", "R2": "Return pitot" } },
     { "id": "xfmr", "component": "xfmr", "side": "left", "column": "outer", "anchor": "xf",
-      "in": ["R", "C"], "labels": { "R": "24V", "C": "COM" } },
+      "in": ["R", "C", "pri.L", "pri.N"], "labels": { "R": "24V", "C": "COM" } },
     { "id": "furnace", "component": "furnace", "side": "left", "column": "outer", "anchor": "out",
       "in": ["C", "2", "1", "R", "line.LINE", "line.NEUTRAL", "line.EAC"] },
     { "id": "coil", "component": "coil", "side": "left", "column": "outer", "anchor": "out",
@@ -126,6 +126,8 @@
     { "from": "chpeaXfmr.PU", "to": "coil.TR1", "color": "purple" },
     { "from": "chpeaXfmr.YL", "to": "coil.TH1", "color": "yellow" },
     { "from": "chpeaXfmr.120", "to": "furnace.line.LINE", "color": "red", "type": "line" },
-    { "from": "chpeaXfmr.COM", "to": "furnace.line.NEUTRAL", "color": "black", "type": "line" }
+    { "from": "chpeaXfmr.COM", "to": "furnace.line.NEUTRAL", "color": "black", "type": "line" },
+    { "from": "xfmr.pri.L", "to": "furnace.line.LINE", "color": "black", "type": "line", "adapter": "piggyback" },
+    { "from": "xfmr.pri.N", "to": "furnace.line.NEUTRAL", "color": "white", "type": "line", "adapter": "piggyback" }
   ]
 }
