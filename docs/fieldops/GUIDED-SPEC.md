@@ -1,117 +1,133 @@
 # Guided
 
-**Version:** 0.1
-**Date:** 2026-11-15
-**Status:** In progress — Phase 4 (FieldOps integration) on top of Phases 1–3
+**Version:** 0.2
+**Date:** 2026-12-01
+**Status:** Phases 1–4 done on `feat/guided-ut3000` (one hand-built system: UT3000 · communicating). Phase 5 (public hosting) pending. v0.2 redesign (Phases 6–10) not started.
+**Branch rule:** built on `feat/guided-ut3000`, rebased on `main`; never deployed to the pilot until the pilot ends.
 
 ## Purpose
 
-Guided walks a technician through wiring an install using **one interactive, data-driven diagram**. Each Guided step pans and zooms the same drawing and highlights only that step's wires. The same drawing has an **Explore** mode for terminal-level reference (function, expected value, source).
+Guided produces an **interconnection diagram for the exact equipment and accessories of a service**: the indoor unit, outdoor unit, coil, thermostat(s) and accessories registered on the call (or picked by hand) are drawn together with every wire between them. The same static drawing is navigated in two modes:
 
-Guided runs inside FieldOps (receives the call's equipment) and as its own public page (open access, no login, no FieldOps backend; the user picks the setup manually). Both come from one codebase in `frontend/guided/`.
+- **Explore** — tap any component, block or terminal for function, expected value and source.
+- **Guided** — step-by-step walk through the connections, one group of wires per step.
 
-## Pilot scope
+The name "Guided" is kept for the module; the product is the per-service diagram, not a fixed set of guides.
 
-- EWC **UT3000** zone control, **fully communicating** systems only, **install** stage.
-- Equipment: Daikin One Touch thermostats · Daikin DR96TC two-stage furnace · Daikin CHPEA CAPE coil · Daikin DC6VS outdoor · EWC SAS · dedicated 40–60 VA transformer.
-- Optional add-on: EWC **DAPC** static-pressure controller + EWC **SBD2** smart bypass.
-- Out of scope now: Training, Diagnose mode, non-communicating UT3000 configurations, other zone boards (HZ322, Harmony), authoring UI in Dispatch, completion of the damper ficha.
+Builders specify different combinations (e.g. Daikin One + DR96TC + CHPEA + DC6VSS + FIN180P + float switch; some also add UT3000 + DAPC + SBD2). Guided must compose any supported combination from reusable parts instead of one drawing per combination.
 
-All diagrams are drawn in-house from data. Manufacturer diagrams are never embedded.
+## Core concepts
+
+| Concept | Meaning |
+|---|---|
+| **Catalog entry** | A model (indoor, outdoor, coil) or item (accessory, thermostat, zone board) in the FieldOps catalog. Says *what it is*. Single source; Guided keeps no model list. |
+| **Wiring Profile** | How one kind of component connects: terminals, parts, LEDs, spec, source. Many catalog entries share one profile. Lives in the Guided library. |
+| **Connection rule** | Data that says which terminals of which profiles are wired together, under which condition (which other profiles are present, zones, options). |
+| **Composed system** | The result of resolving the selected profiles through the rules: nodes, wires, layout and steps. The renderer, Explore and Guided consume only this. |
+
+### Equipment → Wiring Profile (the 5-data rule)
+
+An indoor/outdoor/coil model's profile is derived from five catalog values, never stored separately:
+
+**manufacturer + position (indoor / outdoor) + unit type + control + stages**
+
+- Unit type: Furnace, AirHandler, Coil, Condenser, Heat Pump.
+- Control: `communicating` or `conventional` (24 V).
+- Stages: `1`, `2` or `variable`.
+
+Example: every Daikin DR96TC furnace → `daikin.indoor.furnace.communicating.2`. Two models with the same five values always wire the same way; if field reality ever contradicts that, the fix is a sixth value, not a per-model exception.
+
+Accessories, thermostats and zone boards don't fit the five values; their catalog item carries an explicit profile key (one profile per item in practice).
+
+**Implied profiles** — components that are drawn but are not sold or registered as catalog items (dedicated transformer, SAS sensor, zone dampers, pressure taps). A rule of a catalog profile brings them in (e.g. UT3000 implies transformer, SAS and one damper per zone; DAPC implies pressure taps). They are marked `implied: true` and never appear in the manual picker lists.
+
+### Catalog changes (on the feature branch only)
+
+- Equipment gains **control** and **stages**, filled per series in the seed.
+- **Coils** become catalog entries (unit type Coil, indoor). First entry: Daikin CHPEA. Every existing screen that lists or matches indoor units (call intake, corrections, catalog editor, Workspace systems, My Calls) keeps showing only furnaces and air handlers; coils appear only in Guided.
+- Accessory / thermostat / zone-board items gain an optional **wiring profile** key. An item without one (e.g. charge-only items) adds nothing to the diagram.
+- Editing the new fields in Dispatch → Catalog is **parked until after the pilot**; until then they change only through the seed/migration.
+
+FieldOps scope is frozen during the pilot: these changes live on the feature branch and ship with Guided after the pilot.
 
 ## Data (source of truth)
 
-All data lives in `frontend/guided/data/` and is read at load. UI code contains no terminal, part, LED or wiring facts. Each file is the single copy; nothing under `docs/` duplicates it.
-
-| File | Content |
+| Source | Content |
 |---|---|
-| `frontend/guided/data/guided-component-library.v0.1.json` | Component library (fichas): terminals (`fn`, `desc`, `exp`, `alt?`, `src`), UT3000 `blocks`, `parts`, `leds`, `spec`, `status`, extras. |
-| `frontend/guided/data/ut3000-comm.system.json` | One system: board block instances, devices, wires/tubes with their conditions, wire color roles, the board parts/LEDs drawn and their short labels, and the layout order of the drawing. |
-| `frontend/guided/data/ut3000-comm.guide.json` | The install guide for that system: requirements, system-map warning, and the step list (see Guided mode). |
+| FieldOps catalog (server; cached offline) | Models and items + the profile inputs above. |
+| `frontend/guided/data/profiles/*.json` | One Wiring Profile per file: terminals (`fn`, `desc`, `exp`, `alt?`, `src`), blocks (boards), parts, LEDs, spec, status, extras. Replaces `guided-component-library.v0.1.json`, split per profile. |
+| `frontend/guided/data/rules/*.json` | Connection rules, grouped by connection type (communicating bus, 24 V calls, zoning, damper chain, pressure tubes, per-accessory). Each rule also carries its Guided step text. |
+| `frontend/guided/data/legacy/ut3000-comm.system.json` | Kept only as a regression fixture (see Phase 7). |
 
 Rules:
-- Every fact shown comes from the data and is shown with its `src`. A source starting with "Not in manual" renders with a warning style.
-- Terminal draw order comes from the system file, never from JSON key order.
-- A component with `status: "pending"` is tagged as pending wherever its ficha appears.
+- Every fact shown comes from a profile and is shown with its `src`; "Not in manual" sources render with a warning style.
+- A profile with `status: "pending"` is tagged pending wherever it appears.
+- Profiles are **self-contained**: a profile never references another profile's terminals. Only rules connect profiles. This keeps each profile usable later on a free canvas (Simulation) without rework — but only what diagrams need is built now (no behavior, no failure states).
+- Only parts and LEDs a technician manipulates or reads are drawn.
 - UT3000 dip switch #3 (termination) is drawn neutral.
-- The component library is not merged into the Catalog tables in v1.
+
+## Composition
+
+1. **Collect profiles** — from the call or the manual picker (see Context).
+2. **Check support** — every selected entry must resolve to an existing profile. Missing profiles are listed by name ("No diagram yet for: …"); available fichas stay open.
+3. **Apply rules** — each rule declares `requires` (profiles/roles present), optional `when` (zones, options) and the wires it produces (`from`, `to`, `color` or `type: tube`). Rules for a connection type are ordered by precedence (e.g. with a zone board present, thermostats connect to the board instead of to the indoor unit).
+4. **Expand zones** — per-zone rules repeat for zones 1..N; zones beyond the call's count are dimmed and not tappable.
+5. **Layout** — the **hub** sits in the center column: the zone board when present, otherwise the indoor unit's control board. Other components go to mid/outer columns anchored to the hub terminal they connect to. Order comes from the rules' layout hints, never from JSON key order.
+6. **Steps** — built from the rules that produced wires, in rule order; step 0 is the system map.
+
+Unsupported combination (e.g. a conventional thermostat with a communicating-only setup) is detected in step 3 and shown as "This combination is not supported", with the conflicting items named.
 
 ## Context
 
-The module receives a plain context object and never calls the FieldOps API or IndexedDB itself:
+The module still receives a plain context object and never calls the FieldOps API or IndexedDB itself:
 
 ```
-{ zones: 1–3, dapc: boolean, equipment?: { board, thermostat }, models?: { indoor, outdoor, coil } }
+{ systemIndex, zones: 1–3, options: { dapc }, entries: { indoor, coil, outdoor, thermostat, accessories[] } }
 ```
 
-- **Zones** — prefilled from the call's thermostat quantity, capped at 3; the technician can change it with one tap (1 · 2 · 3). Quantity above 3 shows a note that 4–5 zones (twinning) is not covered. Thermostat quantity belongs to the call, not to a system, so the count stays editable.
-- **DAPC** — present when the DAPC accessory is selected on the call (UT3000 auto-activates it per `workspace/ACC-SPEC.md`; a technician who deselects it gets the non-DAPC guide).
-- **Availability** — each guide declares its required equipment as data (`requires`, e.g. `{ board: ["UT3000"], thermostat: ["Daikin One"] }`). Guided offers only guides whose requirements match the call's `equipment`; with no `equipment` (standalone) the guide is offered. Pilot: the UT3000 · communicating guide requires UT3000 and Daikin One thermostats. UT3000 with another thermostat shows "Guide not available yet for this combination"; component fichas stay available.
-- **No context (standalone)** — the page opens on a setup picker: system (pilot: UT3000 · communicating), zone count and DAPC on/off.
+- **From the call** — FieldOps derives `entries` from the visit: indoor/outdoor/coil from the selected system, thermostat and accessories from the visit items, zones from thermostat quantity (capped at the board's limit; above it, a note that 4–5 zones/twinning is not covered). Each entry is a catalog key; the module resolves profiles from the cached catalog.
+- **Multi-system visits** — a system chip selects which system is drawn. Visit accessories are not assigned to a system today, so all of them are shown on the selected system (open item).
+- **Manual (standalone or "None")** — three lists from the catalog: **Indoor Units** (furnaces, air handlers, coils), **Outdoor Units**, **Accessories** (thermostats, zone boards, accessories, grouped). Pick one indoor, optional coil, one outdoor and any accessories → diagram. Only entries with a profile are selectable; others show greyed with "No diagram yet".
+- **Standalone page** — has no FieldOps backend; its build ships a **generated catalog snapshot** (export script, never hand-edited) as its offline cache.
 
-Zones not on the call: their blocks, devices and wires dim to ~6% and are not tappable; their Guided steps are skipped.
+## Drawing, Explore, Guided mode, Language
 
-## Drawing
+Unchanged from v0.1 except where composition replaces hand-written data:
 
-- Data-driven SVG, portrait-first (360–390 px wide), landscape adapts. Orientation is never forced.
-- Board in the center column; terminal blocks down its left and right edges in the order defined by the system file. DAPC sections sit in a middle column between board and devices (only when DAPC is present); external devices in the outer columns.
-- Wires are drawn orthogonally in their real colors with a dark outline so light colors stay legible. Damper-chain wires (UT3000 → DAPC → damper) are colored by function for clarity: COM white, PO red, PC blue (`colors` in the system file; the manual specifies no damper colors and field colors vary). Pressure tubes are a separate connection type, drawn as a thick gray tube.
-- Blocks used only by non-communicating setups (conventional zone inputs, conventional system output, OAS) and the DAPC DATA terminal are drawn dimmed, labeled "Not used in communicating setup".
-- The camera animates the SVG `viewBox`. Framing fits the bounding box of the target elements; nothing requires pinch-zoom.
-- Back to the full view: ⤢ button or double tap.
-
-## Explore
-
-- Overview shows all devices with wires faint in their real colors.
-- Tap a block or device → frame the block plus its connected devices, light its wires, fade the rest.
-- Tap a terminal → sheet with function, description, expected value (+ alternate), where each wire goes, and source.
-- While focused, tapping another group or board part (even dimmed) focuses it directly in one tap; only empty space returns to the overview.
-- Tap a device or block title inside the focus, or the board title → that component's ficha in the sheet (spec, terminals, parts, LEDs, extras, source; `pending` tagged).
-- Board parts and LEDs are drawn on the board from the system file's `boardItems`: items anchored to a block sit in the board's center column next to it; board-level items (system/damper LEDs, buttons) sit in a footer grid. Tapping one focuses its block (or the footer); tapping it again shows its meaning by state, default, spec and source. Zone items for zones not on the call are dimmed.
-- **Fichas** (button on the Explore stage, and on the "not available" card): full-screen list of every library component as collapsed accordions, with extras (SAS resistance table, SBD2 Auto Setup, DAPC commissioning).
-
-## Guided mode
-
-The guide is data; a new guide needs no UI code. Each step has:
-
-| Field | Meaning |
-|---|---|
-| `id`, `title` | Step id and EN/ES title. |
-| `frame` | Node ids the camera frames (block + devices, the three elements of a DAPC damper chain, or a tight transformer-area group). This list *is* the framing mode. |
-| `wires` | Wire filter: `"a~b"` pairs; every wire between nodes `a` and `b` is lit, the rest of the frame is dimmed. |
-| `contextWires` | Optional `"a~b"` pairs shown at full opacity but not as the step's wires. Used by the DAPC damper-chain steps so the whole chain stays visible; the step's own wires are then emphasized by a slightly thicker stroke. |
-| `when` | Option condition, e.g. `{ "dapc": true }`. Also allowed on single notes and facts. |
-| `cable`, `notes[]` | EN/ES text; a note with `warn: true` renders as a warning. |
-| `facts[]` | `{ ref, label }`: `ref` is a path into the component library (`"sbd2.autoSetup.steps"`), shown with its library `src`. Values are never retyped in the guide. |
-
-Steps inside a `perZone` entry repeat for zones 1..N of the call with `{n}` replaced; zones not on the call get no steps. Step 0 is the system map and is not counted. Counts: 3 zones → 9 steps without DAPC, 17 with DAPC (2 zones → 7 / 14; 1 zone → 5 / 11).
-
-UI:
-- Header: two-line setup chip (zones · DAPC / system), Guided | Explore selector, language button (standalone). Guided is the default mode; when the guide is not available for the call, Guided shows "Guide not available yet for this combination" and Explore stays one tap away.
-- Step 0 (system map): full drawing, every group that has a step outlined; tapping one jumps to its step. The power-off warning is shown open. Portrait only: a dismissible "Better view in landscape" hint.
-- Bottom bar: progress dots, ‹ · step title + "Step N of M" · ›. Step details (cable, notes, facts) are collapsed; tapping the title opens them. Tapping a terminal inside the step lights its wire and shows its detail.
-- ⤢ or double tap returns to the map. Inside a step, tapping another group that has a step jumps to that step; a group or board item without a step shows its detail in the sheet without leaving the step; empty space re-frames the current step. Rotation re-fits the current step; on short landscape screens the sheet moves to a side column.
-- A thermostat count above the board's zone limit shows a note that 4–5 zones (twinning) are not covered.
-
-## Language
-
-- EN/ES. UI strings go through `frontend/shared/i18n.js` (shared string library). The standalone page offers its own toggle; inside FieldOps the module reads the global setting (Settings → Language, stored per device).
-- Guide content is authored per step in EN and ES. Component library text is EN in v0.1 and stays EN in ES mode; ES for the library is v0.2.
+- Data-driven SVG, portrait-first (360–390 px), landscape adapts, orientation never forced; dismissible "Better view in landscape" hint.
+- Real wire colors with dark outline; damper chain colored by function (COM white, PO red, PC blue); pressure tubes as thick gray tubes. Blocks unused by the composed setup are drawn dimmed, labeled "Not used in this setup".
+- Camera animates the `viewBox`; ⤢ or double tap returns to the full view; no pinch-zoom required.
+- Explore: overview → tap group to focus (one tap between groups) → tap terminal for its sheet → tap title for the ficha. Fichas list shows every profile as collapsed accordions with extras (SAS table, SBD2 Auto Setup — recommended, not required — DAPC commissioning).
+- Guided: header setup chip, Guided | Explore selector; step 0 map; bottom bar with progress dots, step title, "Step N of M"; step details (cable, notes, facts) collapsed. Step fields: `id`, `title`, `frame`, `wires`, `contextWires`, `when`, `cable`, `notes[]`, `facts[]` (`ref` into a profile; values never retyped).
+- Language EN/ES via `frontend/shared/i18n.js`; inside FieldOps reads the global setting. Step text authored EN/ES; profile text EN in v0.2.
 
 ## FieldOps integration
 
-- **Entry points:** the Guided icon in the bottom bar, and the floating Guided button in Workspace (which shows "Back to Workspace" instead of the bar). See `NAVIGATION.md` and `workspace/WORKSPACE-SHELL.md`.
-- **Active call:** the last expanded My Calls card or the open Workspace. FieldOps derives the context from that visit (`frontend/pwa/src/lib/guided-context.mjs`) and keeps it on the device (`localStorage['guided:activeCall']`) so Guided opens without signal; it is cleared on sign-out. Board = the first of UT3000 · HZ322 · Harmony on the call; thermostat = the call's thermostat item; zones = its quantity; DAPC = the DAPC accessory; models = the first system's indoor/outdoor/coil.
-- **No active call:** a picker lists the technician's open calls from the My Calls cache, plus "None" (manual setup). A call whose detail is neither online nor in a local draft shows a note to connect or choose None.
-- The active call shows above the module with **Change**, which reopens the picker.
-- **Offline:** the module's files and data are precached by the FieldOps service worker; a test fails if a shipped module is missing from the precache list.
+Unchanged: Guided icon in the bottom bar and floating button in Workspace; active call = last expanded My Calls card or open Workspace, stored on the device (`localStorage['guided:activeCall']`), cleared on sign-out; no active call → picker of open calls + "None"; module files and data precached by the service worker (a test fails if any is missing). `guided-context.mjs` changes to build the v0.2 context above.
+
+## Build phases
+
+| Phase | Content | Done when |
+|---|---|---|
+| 5 | Public page hosting + offline test over HTTPS (carried over) | Standalone page installable and works offline on a phone |
+| 6 | Catalog fields (control, stages, coil entries, item profile keys) + split library into per-profile files (UT3000, DAPC, SBD2, damper, Daikin One, DR96TC, CHPEA, DC6VSS, xfmr, SAS, taps) | Seed loads; every current component resolves from a catalog entry or is implied by one; the v0.1 UT3000 diagram renders unchanged |
+| 7 | Composer (rules → composed system) | UT3000 + Daikin communicating composes to the same nodes and wires as the legacy fixture (test) |
+| 8 | Hub layout without a zone board + base Daikin combo + FIN180P + float switch profiles and rules | Daikin One + DR96TC + CHPEA + DC6VSS + FIN180P + float switch draws, with and without UT3000/DAPC/SBD2 |
+| 9 | Steps generated from rules | Step counts for the UT3000 cases match v0.1 (3 zones: 9 / 17 with DAPC) |
+| 10 | Context from call (entries, system chip) + manual 3-list picker + catalog snapshot for standalone | Both entry paths produce the same diagram for the same selection |
+
+Next accessories after Phase 10: dehumidifier, then other zone boards.
 
 ## Open items
 
-- Damper (Ultra-Zone actuator) manual missing → damper ficha `pending`.
+- **Guided mode does not work on the pilot; Explore works** (Kristo, 2026-12-01). v0.1 is on `main` and therefore visible in the pilot as is; paused and out of pilot scope. CC diagnosis (2026-12-02): most likely the v0.1 availability gate working as designed (the only guide requires UT3000 + Daikin One; only 1 of 24 pilot visits qualified). Pending Kristo's confirmation of the call and the message shown. v0.2 composition replaces the fixed `requires` check (Phase 7). Secondary risk: v0.1 context uses only the first thermostat and is captured when the card opens — Phase 10 context must recompute on open.
+
+- FIN180P and float switch: wiring source (manual or field practice) needed before Phase 8; field-practice facts are marked "Not in manual".
+- EEV Wire item: confirm whether it adds any component to the diagram or is charge-only.
+- Visit accessories are not assigned to a system; multi-system houses show all accessories on the selected system.
+- Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).
-- Coil manual lists BIAS 2.8 / 2.2 generically; the library uses the UT3000 manual's 2.3 / 1.7 for CAPE + 2-stage.
+- Coil manual lists BIAS 2.8 / 2.2 generically; the profile uses the UT3000 manual's 2.3 / 1.7 for CAPE + 2-stage.
 - Multiple dampers per zone (up to 3) and their numbering.
-- Hosting of the public page: decided in Phase 5; default proposal is a separate Netlify site for the standalone Guided build.
-- Offline cache and shell/catalog versioning cannot be tested on a phone over LAN HTTP: the service worker needs a secure context. Verify both on the HTTPS host in Phase 5.
-- **Guided mode does not work on the pilot; Explore works** (Kristo, 2026-12-01). Not investigated. Guided is paused and out of pilot scope: it stays visible in the pilot as is and does not count against the pilot day count.
+- Dispatch editing of control / stages / profile keys — after the pilot.
+- PDF intake still flags every coil as "not in catalog" (`routeParser`); matching coils against the new catalog entries is a behavior change — after the pilot.
