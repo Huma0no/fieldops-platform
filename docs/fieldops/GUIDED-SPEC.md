@@ -2,7 +2,7 @@
 
 **Version:** 0.2
 **Date:** 2026-12-01
-**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phases 6–7 done on `feat/guided-ut3000`; Phases 8–10 pending.
+**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phases 6–8 done on `feat/guided-ut3000`, except the CHPEA transformer (held, see Open items); Phases 9–10 pending.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
 ## Purpose
@@ -161,6 +161,8 @@ Phase 10 manual picker and fichas order: call items first; below a subtle divide
 
 - **CHPEA transformer (blocks `chpea-xfmr`).** The reported wiring puts the 120 V primary on the coil board's TR1/TH1. CHPEA p29 puts the 24 V secondary there (purple → TR1, yellow → TH1); the 120 V leads (black COM, red 120) go to field power, and p17 says never to connect high voltage to the coil board. The green wire goes to cabinet and field ground, not to a board terminal. Not drawn until confirmed.
 - **R-32 zoning kit** — part number, catalog item and wiring pending from Kristo. Not drawn; it is not the UT3000 dedicated transformer (CHPEA p15 asks for it when a zone controller is used).
+- Until Phase 9, diagrams without a zone board have Explore only, and the UT3000 guide has no steps for fresh air or float switch.
+- Until Phase 10, a call with Daikin One and no zone board draws the base Daikin diagram with assumed equipment.
 - Field-installed bus cables (thermostat, outdoor unit) and the 24 V accessory wires use drawing-convention colors; only the coil harness colors come from a manual.
 
 - Resolved (Kristo, 2026-12-03): not a failure — the v0.1 availability gate worked as designed; the call had no UT3000, and Change → None → Choose Setup opened the guide. v0.2 removes the fixed gate (Phases 7 and 10).
