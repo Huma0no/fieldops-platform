@@ -1,0 +1,32 @@
+{
+  "id": "dapc.ewc",
+  "order": 30,
+  "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "accessory": [{ "key": "ewc-dapc" }] },
+  "when": { "dapc": true },
+  "implies": ["pressure-taps"],
+  "contributes": {
+    "devices": [
+      { "id": "dapc3", "order": 20, "component": "ewc-dapc", "zone": 3, "side": "left", "column": "mid", "anchor": "d3", "in": ["iCOM", "iPC", "iPO"], "out": ["oCOM", "oPC", "oPO"], "labels": { "iCOM": "COM", "iPC": "PC", "iPO": "PO", "oCOM": "COM", "oPC": "PC", "oPO": "PO" } },
+      { "id": "dapcPwr", "order": 40, "component": "ewc-dapc", "section": "power", "side": "left", "column": "mid", "anchor": "xf", "in": ["R", "C"], "out": ["Rb", "Cb", "SUP", "RET", "DATA"], "unused": ["DATA"], "labels": { "Rb": "R", "Cb": "C" } },
+      { "id": "taps", "order": 60, "component": "pressure-taps", "side": "left", "column": "outer", "anchor": "xf", "in": ["S", "R", "S2", "R2"], "labels": { "S": "Supply", "R": "Return", "S2": "Supply pitot", "R2": "Return pitot" } },
+      { "id": "dapc2", "order": 120, "component": "ewc-dapc", "zone": 2, "side": "right", "column": "mid", "anchor": "d2", "in": ["iCOM", "iPC", "iPO"], "out": ["oCOM", "oPC", "oPO"], "labels": { "iCOM": "COM", "iPC": "PC", "iPO": "PO", "oCOM": "COM", "oPC": "PC", "oPO": "PO" } },
+      { "id": "dapc1", "order": 150, "component": "ewc-dapc", "zone": 1, "side": "right", "column": "mid", "anchor": "d1", "in": ["iCOM", "iPC", "iPO"], "out": ["oCOM", "oPC", "oPO"], "labels": { "iCOM": "COM", "iPC": "PC", "iPO": "PO", "oCOM": "COM", "oPC": "PC", "oPO": "PO" } }
+    ],
+    "wireTemplates": {
+      "perZone": [
+        { "from": "dapc{n}.iCOM", "to": "d{n}.C", "color": "damperCOM" },
+        { "from": "dapc{n}.iPC", "to": "d{n}.PC", "color": "damperPC" },
+        { "from": "dapc{n}.iPO", "to": "d{n}.PO", "color": "damperPO" },
+        { "from": "damper{n}.COM", "to": "dapc{n}.oCOM", "color": "damperCOM" },
+        { "from": "damper{n}.PC", "to": "dapc{n}.oPC", "color": "damperPC" },
+        { "from": "damper{n}.PO", "to": "dapc{n}.oPO", "color": "damperPO" }
+      ]
+    },
+    "wires": [
+      { "order": 130, "from": "dapcPwr.R", "to": "xf.R", "color": "red" },
+      { "order": 140, "from": "dapcPwr.C", "to": "xf.C", "color": "blue" },
+      { "order": 170, "from": "taps.S", "to": "dapcPwr.SUP", "type": "tube" },
+      { "order": 180, "from": "taps.R", "to": "dapcPwr.RET", "type": "tube" }
+    ]
+  }
+}

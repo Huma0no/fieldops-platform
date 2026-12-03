@@ -18,7 +18,7 @@ describe('Guided UT3000 communicating system', () => {
 
   beforeAll(async () => {
     library = await loadLibrary();
-    system = readJson('ut3000-comm.system.json');
+    system = readJson('legacy/ut3000-comm.system.json');
     ({ buildModel, focusGroup, terminalConnections, isFieldMeasureSource, normalizeContext } =
       await import('../frontend/guided/src/model.mjs'));
     ({ computeLayout } = await import('../frontend/guided/src/layout.mjs'));
@@ -134,14 +134,14 @@ describe('Guided UT3000 communicating system', () => {
 });
 
 describe('Guided UT3000 communicating install guide', () => {
-  let library, system, guide, buildModel, buildSteps, guideAvailable, resolveRef, stepForNode;
+  let library, system, guide, buildModel, buildSteps, resolveRef, stepForNode;
 
   beforeAll(async () => {
     library = await loadLibrary();
-    system = readJson('ut3000-comm.system.json');
+    system = readJson('legacy/ut3000-comm.system.json');
     guide = readJson('ut3000-comm.guide.json');
     ({ buildModel } = await import('../frontend/guided/src/model.mjs'));
-    ({ buildSteps, guideAvailable, resolveRef, stepForNode } = await import('../frontend/guided/src/guide.mjs'));
+    ({ buildSteps, resolveRef, stepForNode } = await import('../frontend/guided/src/guide.mjs'));
   });
 
   const stepsFor = ctx => buildSteps(guide, buildModel(library, system, ctx));
@@ -216,12 +216,6 @@ describe('Guided UT3000 communicating install guide', () => {
     expect(steps[stepForNode(steps, 'damper1')].id).toBe('dapcIn1');
     expect(stepForNode(steps, 'iaq')).toBe(-1);
   });
-
-  it('is offered only for UT3000 with Daikin One thermostats', () => {
-    expect(guideAvailable(guide, null)).toBe(true);
-    expect(guideAvailable(guide, { board: 'UT3000', thermostat: 'Daikin One' })).toBe(true);
-    expect(guideAvailable(guide, { board: 'UT3000', thermostat: 'Ecobee' })).toBe(false);
-  });
 });
 
 describe('Guided board parts, LEDs and wire color roles', () => {
@@ -229,7 +223,7 @@ describe('Guided board parts, LEDs and wire color roles', () => {
 
   beforeAll(async () => {
     library = await loadLibrary();
-    system = readJson('ut3000-comm.system.json');
+    system = readJson('legacy/ut3000-comm.system.json');
     ({ buildModel } = await import('../frontend/guided/src/model.mjs'));
     ({ computeLayout } = await import('../frontend/guided/src/layout.mjs'));
   });

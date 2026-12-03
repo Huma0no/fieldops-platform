@@ -1,0 +1,134 @@
+// Composes a v0.1-shaped system definition from the selected wiring profiles and
+// the connection rules (docs/fieldops/GUIDED-SPEC.md, Composition). Pure, no DOM.
+//
+//   selection = { indoor, coil?, outdoor, thermostat, accessories: [], zones, options: { dapc } }
+//               (values are profile keys; the zone board is the accessory of kind "zone-control")
+//
+// A rule (data/rules/*.json):
+//   id, order    identity; rules apply in ascending order
+//   requires     { role: { attribute: value } }; attributes: key, kind, control.
+//                `accessory` is a list: each entry must be met by one selected accessory.
+//   when         context condition, same semantics as in the system file
+//   implies      profile keys drawn without being selected
+//   contributes  fragments of the system; `component` is { role } or a profile key.
+//                `order` on devices and wires is the drawing order across rules.
+
+import { matches } from './model.mjs'
+import { parseProfileKey } from './profile-key.mjs'
+
+const SCALARS = ['title', 'setup', 'maxZones']
+
+export function composeSystem (selection, profiles, rules) {
+  const context = { dapc: false, ...selection.options, zones: selection.zones }
+  const accessories = selection.accessories ?? []
+  const selected = [selection.indoor, selection.coil, selection.outdoor, selection.thermostat, ...accessories].filter(Boolean)
+  const roles = {
+    indoor: selection.indoor,
+    coil: selection.coil,
+    outdoor: selection.outdoor,
+    thermostat: selection.thermostat,
+    zoneBoard: accessories.find(key => profiles[key]?.kind === 'zone-control'),
+  }
+
+  const meets = (key, conditions) => {
+    if (!key || !profiles[key]) return false
+    const { kind, control = parseProfileKey(key)?.control } = profiles[key]
+    const attributes = { key, kind, control }
+    return Object.entries(conditions).every(([name, value]) => attributes[name] === value)
+  }
+  const applied = [...rules]
+    .sort((a, b) => a.order - b.order)
+    .filter(rule => matches(rule.when, context) && Object.entries(rule.requires).every(([role, conditions]) =>
+      role === 'accessory'
+        ? conditions.every(entry => accessories.some(key => meets(key, entry)))
+        : meets(roles[role], conditions)))
+
+  const used = new Set([...selected, ...applied.flatMap(rule => rule.implies ?? [])])
+  const missing = [...used].filter(key => !profiles[key])
+  if (missing.length) return { supported: false, missing, conflicts: [], unmatched: [] }
+
+  // ── Merge the fragments ────────────────────────────────
+  const component = (ref, rule) => {
+    const key = ref.role ? roles[ref.role] : ref
+    if (!used.has(key)) throw new Error(`Guided rule "${rule.id}": component ${JSON.stringify(ref)} is neither selected nor implied`)
+    return key
+  }
+  const system = { board: null, colors: {}, boardItems: [], blocks: [], devices: [], wireTemplates: { perZone: [] }, wires: [] }
+  const conflicts = []
+  const owners = new Map()
+  // Records who wrote what; a second writer is a conflict unless it wrote the same value.
+  const claim = (type, id, rule, value) => {
+    const previous = owners.get(`${type}:${id}`)
+    if (!previous) { owners.set(`${type}:${id}`, { rule, value }); return true }
+    if (value === undefined || previous.value !== value) conflicts.push({ type, id, rules: [previous.rule.id, rule.id] })
+    return false
+  }
+  // Same terminals written from either end are the same pair.
+  const claimWire = (wire, rule) =>
+    claim('wire', [wire.from, wire.to].sort().join('~'), rule, `${wire.type ?? 'wire'}/${wire.color ?? ''}`)
+
+  for (const rule of applied) {
+    const part = rule.contributes
+    for (const name of SCALARS) {
+      if (name in part && claim('setting', name, rule, part[name])) system[name] = part[name]
+    }
+    for (const [name, color] of Object.entries(part.colors ?? {})) {
+      if (claim('color', name, rule, color)) system.colors[name] = color
+    }
+    if (part.board && claim('setting', 'board', rule)) system.board = { component: component(part.board.component, rule) }
+    for (const item of part.boardItems ?? []) {
+      if (claim('boardItem', `${item.kind}:${item.id}`, rule)) system.boardItems.push(item)
+    }
+    for (const block of part.blocks ?? []) {
+      if (claim('node', block.id, rule)) system.blocks.push(block)
+    }
+    for (const device of part.devices ?? []) {
+      if (claim('node', device.id, rule)) system.devices.push({ ...device, component: component(device.component, rule) })
+    }
+  }
+  // Wires need maxZones, so they merge after every rule has set it.
+  const zoneNumbers = Array.from({ length: system.maxZones ?? 0 }, (_, i) => i + 1)
+  const atZone = (wire, n) => ({ ...wire, from: wire.from.replaceAll('{n}', n), to: wire.to.replaceAll('{n}', n) })
+  const drawn = []
+  for (const rule of applied) {
+    for (const wire of rule.contributes.wireTemplates?.perZone ?? []) {
+      if (!matches(wire.when, context)) continue
+      const expanded = zoneNumbers.map(n => atZone(wire, n))
+      if (expanded.map(w => claimWire(w, rule)).some(Boolean)) system.wireTemplates.perZone.push(wire)
+      drawn.push(...expanded)
+    }
+    for (const wire of rule.contributes.wires ?? []) {
+      if (!matches(wire.when, context) || !claimWire(wire, rule)) continue
+      system.wires.push(wire)
+      drawn.push(wire)
+    }
+  }
+  if (conflicts.length) return { supported: false, missing: [], conflicts, unmatched: [] }
+
+  // ── Every profile must be reached by a wire ────────────
+  const profileOf = new Map([
+    ...system.blocks.map(block => [block.id, system.board?.component]),
+    ...system.devices.map(device => [device.id, device.component]),
+  ])
+  const connected = new Set()
+  const dangling = []
+  for (const wire of drawn) {
+    const ends = [wire.from, wire.to].map(ref => ref.split('.')[0])
+    const unknown = ends.find(id => !profileOf.has(id))
+    if (unknown) dangling.push(unknown)
+    else for (const id of ends) connected.add(profileOf.get(id))
+  }
+  const unmatched = [...used].filter(key => !connected.has(key))
+  if (unmatched.length || !system.board) return { supported: false, missing: [], conflicts: [], unmatched }
+  if (dangling.length) throw new Error(`Guided rules: wire endpoint "${dangling[0]}" is not a node of the composed system`)
+
+  system.devices = inDrawingOrder(system.devices)
+  system.wires = inDrawingOrder(system.wires)
+  return { supported: true, system }
+}
+
+function inDrawingOrder (entries) {
+  return [...entries]
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map(({ order: _order, ...entry }) => entry)
+}

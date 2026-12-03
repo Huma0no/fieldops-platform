@@ -2,7 +2,6 @@
   "id": "ut3000-comm-install",
   "version": "0.1",
   "system": "ut3000-comm",
-  "requires": { "board": ["UT3000"], "thermostat": ["Daikin One"] },
   "map": {
     "warning": {
       "en": "Wire everything with power OFF. Connect the transformer last.",

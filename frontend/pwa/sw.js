@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-dfb561c55486'
+const SHELL_CACHE  = 'fieldops-shell-951a30d8cb2a'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -67,6 +67,7 @@ const SHELL_ASSETS = [
   '/guided/guided.js',
   '/guided/shared/i18n.js',
   '/guided/src/camera.mjs',
+  '/guided/src/compose.mjs',
   '/guided/src/ficha.mjs',
   '/guided/src/guide.mjs',
   '/guided/src/layout.mjs',
@@ -74,6 +75,7 @@ const SHELL_ASSETS = [
   '/guided/src/profile-key.mjs',
   '/guided/src/profiles.mjs',
   '/guided/src/render.mjs',
+  '/guided/src/selection.mjs',
   '/guided/data/profiles/index.json',
   '/guided/data/profiles/ewc-ut3000.json',
   '/guided/data/profiles/ewc-dapc.json',
@@ -86,7 +88,11 @@ const SHELL_ASSETS = [
   '/guided/data/profiles/ewc-sas.json',
   '/guided/data/profiles/xfmr-dedicated.json',
   '/guided/data/profiles/pressure-taps.json',
-  '/guided/data/ut3000-comm.system.json',
+  '/guided/data/rules/index.json',
+  '/guided/data/rules/bus.communicating.zoned.json',
+  '/guided/data/rules/zoning.ewc-ut3000.json',
+  '/guided/data/rules/dapc.ewc.json',
+  '/guided/data/rules/bypass.ewc-sbd2.json',
   '/guided/data/ut3000-comm.guide.json',
 ]
 

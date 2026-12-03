@@ -1,0 +1,75 @@
+{
+  "id": "zoning.ewc-ut3000",
+  "order": 20,
+  "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "thermostat": { "control": "communicating" } },
+  "implies": ["ewc-damper", "ewc-sas", "xfmr-dedicated"],
+  "contributes": {
+    "title": "UT3000 · communicating",
+    "setup": "communicating",
+    "maxZones": 3,
+    "board": { "component": { "role": "zoneBoard" } },
+    "colors": { "damperCOM": "white", "damperPO": "red", "damperPC": "blue" },
+    "boardItems": [
+      { "kind": "part", "id": "brk", "at": "xf", "label": "2.5 A" },
+      { "kind": "part", "id": "jmp1", "at": "sys", "label": "JMP1" },
+      { "kind": "part", "id": "dip", "at": "out", "label": "DIP" },
+      { "kind": "led", "id": "led22", "at": "out", "label": "LED22" },
+      { "kind": "led", "id": "z3rx", "at": "z3c", "label": "Z3" },
+      { "kind": "led", "id": "z2rx", "at": "z2c", "label": "Z2" },
+      { "kind": "led", "id": "z1rx", "at": "z1c", "label": "Z1" },
+      { "kind": "led", "id": "zo1", "zone": 1, "label": "Z1 OPEN" },
+      { "kind": "led", "id": "zo2", "zone": 2, "label": "Z2 OPEN" },
+      { "kind": "led", "id": "zo3", "zone": 3, "label": "Z3 OPEN" },
+      { "kind": "led", "id": "iaq", "label": "IAQ" },
+      { "kind": "led", "id": "w2", "label": "W2 / EM" },
+      { "kind": "led", "id": "heat", "label": "HEAT" },
+      { "kind": "led", "id": "comp", "label": "COMP" },
+      { "kind": "led", "id": "fan", "label": "FAN" },
+      { "kind": "part", "id": "btn", "label": "Buttons" }
+    ],
+    "blocks": [
+      { "id": "d3", "type": "damper", "zone": 3, "side": "left", "terminals": ["C", "PC", "PO"] },
+      { "id": "z3c", "type": "comm", "zone": 3, "side": "left", "terminals": ["C", "2", "1", "R"] },
+      { "id": "z3v", "type": "conv", "zone": 3, "side": "left", "terminals": ["_"] },
+      { "id": "xf", "type": "xfmr", "side": "left", "terminals": ["R", "C"] },
+      { "id": "iaq", "type": "iaq", "side": "left", "terminals": ["_"] },
+      { "id": "sys", "type": "sys", "side": "left", "terminals": ["RH", "RC", "C", "_"] },
+      { "id": "out", "type": "out", "side": "left", "terminals": ["W", "Y", "G", "R"] },
+      { "id": "d2", "type": "damper", "zone": 2, "side": "right", "terminals": ["C", "PC", "PO"] },
+      { "id": "z2c", "type": "comm", "zone": 2, "side": "right", "terminals": ["C", "2", "1", "R"] },
+      { "id": "z2v", "type": "conv", "zone": 2, "side": "right", "terminals": ["_"] },
+      { "id": "d1", "type": "damper", "zone": 1, "side": "right", "terminals": ["C", "PC", "PO"] },
+      { "id": "z1c", "type": "comm", "zone": 1, "side": "right", "terminals": ["C", "2", "1", "R"] },
+      { "id": "z1v", "type": "conv", "zone": 1, "side": "right", "terminals": ["_"] },
+      { "id": "oas", "type": "oas", "side": "right", "terminals": ["_"] },
+      { "id": "sas", "type": "sas", "side": "right", "terminals": ["_"] }
+    ],
+    "devices": [
+      { "id": "damper3", "order": 10, "component": "ewc-damper", "zone": 3, "side": "left", "column": "outer", "anchor": "d3", "in": ["COM", "PO", "PC"], "labels": { "COM": "1 COM", "PO": "4 PO", "PC": "6 PC" } },
+      { "id": "tstat3", "order": 30, "component": { "role": "thermostat" }, "zone": 3, "side": "left", "column": "outer", "anchor": "z3c", "in": ["C", "2", "1", "R"] },
+      { "id": "xfmr", "order": 70, "component": "xfmr-dedicated", "side": "left", "column": "outer", "anchor": "xf", "in": ["R", "C"], "labels": { "R": "24V", "C": "COM" } },
+      { "id": "damper2", "order": 110, "component": "ewc-damper", "zone": 2, "side": "right", "column": "outer", "anchor": "d2", "in": ["COM", "PO", "PC"], "labels": { "COM": "1 COM", "PO": "4 PO", "PC": "6 PC" } },
+      { "id": "tstat2", "order": 130, "component": { "role": "thermostat" }, "zone": 2, "side": "right", "column": "outer", "anchor": "z2c", "in": ["C", "2", "1", "R"] },
+      { "id": "damper1", "order": 140, "component": "ewc-damper", "zone": 1, "side": "right", "column": "outer", "anchor": "d1", "in": ["COM", "PO", "PC"], "labels": { "COM": "1 COM", "PO": "4 PO", "PC": "6 PC" } },
+      { "id": "tstat1", "order": 160, "component": { "role": "thermostat" }, "zone": 1, "side": "right", "column": "outer", "anchor": "z1c", "in": ["C", "2", "1", "R"] },
+      { "id": "sensor", "order": 170, "component": "ewc-sas", "side": "right", "column": "outer", "anchor": "sas", "in": ["a", "b"] }
+    ],
+    "wireTemplates": {
+      "perZone": [
+        { "from": "tstat{n}.C", "to": "z{n}c.C", "color": "white" },
+        { "from": "tstat{n}.2", "to": "z{n}c.2", "color": "yellow" },
+        { "from": "tstat{n}.1", "to": "z{n}c.1", "color": "green" },
+        { "from": "tstat{n}.R", "to": "z{n}c.R", "color": "red" },
+        { "from": "damper{n}.COM", "to": "d{n}.C", "color": "damperCOM", "when": { "dapc": false } },
+        { "from": "damper{n}.PC", "to": "d{n}.PC", "color": "damperPC", "when": { "dapc": false } },
+        { "from": "damper{n}.PO", "to": "d{n}.PO", "color": "damperPO", "when": { "dapc": false } }
+      ]
+    },
+    "wires": [
+      { "order": 110, "from": "xfmr.R", "to": "xf.R", "color": "red" },
+      { "order": 120, "from": "xfmr.C", "to": "xf.C", "color": "blue" },
+      { "order": 210, "from": "sensor.a", "to": "sas._", "color": "black" },
+      { "order": 220, "from": "sensor.b", "to": "sas._", "color": "black" }
+    ]
+  }
+}

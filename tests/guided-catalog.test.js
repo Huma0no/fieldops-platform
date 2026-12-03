@@ -73,8 +73,9 @@ describe('Guided catalog values', () => {
     for (const row of withProfile) expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);
   });
 
-  it('keeps catalog model numbers out of the profile files', () => {
-    const text = fs.readdirSync(profilesDir).map(file => fs.readFileSync(path.join(profilesDir, file), 'utf8')).join('\n');
+  it('keeps catalog model numbers out of the profile and rule files', () => {
+    const text = [profilesDir, path.join(profilesDir, '../rules')]
+      .flatMap(dir => fs.readdirSync(dir).map(file => fs.readFileSync(path.join(dir, file), 'utf8'))).join('\n');
     expect(seeded.equipment.length).toBeGreaterThan(100);
     expect(seeded.equipment.filter(row => text.includes(row.model))).toEqual([]);
   });

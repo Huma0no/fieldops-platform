@@ -3,13 +3,18 @@ const path = require('node:path');
 
 describe('Guided context from a FieldOps call', () => {
   let guidedContextFromVisit, pickableCalls, readGuidedContext, saveGuidedContext, GUIDED_CONTEXT_KEY;
-  let guideAvailable, guide;
+  let supported;
 
   beforeAll(async () => {
     ({ guidedContextFromVisit, pickableCalls, readGuidedContext, saveGuidedContext, GUIDED_CONTEXT_KEY } =
       await import('../frontend/pwa/src/lib/guided-context.mjs'));
-    ({ guideAvailable } = await import('../frontend/guided/src/guide.mjs'));
-    guide = JSON.parse(fs.readFileSync(path.join(__dirname, '../frontend/guided/data/ut3000-comm.guide.json'), 'utf8'));
+    const { composeSystem } = await import('../frontend/guided/src/compose.mjs');
+    const { selectionFromContext } = await import('../frontend/guided/src/selection.mjs');
+    const dataDir = path.join(__dirname, '../frontend/guided/data');
+    const read = file => JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'));
+    const profiles = Object.fromEntries(read('profiles/index.json').map(file => [file.replace(/\.json$/, ''), read(`profiles/${file}`)]));
+    const rules = read('rules/index.json').map(file => read(`rules/${file}`));
+    supported = context => composeSystem(selectionFromContext(context), profiles, rules).supported;
   });
 
   const detail = {
@@ -42,12 +47,12 @@ describe('Guided context from a FieldOps call', () => {
     expect(guidedContextFromVisit(draft)).toMatchObject({ zones: 2, dapc: false, equipment: { board: 'UT3000', thermostat: 'Daikin One' } });
   });
 
-  it('offers the communicating guide only for UT3000 with Daikin One thermostats', () => {
-    expect(guideAvailable(guide, guidedContextFromVisit(detail).equipment)).toBe(true);
+  it('composes a system only for UT3000 with Daikin One thermostats', () => {
+    expect(supported(guidedContextFromVisit(detail))).toBe(true);
     const ecobee = { ...detail, items: [{ itemName: 'UT3000', category: 'accessory' }, { itemName: 'Ecobee', category: 'thermostat', quantity: 2 }] };
-    expect(guideAvailable(guide, guidedContextFromVisit(ecobee).equipment)).toBe(false);
+    expect(supported(guidedContextFromVisit(ecobee))).toBe(false);
     const noBoard = { ...detail, items: [{ itemName: 'Daikin One', category: 'thermostat', quantity: 1 }] };
-    expect(guideAvailable(guide, guidedContextFromVisit(noBoard).equipment)).toBe(false);
+    expect(supported(guidedContextFromVisit(noBoard))).toBe(false);
   });
 
   it('lists only open calls in the picker', () => {
