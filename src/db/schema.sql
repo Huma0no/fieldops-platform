@@ -62,7 +62,9 @@ CREATE TABLE catalog_equipment (
   is_a2l              boolean,
   btu                 integer,
   pesp                real,
-  oem_subcooling_goal real
+  oem_subcooling_goal real,
+  control             text CHECK (control IN ('communicating', 'conventional')),
+  stages              text CHECK (stages IN ('1', '2', 'variable'))
 );
 
 -- 2. catalog_lineset_configs
@@ -106,6 +108,7 @@ CREATE TABLE catalog_items (
   template_rank              integer,
   tile_wide                  boolean NOT NULL DEFAULT false,
   selectable                 boolean NOT NULL DEFAULT true,
+  wiring_profile             text,
   CONSTRAINT tech_supplied_thermostat CHECK (
     category <> 'thermostat' OR tech_supplied = true
   ),
