@@ -1,0 +1,49 @@
+{
+  "implied": true,
+  "name": "CHPEA coil transformer",
+  "maker": "Daikin",
+  "kind": "transformer",
+  "status": "ok",
+  "src": "CHPEA manual p16, p17, p29",
+  "spec": {
+    "rating": "Multi-tap 120/208/240 VAC to 24 VAC, from the coil transformer kit",
+    "primary": "120 VAC tap (red) and COM (black) to a spare LINE / NEUTRAL spade on the furnace board; never EAC",
+    "secondary": "Purple → TR1, yellow → TH1 on the coil board",
+    "ground": "Green to cabinet / field ground"
+  },
+  "terminals": {
+    "120": {
+      "fn": "Primary, 120 VAC tap",
+      "desc": "Red lead. Line voltage — power off before connecting. To a spare LINE quick-connect on the furnace board (field line voltage, after the door switch). Never from EAC: it is switched with the blower. The 208 and 230 taps stay unused on a 115 V furnace.",
+      "exp": "120 VAC to COM",
+      "src": "CHPEA manual p17, p29; furnace spade: field practice"
+    },
+    "COM": {
+      "fn": "Primary, common",
+      "desc": "Black lead. Line voltage — power off before connecting. To a spare NEUTRAL quick-connect on the furnace board.",
+      "exp": "0 V reference",
+      "src": "CHPEA manual p17, p29; furnace spade: field practice"
+    },
+    "PU": {
+      "fn": "24 VAC secondary",
+      "desc": "Purple lead to TR1 (TB2) on the coil board.",
+      "exp": "24 VAC to YL",
+      "src": "CHPEA manual p29"
+    },
+    "YL": {
+      "fn": "24 VAC secondary",
+      "desc": "Yellow lead to TH1 (TB1) on the coil board.",
+      "exp": "24 VAC to PU",
+      "src": "CHPEA manual p29"
+    },
+    "GND": {
+      "fn": "Ground",
+      "desc": "Green lead to cabinet / field ground, not to a board terminal.",
+      "exp": "Continuity to ground",
+      "src": "CHPEA manual p29",
+      "shown": true
+    }
+  },
+  "parts": [],
+  "leds": []
+}

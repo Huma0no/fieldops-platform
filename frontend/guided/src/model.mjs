@@ -39,7 +39,8 @@ function deviceTerminal (component, id, deviceId) {
   const [blockId, terminalId] = id.split('.')
   if (!terminalId) return { label: id, fact: requireFact(component.terminals, id, where) }
   const block = component.blocks?.[blockId]
-  return { label: `${block?.short} ${terminalId}`, fact: requireFact(block?.terminals, terminalId, where) }
+  const silk = block?.silk?.[terminalId]
+  return { label: `${block?.short} ${terminalId}${silk ? ` · ${silk}` : ''}`, fact: requireFact(block?.terminals, terminalId, where) }
 }
 
 export function isFieldMeasureSource (src) {
@@ -67,14 +68,11 @@ export function buildModel (library, system, rawContext) {
       unusedInSetup: (libBlock.unusedIn ?? []).includes(system.setup),
       inactive: Boolean(block.zone && block.zone > context.zones),
       component: system.board.component,
-      terminals: block.terminals.map(id => ({
-        id,
-        face: 'out',
-        label: id,
+      terminals: block.terminals.map(id => {
         // A board block without its own facts shows the component's main terminals.
-        fact: requireFact(libBlock.terminals ?? boardComponent.terminals, id, `block ${block.id}`),
-        unused: false,
-      })),
+        const fact = requireFact(libBlock.terminals ?? boardComponent.terminals, id, `block ${block.id}`)
+        return { id, face: 'out', label: id, fact, unused: Boolean(fact.shown) }
+      }),
     })
   }
 
@@ -184,9 +182,12 @@ export function focusGroup (model, nodeId) {
       queue.push(neighbor)
     }
   }
+  // A node's 120 V feed is shown with it, without pulling in the other end.
   const wires = new Set(
     activeWires(model)
-      .filter(w => group.has(w.from.node) && group.has(w.to.node))
+      .filter(w => w.type === 'line'
+        ? group.has(w.from.node) || group.has(w.to.node)
+        : group.has(w.from.node) && group.has(w.to.node))
       .map(w => w.id)
   )
   return { root: seed, nodes: group, wires }
@@ -196,9 +197,13 @@ function activeWires (model) {
   return model.wires.filter(w => !w.inactive)
 }
 
+// A 120 V wire is followed only from a board block: between devices it would
+// chain separate circuits into one focus.
 function neighbors (model, nodeId) {
   const result = []
+  const fromDevice = model.nodes.get(nodeId).kind === 'device'
   for (const wire of activeWires(model)) {
+    if (fromDevice && wire.type === 'line') continue
     if (wire.from.node === nodeId) result.push(wire.to.node)
     else if (wire.to.node === nodeId) result.push(wire.from.node)
   }

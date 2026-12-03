@@ -53,14 +53,14 @@ describe('Guided UT3000 communicating system', () => {
     const plain = buildModel(library, system, { zones: 3, dapc: false });
     expect([...plain.nodes.keys()].filter(id => /^dapc|^sbd2$|^taps$/.test(id))).toEqual([]);
     expect(terminalConnections(plain, 'd1', 'PO').map(c => `${c.other.node}.${c.other.terminal}`)).toEqual(['damper1.PO']);
-    expect(plain.wires).toHaveLength(35);
+    expect(plain.wires).toHaveLength(39);
 
     const withDapc = buildModel(library, system, { zones: 3, dapc: true });
     expect(terminalConnections(withDapc, 'd1', 'PO').map(c => `${c.other.node}.${c.other.terminal}`)).toEqual(['dapc1.iPO']);
     expect(terminalConnections(withDapc, 'damper1', 'PO').map(c => `${c.other.node}.${c.other.terminal}`)).toEqual(['dapc1.oPO']);
     expect(terminalConnections(withDapc, 'xf', 'R').map(c => c.other.node).sort()).toEqual(['dapcPwr', 'xfmr']);
     expect(withDapc.wires.filter(w => w.type === 'tube')).toHaveLength(4);
-    expect(withDapc.wires).toHaveLength(52);
+    expect(withDapc.wires).toHaveLength(56);
   });
 
   it('takes terminal draw order from the system file, not library key order', () => {
@@ -92,8 +92,8 @@ describe('Guided UT3000 communicating system', () => {
     const model = buildModel(library, system, { zones: 3, dapc: true });
     expect([...focusGroup(model, 'sbd2').nodes].sort()).toEqual(['dapcPwr', 'sbd2', 'taps', 'xf', 'xfmr']);
     expect([...focusGroup(model, 'damper2').nodes].sort()).toEqual(['d2', 'damper2', 'dapc2']);
-    expect([...focusGroup(model, 'out').nodes].sort()).toEqual(['coil', 'furnace', 'out', 'outdoor']);
-    expect(focusGroup(model, 'out').wires.size).toBe(10);
+    expect([...focusGroup(model, 'out').nodes].sort()).toEqual(['chpeaXfmr', 'coil', 'furnace', 'out', 'outdoor']);
+    expect(focusGroup(model, 'out').wires.size).toBe(14);
   });
 
   it.each(contexts)('lays out %o without overlapping boxes or wires through other boxes', ctx => {

@@ -59,9 +59,11 @@
     { "id": "xfmr", "component": "xfmr", "side": "left", "column": "outer", "anchor": "xf",
       "in": ["R", "C"], "labels": { "R": "24V", "C": "COM" } },
     { "id": "furnace", "component": "furnace", "side": "left", "column": "outer", "anchor": "out",
-      "in": ["C", "2", "1", "R"] },
+      "in": ["C", "2", "1", "R", "line.LINE", "line.NEUTRAL", "line.EAC"] },
     { "id": "coil", "component": "coil", "side": "left", "column": "outer", "anchor": "out",
-      "in": ["C", "2", "1", "R"] },
+      "in": ["C", "2", "1", "R", "TR1", "TH1"] },
+    { "id": "chpeaXfmr", "component": "chpea-xfmr", "side": "left", "column": "outer", "anchor": "furnace",
+      "in": ["120", "COM", "PU", "YL", "GND"], "labels": { "120": "120V RD", "COM": "COM BK", "PU": "24V PU", "YL": "24V YL", "GND": "GND GR" } },
     { "id": "outdoor", "component": "outdoor", "side": "left", "column": "outer", "anchor": "out",
       "in": ["2", "1", "R", "C"], "unused": ["R", "C"] },
     { "id": "damper2", "component": "damper", "zone": 2, "side": "right", "column": "outer", "anchor": "d2",
@@ -120,6 +122,10 @@
     { "from": "taps.S2", "to": "sbd2.P", "type": "tube", "when": { "dapc": true } },
     { "from": "taps.R2", "to": "sbd2.M", "type": "tube", "when": { "dapc": true } },
     { "from": "sensor.a", "to": "sas._", "color": "black" },
-    { "from": "sensor.b", "to": "sas._", "color": "black" }
+    { "from": "sensor.b", "to": "sas._", "color": "black" },
+    { "from": "chpeaXfmr.PU", "to": "coil.TR1", "color": "purple" },
+    { "from": "chpeaXfmr.YL", "to": "coil.TH1", "color": "yellow" },
+    { "from": "chpeaXfmr.120", "to": "furnace.line.LINE", "color": "red", "type": "line" },
+    { "from": "chpeaXfmr.COM", "to": "furnace.line.NEUTRAL", "color": "black", "type": "line" }
   ]
 }

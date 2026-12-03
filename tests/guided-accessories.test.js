@@ -39,10 +39,11 @@ describe('Guided diagrams without a zone board and with accessories', () => {
   const terminalOf = (model, node, id) => model.nodes.get(node).terminals.find(t => t.id === id);
 
   describe('base Daikin', () => {
-    it('draws the furnace board as the hub, with its three blocks', () => {
+    it('draws the furnace board as the hub, with its four blocks', () => {
       const model = modelOf();
       expect(model.system.board.component).toBe('furnace');
       expect([...model.nodes.values()].filter(n => n.kind === 'block').map(n => [n.id, n.terminals.map(t => t.id)])).toEqual([
+        ['line', ['LINE', 'NEUTRAL', 'EAC']],
         ['comm', ['1', '2', 'R', 'C']],
         ['lv', ['R', 'C', 'G', 'W', 'Y', 'DH/Y2']],
         ['cond', ['IN', 'OUT']],
@@ -51,7 +52,7 @@ describe('Guided diagrams without a zone board and with accessories', () => {
     });
 
     it('wires thermostat → coil → furnace ← outdoor 1 and 2 only (CHPEA fig. 30)', () => {
-      const pairs = modelOf().wires.map(w => w.id).sort();
+      const pairs = modelOf().wires.map(w => w.id).filter(id => !id.startsWith('chpeaXfmr.')).sort();
       expect(pairs).toEqual([
         ...['1', '2', 'C', 'R'].map(id => `coil.${id}>comm.${id}`),
         ...['1', '2'].map(id => `outdoor.${id}>comm.${id}`),
@@ -61,7 +62,7 @@ describe('Guided diagrams without a zone board and with accessories', () => {
 
     it('dims the blocks no wire reaches and never the wired ones', () => {
       const model = modelOf();
-      expect(['comm', 'lv', 'cond'].map(id => model.nodes.get(id).idle)).toEqual([false, true, true]);
+      expect(['comm', 'line', 'lv', 'cond'].map(id => model.nodes.get(id).idle)).toEqual([false, false, true, true]);
     });
 
     it('keeps the column that has no devices out of the drawing', () => {
@@ -71,7 +72,7 @@ describe('Guided diagrams without a zone board and with accessories', () => {
     });
 
     it('focuses the whole bus from the communicating block', () => {
-      expect([...focusGroup(modelOf(), 'comm').nodes].sort()).toEqual(['coil', 'comm', 'outdoor', 'tstat1']);
+      expect([...focusGroup(modelOf(), 'comm').nodes].sort()).toEqual(['chpeaXfmr', 'coil', 'comm', 'outdoor', 'tstat1']);
     });
 
     it('is not supported without the coil or with another maker', () => {
@@ -86,9 +87,58 @@ describe('Guided diagrams without a zone board and with accessories', () => {
       `coil.1>${furnace}.1 black`, `coil.2>${furnace}.2 gray`, `coil.C>${furnace}.C blue`, `coil.R>${furnace}.R red`]);
   });
 
-  it('never feeds or powers the coil board beyond its communications harness, and states the power rule', () => {
-    expect(modelOf(['ewc-ut3000']).nodes.get('coil').terminals.map(t => t.id)).toEqual(['C', '2', '1', 'R']);
-    expect(profiles[DAIKIN.coil].spec.power).toMatch(/own 24 VAC transformer.*never from furnace R\/C.*never 120 V/);
+  describe('line voltage and transformers', () => {
+    const typed = (model, re) => model.wires.filter(w => re.test(w.id)).map(w => `${w.id} ${w.color} ${w.type}`).sort();
+
+    it.each([[[], 'line.'], [['ewc-ut3000'], 'furnace.line.']])('powers the coil from its own transformer with %j (CHPEA p29)', (items, line) => {
+      expect(typed(modelOf(items), /^chpeaXfmr\./)).toEqual([
+        `chpeaXfmr.120>${line}LINE red line`,
+        `chpeaXfmr.COM>${line}NEUTRAL black line`,
+        'chpeaXfmr.PU>coil.TR1 purple wire',
+        'chpeaXfmr.YL>coil.TH1 yellow wire',
+      ]);
+    });
+
+    it('never feeds the coil board from furnace R/C or line voltage, and never uses EAC', () => {
+      for (const items of [[], ['ewc-ut3000'], [...ZONED_ITEMS, 'fin180p']]) {
+        const model = modelOf(items, items.length > 1 ? ZONED : {});
+        const coilEnds = model.wires.filter(w => w.from.node === 'coil' || w.to.node === 'coil')
+          .map(w => [w.from, w.to].find(end => end.node !== 'coil')).map(end => `${end.node}.${end.terminal}`);
+        expect(coilEnds.filter(end => /(lv|line)\./.test(end))).toEqual([]);
+        expect(model.wires.filter(w => w.type === 'line' && (w.from.node === 'coil' || w.to.node === 'coil'))).toEqual([]);
+        expect(model.wires.filter(w => /EAC/.test(w.id))).toEqual([]);
+      }
+      expect(profiles[DAIKIN.coil].spec.power).toMatch(/own 24 VAC transformer.*never from furnace R\/C/i);
+    });
+
+    it('adds the 120 V block to the hub with EAC drawn, dimmed and labeled switched', () => {
+      const model = modelOf();
+      const line = model.nodes.get('line');
+      expect(line.terminals.map(t => t.id)).toEqual(['LINE', 'NEUTRAL', 'EAC']);
+      expect(line.idle).toBe(false);
+      const eac = terminalOf(model, 'line', 'EAC');
+      expect(eac.unused).toBe(true);
+      expect(line.silk.EAC).toBe('switched');
+      expect(eac.fact.fn).toBe('Switched — do not use for transformers');
+      expect(terminalOf(model, 'line', 'LINE').fact.desc).toMatch(/Line voltage — power off/);
+      expect(terminalOf(model, 'line', 'LINE').unused).toBe(false);
+    });
+
+    it('joins 120 V wires to a focus only from a board block, and shows the 120 V feed of every node in it', () => {
+      expect([...focusGroup(modelOf(), 'line').nodes].sort()).toEqual(['chpeaXfmr', 'coil', 'line', 'tstat1']);
+      const zoned = modelOf(['ewc-ut3000']);
+      expect([...focusGroup(zoned, 'xf').nodes].sort()).toEqual(['xf', 'xfmr']);
+      expect([...focusGroup(zoned, 'xfmr').nodes].sort()).toEqual(['xf', 'xfmr']);
+      expect([...focusGroup(modelOf(), 'comm').wires].filter(id => id.startsWith('chpeaXfmr.'))).toEqual([
+        'chpeaXfmr.PU>coil.TR1', 'chpeaXfmr.YL>coil.TH1', 'chpeaXfmr.120>line.LINE', 'chpeaXfmr.COM>line.NEUTRAL']);
+    });
+
+    it('shows LINE, NEUTRAL and the switched EAC on the furnace device with UT3000', () => {
+      const furnace = modelOf(['ewc-ut3000']).nodes.get('furnace');
+      expect(furnace.terminals.filter(t => t.id.startsWith('line.')).map(t => [t.id, t.label, t.unused])).toEqual([
+        ['line.LINE', '120V LINE', false], ['line.NEUTRAL', '120V NEUTRAL', false], ['line.EAC', '120V EAC · switched', true],
+      ]);
+    });
   });
 
   const FRESH_AIR = ['fin180p', 'fin6-md', 'aprilaire-8145'];
@@ -141,11 +191,12 @@ describe('Guided diagrams without a zone board and with accessories', () => {
     expect(result).toMatchObject({ supported: false, unmatched: ['float-switch'] });
   });
 
-  it('adds 24 V terminals to the furnace device only when an accessory wires them, in profile order', () => {
+  it('adds 24 V terminals to the furnace device only when an accessory wires them, after the 120 V ones, in profile order', () => {
     const terminals = accessories => modelOf(['ewc-ut3000', ...accessories]).nodes.get('furnace').terminals;
-    expect(terminals([]).map(t => t.id)).toEqual(['C', '2', '1', 'R']);
+    const line = [['line.LINE', '120V LINE'], ['line.NEUTRAL', '120V NEUTRAL'], ['line.EAC', '120V EAC · switched']];
+    expect(terminals([]).map(t => [t.id, t.label])).toEqual([['C', 'C'], ['2', '2'], ['1', '1'], ['R', 'R'], ...line]);
     expect(terminals(['float-switch', 'fin180p']).map(t => [t.id, t.label])).toEqual([
-      ['C', 'C'], ['2', '2'], ['1', '1'], ['R', 'R'],
+      ['C', 'C'], ['2', '2'], ['1', '1'], ['R', 'R'], ...line,
       ['lv.R', '24V R'], ['lv.C', '24V C'], ['lv.W', '24V W'], ['lv.Y', '24V Y'],
       ['cond.IN', 'COND IN'], ['cond.OUT', 'COND OUT'],
     ]);
@@ -166,6 +217,24 @@ describe('Guided diagrams without a zone board and with accessories', () => {
       }
     }
     expect(compose([...accessories].reverse(), ctx)).toEqual(compose(accessories, ctx));
+  });
+
+  it.each(cases)('composes %j %o: no two wires share a horizontal run longer than one lane', (accessories, ctx) => {
+    const model = modelOf(accessories, ctx);
+    const layout = computeLayout(model);
+    const runs = model.wires.filter(w => !w.inactive).flatMap(wire => {
+      const p = layout.wirePaths.get(wire.id);
+      return [[p[0], p[1]], [p[2], p[3]]].map(([a, b]) => ({ wire, a, b, y: a.y, x1: Math.min(a.x, b.x), x2: Math.max(a.x, b.x) }));
+    });
+    const samePin = (r, q) => [r.a, r.b].some(e => [q.a, q.b].some(f => e.x === f.x && e.y === f.y));
+    const shared = [];
+    for (const [i, r] of runs.entries()) {
+      for (const q of runs.slice(i + 1)) {
+        if (r.wire === q.wire || r.y !== q.y || samePin(r, q)) continue;
+        if (Math.min(r.x2, q.x2) - Math.max(r.x1, q.x1) > 8) shared.push(`${r.wire.id} / ${q.wire.id}`);
+      }
+    }
+    expect(shared).toEqual([]);
   });
 
   it('rejects a second fresh air unit instead of leaving it unconnected', () => {
