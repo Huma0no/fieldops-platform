@@ -2,7 +2,7 @@
 
 **Version:** 0.2
 **Date:** 2026-12-01
-**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phases 6–8 done on `feat/guided-ut3000`, except the CHPEA transformer (held, see Open items); Phases 9–10 pending.
+**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phases 6–8 done on `feat/guided-ut3000`; Phases 9–10 pending.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
 ## Purpose
@@ -109,8 +109,12 @@ Field practice (Kristo, 2026-12-03) is authoritative for how the crews wire. Whe
 | Bus without a zone board | Thermostat R, C, 1, 2 → coil board; coil four-wire harness → furnace; outdoor 1 and 2 → furnace | CHPEA p21 fig. 30: agrees. |
 | Bus with UT3000 | v0.1 order: UT3000 → furnace → coil → outdoor | UT3000 manual. |
 | Coil communications harness | 1 black, 2 gray, R red, C blue | CHPEA p19, p29: agrees. |
+| CHPEA coil transformer | Primary red 120 V tap → furnace board LINE, black COM → NEUTRAL, on spare quick-connect spades; secondary purple → coil TR1, yellow → TH1; green to cabinet / field ground (not drawn as a wire) | CHPEA p17, p29: agrees. DR96TC p52: LINE is fed through the blower door switch. The manuals do not say how many spare spades the board has. |
+| UT3000 dedicated transformer, primary | To the same furnace board LINE / NEUTRAL through piggyback (stacked) quick-connect adapters: no spare spades remain after the CHPEA transformer. Do not cut factory transformer leads. | UT3000 manual: line voltage with over-current protection; silent on the source. |
 
-**Three transformers.** Furnace (factory), CHPEA coil (its own, in the coil kit) and, with zoning, the dedicated UT3000 one. The coil board is never fed from furnace R/C (CHPEA p19) and never takes 120 V (CHPEA p17). The coil transformer is **not drawn yet**, see Open items.
+**Three transformers.** Furnace (factory), CHPEA coil (its own, in the coil kit) and, with zoning, the dedicated UT3000 one. The coil board is never fed from furnace R/C (CHPEA p19) and never takes 120 V (CHPEA p17).
+
+**120 V sources (Kristo, 2026-12-03).** Transformer primaries take line voltage only from the furnace board's LINE / NEUTRAL quick-connects (field line voltage, after the door switch): the CHPEA transformer on the spare spades, the UT3000 transformer on piggyback adapters on the same terminals. Never from EAC: it is switched with the blower (DR96TC p38, 1.0 A max), so a transformer fed there loses power when the blower stops. EAC is drawn, dimmed, labeled "switched". 120 V runs are drawn with an orange outline and a dashed core; the terminal sheet of any 120 V connection warns "Line voltage — power off before connecting". Wire colors of the UT3000 transformer primary (black / white) are drawing convention.
 
 **Float switch, non-Daikin (not built).** One lead to the thermostat's R wire, the other to furnace board R: in series on R.
 
@@ -159,8 +163,7 @@ Phase 10 manual picker and fichas order: call items first; below a subtle divide
 
 ## Open items
 
-- **CHPEA transformer (blocks `chpea-xfmr`).** The reported wiring puts the 120 V primary on the coil board's TR1/TH1. CHPEA p29 puts the 24 V secondary there (purple → TR1, yellow → TH1); the 120 V leads (black COM, red 120) go to field power, and p17 says never to connect high voltage to the coil board. The green wire goes to cabinet and field ground, not to a board terminal. Not drawn until confirmed.
-- **R-32 zoning kit** — part number, catalog item and wiring pending from Kristo. Not drawn; it is not the UT3000 dedicated transformer (CHPEA p15 asks for it when a zone controller is used).
+- **R-32 zoning kit.** CHPEA p15: with a zone control system, "the zone controller must be powered through a zoning kit to ensure that the zoning dampers actuate during mitigation mode", part number in the product specification sheet. The coil spec sheet (SS-FCoil-R32 p19) lists **0230K00007, "R32 Zoning Accessory Kit"**, for all CAPTA, CHPTA, CHPEA, CAPEA, CAPFA, CAUTA and CSCT. It is a separate Daikin part, not the UT3000 dedicated transformer. Whether the crews' UT3000 + DAPC installs need it is pending from Kristo. Not drawn; no catalog item.
 - Until Phase 9, diagrams without a zone board have Explore only, and the UT3000 guide has no steps for fresh air or float switch.
 - Until Phase 10, a call with Daikin One and no zone board draws the base Daikin diagram with assumed equipment.
 - Field-installed bus cables (thermostat, outdoor unit) and the 24 V accessory wires use drawing-convention colors; only the coil harness colors come from a manual.
