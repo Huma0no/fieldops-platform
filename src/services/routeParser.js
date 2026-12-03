@@ -209,7 +209,7 @@ function parseBlock(block, header, catalog) {
       const eq = parseEquipment(text);
       const system = { indoorModel: '', coilModel: eq.coil ?? '', outdoorModel: '' };
       const index = call.systems.length;
-      // Coils have no catalog to check OCR against: always shown for checking.
+      // Coils are not matched against the catalog: always shown for checking.
       flag(`systems.${index}.coilModel`, eq.coil ? `not in catalog — OCR read "${eq.coil}"` : 'not read');
       for (const [key, raw, models] of [['indoorModel', eq.indoor, catalog.indoor], ['outdoorModel', eq.outdoor, catalog.outdoor]]) {
         if (!raw) { flag(`systems.${index}.${key}`, 'not read'); continue; }

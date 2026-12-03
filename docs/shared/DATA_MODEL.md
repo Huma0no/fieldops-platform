@@ -23,7 +23,7 @@ Indoor and outdoor equipment models — the single source for refrigerant, facto
 | Column | Type | Notes |
 |---|---|---|
 | model | text PK | Normalized (uppercase, trim, standard format) — same rationale as `addresses.street`, since model numbers also arrive via AI extraction from the PDF and exact-string catalog lookup would otherwise break silently on formatting variance (e.g. "5TTR5048" vs "5TTR-5048") |
-| unit_type | text | "Furnace", "AirHandler", "Condenser", "Heat Pump" |
+| unit_type | text | Stored as `furnace`, `air_handler`, `condenser`, `heat_pump`, `coil`. Coils (indoor) never appear as indoor or outdoor units. |
 | brand | text | "Lennox", "Trane", "Goodman", "Daikin" |
 | series | text | e.g. "ML180UH SERIES", "5TTR" |
 | refrigerant | text | "R-454B", "R-32" — null for indoor-only models |
@@ -31,6 +31,8 @@ Indoor and outdoor equipment models — the single source for refrigerant, facto
 | btu | integer | Outdoor models only |
 | pesp | real | Possible ESP — Furnace/AirHandler models only (a blower characteristic, not a condenser one). Null when no data exists. Edited manually by dispatcher as real field readings come in via technician notes. |
 | oem_subcooling_goal | real | Fixed at 10 for all models — informational only. New-construction work is verified via weigh-in by lineset length, not subcooling, so brand/model differentiation here is intentionally not implemented. |
+| control | text, nullable | `communicating` or `conventional` (CHECK). Wiring profile input, null when no profile exists (migration 038, `/docs/fieldops/GUIDED-SPEC.md`). |
+| stages | text, nullable | `1`, `2` or `variable` (CHECK). Wiring profile input; null for coils (migration 038). |
 
 **Rules:**
 - This table is the catalog referenced by `visit_systems.refrigerant` and `weigh_in_data.oem_subcooling_goal` — those columns are populated from here at visit creation and then stored explicitly for immutable history.
@@ -99,6 +101,7 @@ Accessories, fixes, and thermostats — the single source for default pricing, r
 | template_rank | integer, nullable | Default Acc/Fix template for a technician with no history: 1 = first. A group tile takes the rank of its options (W2). |
 | tile_wide | boolean | The tile spans two of the three grid columns (UT3000, Harmony); group tiles are always wide. |
 | selectable | boolean | False retires the item from Workspace selection while keeping it for history (location-less `Extended Wire`). |
+| wiring_profile | text, nullable | Guided wiring profile key (e.g. `ewc-ut3000`); null adds nothing to the diagram (migration 038, `/docs/fieldops/GUIDED-SPEC.md`). |
 
 **Rules:**
 - `category = "thermostat"` → `tech_supplied = true` always.

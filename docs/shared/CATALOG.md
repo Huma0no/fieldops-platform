@@ -38,6 +38,8 @@ Governed by five combination rules:
 
 Combination rules with modifiers (Finish, etc.) are resolved by the pricing engine, not documented per-item here. The existing Weight-In-Data + Finish rule resolves that visit item's price from its $10 base plus its $10 addon to $20; `visit_items.price` persists that resolved price for the visit, and the Completion Report consumes it directly.
 
+**Wiring profile:** an accessory, thermostat or zone board may carry a `wiring_profile` key used by Guided to draw it. Profiles are defined in `/docs/fieldops/GUIDED-SPEC.md`.
+
 ## Manufacturers
 
 `catalog_manufacturers` (per `/docs/shared/DATA_MODEL.md`): name, **oz/ft** and **default factory length**. They drive Weigh-In's **Approx Adjust oz** and the standalone **Quick Charge Calc** (`/docs/fieldops/CALC-SPEC.md`), and the default Factory length of both.
@@ -68,6 +70,8 @@ Full model list lives in `scripts/seed-catalog.sql`, not duplicated here.
 - **Charges per manufacturer + length** (`catalog_equipment_charges`): an outdoor model has zero or more factory charges, each for one manufacturer + factory length (e.g. Lennox ML14KC1-018: 15 ft 78 oz, 30 ft 92 oz). Weigh-In prefills the charge for the selected manufacturer + length; a missing combination shows empty and the technician types it. Dispatch edits them in the Equipment form (add, edit or remove a length row).
 - **Migration from Factory / Revised (W3, 2026-11-19):** old revised values became the charge of their length (Trane 25 ft, Lennox 30 ft); old factory values went to the brand's base length (Trane 15 ft, Daikin and Goodman 15 ft, Lennox 15 ft — the seed's Lennox revised values are the factory value + 15 ft × 0.6 oz/ft, so the factory column is the 15 ft charge). The manufacture-date rule for Revised Charge is removed.
 - **R-410A** stays in the catalog as active legacy refrigerant, seeded alongside current equipment — not deprecated.
+
+**Wiring profile inputs:** `control` and `stages`, with brand and unit type, determine an equipment model's Guided wiring profile. Coils (`unit_type = 'coil'`) are catalog entries for Guided and the Corrections coil field, never indoor or outdoor units. See `/docs/fieldops/GUIDED-SPEC.md`.
 
 ## Builders
 
