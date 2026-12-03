@@ -6,7 +6,8 @@
 //
 // A rule (data/rules/*.json):
 //   id, order    identity; rules apply in ascending order
-//   requires     { role: { attribute: value } }; attributes: key, kind, control.
+//   requires     { role: { attribute: value } }; attributes: key, kind, control, maker.
+//                `null` means the role must be empty.
 //                `accessory` is a list: each entry must be met by one selected accessory.
 //   when         context condition, same semantics as in the system file
 //   implies      profile keys drawn without being selected
@@ -31,9 +32,10 @@ export function composeSystem (selection, profiles, rules) {
   }
 
   const meets = (key, conditions) => {
+    if (conditions === null) return !key
     if (!key || !profiles[key]) return false
-    const { kind, control = parseProfileKey(key)?.control } = profiles[key]
-    const attributes = { key, kind, control }
+    const { kind, maker, control = parseProfileKey(key)?.control } = profiles[key]
+    const attributes = { key, kind, control, maker }
     return Object.entries(conditions).every(([name, value]) => attributes[name] === value)
   }
   const applied = [...rules]
@@ -75,7 +77,7 @@ export function composeSystem (selection, profiles, rules) {
     for (const [name, color] of Object.entries(part.colors ?? {})) {
       if (claim('color', name, rule, color)) system.colors[name] = color
     }
-    if (part.board && claim('setting', 'board', rule)) system.board = { component: component(part.board.component, rule) }
+    if (part.board && claim('setting', 'board', rule)) system.board = { ...part.board, component: component(part.board.component, rule) }
     for (const item of part.boardItems ?? []) {
       if (claim('boardItem', `${item.kind}:${item.id}`, rule)) system.boardItems.push(item)
     }

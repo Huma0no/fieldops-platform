@@ -1,0 +1,20 @@
+{
+  "id": "hub.daikin-furnace",
+  "order": 5,
+  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "thermostat": { "control": "communicating" } },
+  "contributes": {
+    "title": "Daikin · communicating",
+    "setup": "communicating",
+    "maxZones": 1,
+    "board": { "component": { "role": "indoor" }, "node": "furnace" },
+    "boardItems": [
+      { "kind": "led", "id": "seg", "label": "7-SEG" },
+      { "kind": "part", "id": "btn", "label": "Buttons" }
+    ],
+    "blocks": [
+      { "id": "comm", "type": "comm", "side": "left", "terminals": ["1", "2", "R", "C"] },
+      { "id": "lv", "type": "lv", "side": "right", "terminals": ["R", "C", "G", "W", "Y", "DH/Y2"] },
+      { "id": "cond", "type": "cond", "side": "right", "terminals": ["IN", "OUT"] }
+    ]
+  }
+}

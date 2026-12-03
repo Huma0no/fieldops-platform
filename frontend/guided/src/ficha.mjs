@@ -70,7 +70,7 @@ export function renderFicha (component, t) {
   }
   if (component.terminals) out.push(section(t('guided.ficha.terminals'), terminalRows(component.terminals)))
   for (const block of Object.values(component.blocks ?? {})) {
-    out.push(section(block.title, terminalRows(block.terminals)))
+    if (block.terminals) out.push(section(block.title, terminalRows(block.terminals)))
   }
   if (component.parts?.length) {
     out.push(section(t('guided.ficha.parts'), component.parts.flatMap(part => [h('p', 'gd-sheet-title', part.title), ...renderItem(part, t)])))

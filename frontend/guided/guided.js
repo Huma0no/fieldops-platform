@@ -470,6 +470,7 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     function renderNode () {
       const node = model.nodes.get(selected.node)
       if (node.unusedInSetup) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsed')))
+      if (node.idle) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsedHere')))
       for (const terminal of node.terminals) {
         sheetBody.appendChild(factRow(terminalLabel(node, terminal, t), `${terminal.fact.fn} — ${terminal.fact.exp}`))
       }
@@ -498,6 +499,7 @@ export async function mount (root, { context = null, standalone = false } = {}) 
       sheetBody.appendChild(factRow(t('guided.fact.expected'), fact.exp))
       if (fact.alt) sheetBody.appendChild(factRow(t('guided.fact.alternate'), fact.alt))
       if (node.unusedInSetup || terminal.unused) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsed')))
+      if (node.idle) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsedHere')))
 
       sheetBody.appendChild(h('p', 'gd-label', t('guided.fact.connects')))
       const connections = terminalConnections(model, node.id, terminal.id)
