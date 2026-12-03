@@ -434,6 +434,8 @@ UPDATE catalog_items SET wiring_profile = 'fin180p'        WHERE item_name = 'FI
 UPDATE catalog_items SET wiring_profile = 'fin6-md'        WHERE item_name = 'FIN6-MD';
 UPDATE catalog_items SET wiring_profile = 'aprilaire-8145' WHERE item_name = 'AprilAir';
 UPDATE catalog_items SET wiring_profile = 'float-switch'   WHERE item_name = 'Float Switch';
+-- 'none' = charge only, never drawn and never reported as missing.
+UPDATE catalog_items SET wiring_profile = 'none'           WHERE item_name = 'EEV Wire';
 
 
 -- ─────────────────────────────────────────────────────────────────────────────
