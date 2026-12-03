@@ -1,0 +1,15 @@
+{
+  "id": "zoning.xfmr-dedicated",
+  "order": 80,
+  "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "thermostat": { "control": "communicating" } },
+  "implies": ["xfmr-dedicated"],
+  "contributes": {
+    "devices": [
+      { "id": "xfmr", "order": 70, "component": "xfmr-dedicated", "side": "left", "column": "outer", "anchor": "xf", "in": ["R", "C"], "labels": {"R": "24V", "C": "COM" } }
+    ],
+    "wires": [
+      { "order": 110, "from": "xfmr.R", "to": "xf.R", "color": "red" },
+      { "order": 120, "from": "xfmr.C", "to": "xf.C", "color": "blue" }
+    ]
+  }
+}
