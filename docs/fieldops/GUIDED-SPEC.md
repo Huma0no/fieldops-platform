@@ -121,6 +121,7 @@ Next accessories after Phase 10: dehumidifier, then other zone boards.
 ## Open items
 
 - Resolved (Kristo, 2026-12-03): not a failure — the v0.1 availability gate worked as designed; the call had no UT3000, and Change → None → Choose Setup opened the guide. v0.2 removes the fixed gate (Phases 7 and 10).
+- Phase 10: v0.1 context uses only the first thermostat and is captured when the card opens; the v0.2 context must be recomputed each time Guided opens.
 
 - FIN180P and float switch: wiring source (manual or field practice) needed before Phase 8; field-practice facts are marked "Not in manual".
 - EEV Wire item: confirm whether it adds any component to the diagram or is charge-only.
