@@ -81,6 +81,16 @@ describe('Guided diagrams without a zone board and with accessories', () => {
     });
   });
 
+  it.each([[[], 'comm'], [['ewc-ut3000'], 'furnace']])('draws the coil communications harness in its real colors with %j', (items, furnace) => {
+    expect(wiresOf(modelOf(items), /^coil\./).sort()).toEqual([
+      `coil.1>${furnace}.1 black`, `coil.2>${furnace}.2 gray`, `coil.C>${furnace}.C blue`, `coil.R>${furnace}.R red`]);
+  });
+
+  it('never feeds or powers the coil board beyond its communications harness, and states the power rule', () => {
+    expect(modelOf(['ewc-ut3000']).nodes.get('coil').terminals.map(t => t.id)).toEqual(['C', '2', '1', 'R']);
+    expect(profiles[DAIKIN.coil].spec.power).toMatch(/own 24 VAC transformer.*never from furnace R\/C.*never 120 V/);
+  });
+
   const FRESH_AIR = ['fin180p', 'fin6-md', 'aprilaire-8145'];
   const ZONED = { zones: 3, dapc: true };
   const ZONED_ITEMS = ['ewc-ut3000', 'ewc-dapc', 'ewc-sbd2'];
