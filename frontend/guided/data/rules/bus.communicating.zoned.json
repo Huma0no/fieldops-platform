@@ -13,9 +13,9 @@
       { "order": 20, "from": "furnace.2", "to": "out.Y", "color": "yellow" },
       { "order": 30, "from": "furnace.1", "to": "out.G", "color": "green" },
       { "order": 40, "from": "furnace.R", "to": "out.R", "color": "red" },
-      { "order": 50, "from": "coil.C", "to": "furnace.C", "color": "white" },
-      { "order": 60, "from": "coil.2", "to": "furnace.2", "color": "yellow" },
-      { "order": 70, "from": "coil.1", "to": "furnace.1", "color": "green" },
+      { "order": 50, "from": "coil.C", "to": "furnace.C", "color": "blue" },
+      { "order": 60, "from": "coil.2", "to": "furnace.2", "color": "gray" },
+      { "order": 70, "from": "coil.1", "to": "furnace.1", "color": "black" },
       { "order": 80, "from": "coil.R", "to": "furnace.R", "color": "red" },
       { "order": 90, "from": "outdoor.2", "to": "coil.2", "color": "yellow" },
       { "order": 100, "from": "outdoor.1", "to": "coil.1", "color": "green" }
