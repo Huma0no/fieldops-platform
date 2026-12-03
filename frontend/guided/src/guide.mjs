@@ -50,6 +50,8 @@ function resolveStep (step, model) {
     id: step.id,
     title: step.title,
     cable: step.cable ?? null,
+    voltage: step.voltage ?? null,
+    phase: step.phase ?? null,
     notes: (step.notes ?? []).filter(note => matches(note.when, model.context)),
     facts: (step.facts ?? [])
       .filter(fact => matches(fact.when, model.context))

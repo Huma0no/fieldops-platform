@@ -1,0 +1,131 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+const dataDir = path.join(__dirname, '../frontend/guided/data');
+const readJson = file => JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'));
+
+const DAIKIN = {
+  indoor: 'daikin.furnace.communicating.2',
+  coil: 'daikin.coil.communicating',
+  outdoor: 'daikin.condenser.communicating.variable',
+  thermostat: 'daikin-one',
+};
+const FRESH_AIR = ['fin180p', 'fin6-md', 'aprilaire-8145'];
+const EXTRAS = [[], ...FRESH_AIR.map(key => [key]), ['float-switch'], ...FRESH_AIR.map(key => [key, 'float-switch'])];
+const ZONED = [];
+for (const zones of [1, 2, 3]) for (const dapc of [false, true]) ZONED.push({ zones, dapc });
+const zonedItems = dapc => ['ewc-ut3000', ...(dapc ? ['ewc-dapc', 'ewc-sbd2'] : [])];
+const ALL = [
+  ...EXTRAS.map(extra => [extra, { zones: 1, dapc: false }]),
+  ...EXTRAS.flatMap(extra => ZONED.map(ctx => [[...zonedItems(ctx.dapc), ...extra], ctx])),
+];
+
+describe('Guided steps generated from rules', () => {
+  let composeSystem, buildModel, buildSteps, guideAvailable, systemWithComponentIds;
+  let profiles, rules, library;
+
+  beforeAll(async () => {
+    ({ composeSystem } = await import('../frontend/guided/src/compose.mjs'));
+    ({ buildModel } = await import('../frontend/guided/src/model.mjs'));
+    ({ buildSteps, guideAvailable } = await import('../frontend/guided/src/guide.mjs'));
+    const adapter = await import('../frontend/guided/src/profiles.mjs');
+    systemWithComponentIds = adapter.systemWithComponentIds;
+    const files = readJson('profiles/index.json');
+    const byFile = Object.fromEntries(files.map(file => [file, readJson(`profiles/${file}`)]));
+    profiles = Object.fromEntries(files.map(file => [file.replace(/\.json$/, ''), byFile[file]]));
+    library = adapter.libraryFromProfiles(byFile);
+    rules = readJson('rules/index.json').map(file => readJson(`rules/${file}`));
+  });
+
+  const setup = (accessories, ctx) => {
+    const result = composeSystem({ ...DAIKIN, accessories, zones: ctx.zones, options: { dapc: ctx.dapc } }, profiles, rules);
+    expect(result).toMatchObject({ supported: true });
+    const system = systemWithComponentIds(result.system);
+    const model = buildModel(library, system, ctx);
+    return { system, model, steps: buildSteps(system.guide, model) };
+  };
+  const ids = (accessories, ctx) => setup(accessories, ctx).steps.map(step => step.id);
+  // Order markers are new in v0.2; the rest of a step must be unchanged.
+  const plain = ({ voltage: _v, phase: _p, ...step }) => ({ ...step, nodes: [...step.nodes].sort(), wires: [...step.wires].sort(), contextWires: [...step.contextWires].sort() });
+
+  it.each(ZONED)('keeps every v0.1 step (text, frame and wires) for UT3000 %o', ctx => {
+    const legacySystem = readJson('legacy/ut3000-comm.system.json');
+    const legacy = buildSteps(readJson('legacy/ut3000-comm.guide.json'), buildModel(library, legacySystem, ctx));
+    const generated = new Map(setup(zonedItems(ctx.dapc), ctx).steps.map(step => [step.id, plain(step)]));
+    for (const step of legacy) {
+      expect(generated.get(step.id)).toEqual(plain(step));
+    }
+  });
+
+  it('orders the UT3000 steps by connection type, zones consecutive, 120 V last, power-on after', () => {
+    expect(ids(zonedItems(false), { zones: 3, dapc: false })).toEqual([
+      'bus', 'tstat1', 'tstat2', 'tstat3', 'damper1', 'damper2', 'damper3', 'coilPower', 'sas', 'xfmr',
+      'coilXfmrLine', 'xfmrLine',
+    ]);
+    expect(ids(zonedItems(true), { zones: 3, dapc: true })).toEqual([
+      'bus', 'tstat1', 'tstat2', 'tstat3', 'dapcIn1', 'dapcIn2', 'dapcIn3', 'dapcOut1', 'dapcOut2', 'dapcOut3',
+      'dapcPower', 'dapcTubes', 'sbd2', 'coilPower', 'sas', 'xfmr', 'coilXfmrLine', 'xfmrLine', 'commissioning', 'autoSetup',
+    ]);
+  });
+
+  it('builds the base Daikin guide, with fresh air and float switch steps only when selected', () => {
+    expect(ids([], { zones: 1, dapc: false })).toEqual(['busDirect', 'tstat', 'coilPower', 'coilXfmrLine']);
+    expect(ids(['fin180p', 'float-switch'], { zones: 1, dapc: false })).toEqual(
+      ['busDirect', 'tstat', 'coilPower', 'freshAir', 'floatSwitch', 'coilXfmrLine']);
+    expect(ids(['ewc-ut3000', 'fin6-md'], { zones: 1, dapc: false })).toContain('freshAir');
+  });
+
+  it.each(ALL)('%j %o: offers a valid guide, no low-voltage step after a 120 V one', (accessories, ctx) => {
+    const { system, model, steps } = setup(accessories, ctx);
+    expect(guideAvailable(system.guide, model)).toBe(true);
+    expect(steps.length).toBeGreaterThan(0);
+    for (const step of steps) {
+      expect([...step.nodes].every(id => model.nodes.has(id))).toBe(true);
+      if (step.phase !== 'power-on') expect(step.wires.size).toBeGreaterThan(0);
+    }
+    const kinds = steps.map(step => step.phase === 'power-on' ? 2 : step.voltage === 'line' ? 1 : 0);
+    expect(kinds).toEqual([...kinds].sort());
+    expect(steps.filter(step => step.voltage === 'line').every(step =>
+      [...step.wires].every(id => model.wires.find(w => w.id === id).type === 'line'))).toBe(true);
+    // Per-zone steps of one type are consecutive.
+    const types = steps.map(step => step.id.replace(/\d+$/, ''));
+    const runs = types.filter((type, i) => type !== types[i - 1]);
+    expect(new Set(runs).size).toBe(runs.length);
+  });
+
+  it('gives a step only to a rule whose wires exist', () => {
+    expect(ids(zonedItems(true), { zones: 2, dapc: true }).some(id => id.startsWith('damper'))).toBe(false);
+    expect(ids([], { zones: 1, dapc: false })).not.toContain('xfmrLine');
+    expect(ids(zonedItems(false), { zones: 1, dapc: false })).not.toContain('freshAir');
+    for (const rule of rules) {
+      const wired = (rule.contributes.wires ?? []).length + (rule.contributes.wireTemplates?.perZone ?? []).length;
+      expect([rule.id, wired > 0]).toEqual([rule.id, Boolean(rule.step || rule.steps)]);
+    }
+  });
+
+  it('marks only 120 V rules as line voltage', () => {
+    for (const rule of rules) {
+      const line = (rule.contributes.wires ?? []).filter(w => w.type === 'line').length;
+      expect([rule.id, rule.voltage === 'line']).toEqual([rule.id, line > 0]);
+      if (line) expect(line).toBe(rule.contributes.wires.length);
+    }
+  });
+
+  it('resolves facts of the selected accessory and the 120 V warnings', () => {
+    for (const key of FRESH_AIR) {
+      const step = setup([key], { zones: 1, dapc: false }).steps.find(s => s.id === 'freshAir');
+      expect(step.facts.find(f => f.label.en === 'Power').value).toBe(profiles[key].spec.power);
+    }
+    const steps = setup(zonedItems(false), { zones: 1, dapc: false }).steps;
+    const text = id => steps.find(s => s.id === id).notes.map(n => n.en).join(' ');
+    expect(text('coilXfmrLine')).toMatch(/power off.*never from EAC/i);
+    expect(text('xfmrLine')).toMatch(/power off.*piggyback.*Do not cut factory transformer leads/i);
+    expect(setup([], { zones: 1, dapc: false }).system.guide.map.warning.en).toMatch(/power OFF.*transformer last/);
+  });
+
+  it('keeps the v0.1 guide only as a legacy fixture, not precached', () => {
+    expect(fs.existsSync(path.join(dataDir, 'ut3000-comm.guide.json'))).toBe(false);
+    const sw = fs.readFileSync(path.join(__dirname, '../frontend/pwa/sw.js'), 'utf8');
+    expect(sw).not.toMatch(/guide\.json/);
+  });
+});

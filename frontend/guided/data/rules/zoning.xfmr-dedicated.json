@@ -11,5 +11,79 @@
       { "order": 110, "from": "xfmr.R", "to": "xf.R", "color": "red" },
       { "order": 120, "from": "xfmr.C", "to": "xf.C", "color": "blue" }
     ]
+  },
+  "step": {
+    "id": "xfmr",
+    "title": {
+      "en": "Transformer (last)",
+      "es": "Transformador (al final)"
+    },
+    "cable": {
+      "en": "18 AWG solid · 2 conductors (24V, COM)",
+      "es": "18 AWG sólido · 2 conductores (24V, COM)"
+    },
+    "notes": [
+      {
+        "en": "Dedicated 40–60 VA transformer.",
+        "es": "Transformador dedicado de 40–60 VA."
+      },
+      {
+        "en": "Primary to line voltage with over-current protection.",
+        "es": "Primario a voltaje de línea con protección contra sobrecorriente."
+      },
+      {
+        "when": {
+          "dapc": true
+        },
+        "en": "VA budget (max 60): UT3000 + DAPC 3.5 + SBD2 4.0 + dampers.",
+        "es": "Presupuesto de VA (máx. 60): UT3000 + DAPC 3.5 + SBD2 4.0 + dampers."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "xfmr.spec.rating",
+        "label": {
+          "en": "Rating",
+          "es": "Capacidad"
+        }
+      },
+      {
+        "ref": "ut3000.parts.brk.desc",
+        "label": {
+          "en": "Breaker",
+          "es": "Breaker"
+        }
+      },
+      {
+        "ref": "dapc.spec.power",
+        "when": {
+          "dapc": true
+        },
+        "label": {
+          "en": "DAPC",
+          "es": "DAPC"
+        }
+      },
+      {
+        "ref": "sbd2.spec.power",
+        "when": {
+          "dapc": true
+        },
+        "label": {
+          "en": "SBD2",
+          "es": "SBD2"
+        }
+      },
+      {
+        "ref": "ut3000.spec.damperLoad",
+        "when": {
+          "dapc": true
+        },
+        "label": {
+          "en": "Dampers",
+          "es": "Dampers"
+        }
+      }
+    ]
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "zoning.ewc-sas",
-  "order": 50,
+  "order": 75,
   "requires": { "zoneBoard": { "key": "ewc-ut3000" }, "thermostat": { "control": "communicating" } },
   "implies": ["ewc-sas"],
   "contributes": {
@@ -10,6 +10,33 @@
     "wires": [
       { "order": 210, "from": "sensor.a", "to": "sas._", "color": "black" },
       { "order": 220, "from": "sensor.b", "to": "sas._", "color": "black" }
+    ]
+  },
+  "step": {
+    "id": "sas",
+    "title": {
+      "en": "Supply air sensor (SAS)",
+      "es": "Sensor de aire de suministro (SAS)"
+    },
+    "cable": {
+      "en": "18 AWG solid · 2 conductors",
+      "es": "18 AWG sólido · 2 conductores"
+    },
+    "facts": [
+      {
+        "ref": "sas.spec.type",
+        "label": {
+          "en": "Sensor",
+          "es": "Sensor"
+        }
+      },
+      {
+        "ref": "sas.spec.test",
+        "label": {
+          "en": "Test",
+          "es": "Prueba"
+        }
+      }
     ]
   }
 }

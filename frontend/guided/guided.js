@@ -22,7 +22,6 @@ import { factRow, h, renderFicha, renderItem, sourceLine } from './src/ficha.mjs
 const DATA_FILES = {
   profiles: new URL('./data/profiles/index.json', import.meta.url),
   rules: new URL('./data/rules/index.json', import.meta.url),
-  guide: new URL('./data/ut3000-comm.guide.json', import.meta.url),
 }
 const DOUBLE_TAP_MS = 300
 
@@ -46,14 +45,11 @@ export async function mount (root, { context = null, standalone = false } = {}) 
 
   let data
   try {
-    const [profileFiles, ruleFiles, guide] = await Promise.all(
-      [loadIndexed(DATA_FILES.profiles), loadIndexed(DATA_FILES.rules), fetchJson(DATA_FILES.guide)]
-    )
+    const [profileFiles, ruleFiles] = await Promise.all([loadIndexed(DATA_FILES.profiles), loadIndexed(DATA_FILES.rules)])
     data = {
       library: libraryFromProfiles(profileFiles),
       profiles: Object.fromEntries(Object.entries(profileFiles).map(([file, profile]) => [file.replace(/\.json$/, ''), profile])),
       rules: Object.values(ruleFiles),
-      guide,
     }
     // TEMP Phase 10: the system the setup picker offers (title, zone limit).
     data.pickerSystem = compose({ dapc: false }).system
@@ -257,13 +253,15 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     if (!composed.supported) return buildUnavailable(composed)
     const guided = mode === 'guided'
     const model = buildModel(data.library, composed.system, ctx)
-    if (guided && !guideAvailable(data.guide, model)) return buildUnavailable()
+    // The guide comes from the rules of this composition (Phase 9).
+    const guide = composed.system.guide
+    if (guided && !(guide.steps.length && guideAvailable(guide, model))) return buildUnavailable()
 
     const layout = computeLayout(model)
     const drawing = renderDrawing(model, layout, { t, metrics: METRICS })
     const camera = createCamera(drawing.svg)
     const whole = { x: 0, y: 0, w: layout.width, h: layout.height }
-    const steps = guided ? buildSteps(data.guide, model) : []
+    const steps = guided ? buildSteps(guide, model) : []
     const language = getLanguage()
 
     let stepIndex = 0 // Guided: 0 = system map, 1..M = steps
@@ -463,7 +461,7 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     function renderStep () {
       const step = steps[stepIndex - 1]
       if (!step) {
-        sheetBody.appendChild(h('p', 'gd-warn', localized(data.guide.map.warning, language)))
+        sheetBody.appendChild(h('p', 'gd-warn', localized(guide.map.warning, language)))
         sheetBody.appendChild(h('p', 'gd-hint', t('guided.hint.map')))
         return
       }

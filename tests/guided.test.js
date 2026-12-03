@@ -139,7 +139,7 @@ describe('Guided UT3000 communicating install guide', () => {
   beforeAll(async () => {
     library = await loadLibrary();
     system = readJson('legacy/ut3000-comm.system.json');
-    guide = readJson('ut3000-comm.guide.json');
+    guide = readJson('legacy/ut3000-comm.guide.json');
     ({ buildModel } = await import('../frontend/guided/src/model.mjs'));
     ({ buildSteps, resolveRef, stepForNode } = await import('../frontend/guided/src/guide.mjs'));
   });

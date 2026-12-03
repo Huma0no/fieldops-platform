@@ -1,6 +1,6 @@
 {
   "id": "power.chpea-xfmr",
-  "order": 85,
+  "order": 55,
   "requires": { "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "thermostat": { "control": "communicating" }, "coil": { "key": "daikin.coil.communicating" }, "outdoor": { "control": "communicating" } },
   "implies": ["chpea-xfmr"],
   "contributes": {
@@ -9,9 +9,49 @@
     ],
     "wires": [
       { "order": 250, "from": "chpeaXfmr.PU", "to": "coil.TR1", "color": "purple" },
-      { "order": 251, "from": "chpeaXfmr.YL", "to": "coil.TH1", "color": "yellow" },
-      { "order": 252, "from": "chpeaXfmr.120", "to": "furnace.line.LINE", "color": "red", "type": "line" },
-      { "order": 253, "from": "chpeaXfmr.COM", "to": "furnace.line.NEUTRAL", "color": "black", "type": "line" }
+      { "order": 251, "from": "chpeaXfmr.YL", "to": "coil.TH1", "color": "yellow" }
+    ]
+  },
+  "step": {
+    "id": "coilPower",
+    "title": {
+      "en": "Coil transformer · 24 V to the coil board",
+      "es": "Transformador del coil · 24 V al board del coil"
+    },
+    "cable": {
+      "en": "Transformer kit leads · purple, yellow",
+      "es": "Cables del kit del transformador · morado, amarillo"
+    },
+    "notes": [
+      {
+        "en": "Purple → TR1, yellow → TH1 on the coil board.",
+        "es": "Morado → TR1, amarillo → TH1 en el board del coil."
+      },
+      {
+        "warn": true,
+        "en": "Never feed the coil board from furnace R/C.",
+        "es": "Nunca alimentes el board del coil desde R/C del furnace."
+      },
+      {
+        "en": "Green lead to cabinet / field ground.",
+        "es": "Cable verde a tierra del gabinete / tierra de campo."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "chpea-xfmr.spec.rating",
+        "label": {
+          "en": "Rating",
+          "es": "Capacidad"
+        }
+      },
+      {
+        "ref": "coil.spec.power",
+        "label": {
+          "en": "Power",
+          "es": "Alimentación"
+        }
+      }
     ]
   }
 }

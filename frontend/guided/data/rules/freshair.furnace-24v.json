@@ -12,5 +12,43 @@
       { "order": 232, "from": "freshAir.R", "to": "furnace.lv.R", "color": "red" },
       { "order": 233, "from": "freshAir.C", "to": "furnace.lv.C", "color": "blue" }
     ]
+  },
+  "step": {
+    "id": "freshAir",
+    "title": {
+      "en": "Fresh air unit → furnace 24 V",
+      "es": "Unidad de aire fresco → 24 V del furnace"
+    },
+    "cable": {
+      "en": "18 AWG solid · 4 conductors (Y, W, R, C)",
+      "es": "18 AWG sólido · 4 conductores (Y, W, R, C)"
+    },
+    "notes": [
+      {
+        "en": "Y, W, R and C only, to the furnace 24 V terminals.",
+        "es": "Solo Y, W, R y C, a las terminales de 24 V del furnace."
+      },
+      {
+        "warn": true,
+        "en": "Furnace Y and W output in communicating mode is not in the manual and not verified: measure Y–C on a cooling call and W–C on a heat call.",
+        "es": "La salida de Y y W del furnace en modo comunicante no está en el manual ni verificada: mide Y–C en llamada de frío y W–C en llamada de calor."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "@freshAir.spec.power",
+        "label": {
+          "en": "Power",
+          "es": "Alimentación"
+        }
+      },
+      {
+        "ref": "furnace.blocks.lv.terminals.Y.exp",
+        "label": {
+          "en": "Furnace Y",
+          "es": "Y del furnace"
+        }
+      }
+    ]
   }
 }

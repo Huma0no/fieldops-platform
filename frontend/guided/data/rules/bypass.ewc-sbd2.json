@@ -13,5 +13,93 @@
       { "order": 190, "from": "taps.S2", "to": "sbd2.P", "type": "tube" },
       { "order": 200, "from": "taps.R2", "to": "sbd2.M", "type": "tube" }
     ]
-  }
+  },
+  "steps": [
+    {
+      "id": "sbd2",
+      "when": {
+        "dapc": true
+      },
+      "title": {
+        "en": "SBD2 bypass ← DAPC R/C",
+        "es": "Bypass SBD2 ← DAPC R/C"
+      },
+      "frame": [
+        "sbd2",
+        "dapcPwr",
+        "taps"
+      ],
+      "wires": [
+        "sbd2~dapcPwr",
+        "sbd2~taps"
+      ],
+      "cable": {
+        "en": "18 AWG · 2 conductors (2 +, 1 −) · 2 pitot tubes",
+        "es": "18 AWG · 2 conductores (2 +, 1 −) · 2 tubos pitot"
+      },
+      "notes": [
+        {
+          "en": "24 VAC constant. Never power it from a damper output.",
+          "es": "24 VAC constantes. Nunca lo alimentes desde una salida de damper."
+        },
+        {
+          "en": "Pitots within 2 ft of the air handler: supply → +, return → −.",
+          "es": "Pitots a menos de 2 ft del air handler: suministro → +, retorno → −."
+        },
+        {
+          "warn": true,
+          "en": "The SBD2 starts CLOSED (yellow LED blinking) until Auto Setup runs.",
+          "es": "El SBD2 arranca CERRADO (LED amarillo parpadeando) hasta que se corre Auto Setup."
+        }
+      ],
+      "facts": [
+        {
+          "ref": "sbd2.spec.power",
+          "label": {
+            "en": "Power",
+            "es": "Consumo"
+          }
+        },
+        {
+          "ref": "sbd2.spec.tubes",
+          "label": {
+            "en": "Tubes",
+            "es": "Tubos"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autoSetup",
+      "phase": "power-on",
+      "when": {
+        "dapc": true
+      },
+      "title": {
+        "en": "Recommended · SBD2 Auto Setup",
+        "es": "Recomendado · Auto Setup del SBD2"
+      },
+      "frame": [
+        "sbd2",
+        "taps"
+      ],
+      "wires": [],
+      "facts": [
+        {
+          "ref": "sbd2.autoSetup.before",
+          "label": {
+            "en": "Before",
+            "es": "Antes"
+          }
+        },
+        {
+          "ref": "sbd2.autoSetup.steps",
+          "label": {
+            "en": "Steps",
+            "es": "Pasos"
+          }
+        }
+      ]
+    }
+  ]
 }

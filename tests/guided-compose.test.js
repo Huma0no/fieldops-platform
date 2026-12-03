@@ -31,7 +31,7 @@ describe('Guided composer', () => {
     profiles = Object.fromEntries(files.map(file => [file.replace(/\.json$/, ''), readJson(`profiles/${file}`)]));
     library = adapter.libraryFromProfiles(Object.fromEntries(files.map(file => [file, readJson(`profiles/${file}`)])));
     rules = readJson('rules/index.json').map(file => readJson(`rules/${file}`));
-    guide = readJson('ut3000-comm.guide.json');
+    guide = readJson('legacy/ut3000-comm.guide.json');
   });
 
   const compose = (selection, { p = profiles, r = rules } = {}) => composeSystem(selection, p, r);

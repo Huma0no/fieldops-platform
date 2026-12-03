@@ -15,5 +15,53 @@
       { "order": 50, "from": "outdoor.1", "to": "comm.1", "color": "green" },
       { "order": 60, "from": "outdoor.2", "to": "comm.2", "color": "yellow" }
     ]
+  },
+  "step": {
+    "id": "busDirect",
+    "title": {
+      "en": "Communicating bus · coil and outdoor",
+      "es": "Bus comunicante · coil y exterior"
+    },
+    "cable": {
+      "en": "Coil harness · 4 conductors (1, 2, R, C) · outdoor: 18 AWG solid, 1 and 2",
+      "es": "Arnés del coil · 4 conductores (1, 2, R, C) · exterior: 18 AWG sólido, 1 y 2"
+    },
+    "notes": [
+      {
+        "en": "Coil board harness to the furnace board: 1 black, 2 gray, R red, C blue.",
+        "es": "Arnés del board del coil al board del furnace: 1 negro, 2 gris, R rojo, C azul."
+      },
+      {
+        "en": "The outdoor unit needs only 1 and 2.",
+        "es": "La unidad exterior solo necesita 1 y 2."
+      },
+      {
+        "en": "Without a zone board the thermostat lands on the coil board, not on the furnace (CHPEA fig. 30).",
+        "es": "Sin board de zonas, el termostato va al board del coil, no al furnace (CHPEA fig. 30)."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "coil.spec.harness",
+        "label": {
+          "en": "Harness",
+          "es": "Arnés"
+        }
+      },
+      {
+        "ref": "furnace.terminals.1.exp",
+        "label": {
+          "en": "Data 1 – C",
+          "es": "Data 1 – C"
+        }
+      },
+      {
+        "ref": "furnace.terminals.2.exp",
+        "label": {
+          "en": "Data 2 – C",
+          "es": "Data 2 – C"
+        }
+      }
+    ]
   }
 }

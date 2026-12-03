@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-88d5fc308b94'
+const SHELL_CACHE  = 'fieldops-shell-6ade9187a217'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -103,13 +103,13 @@ const SHELL_ASSETS = [
   '/guided/data/rules/zoning.ewc-damper.json',
   '/guided/data/rules/dapc.ewc.json',
   '/guided/data/rules/bypass.ewc-sbd2.json',
-  '/guided/data/rules/zoning.ewc-sas.json',
+  '/guided/data/rules/power.chpea-xfmr.json',
   '/guided/data/rules/freshair.furnace-24v.json',
   '/guided/data/rules/float-switch.daikin-condensate.json',
+  '/guided/data/rules/zoning.ewc-sas.json',
   '/guided/data/rules/zoning.xfmr-dedicated.json',
-  '/guided/data/rules/power.chpea-xfmr.json',
+  '/guided/data/rules/power.chpea-xfmr-primary.json',
   '/guided/data/rules/power.xfmr-dedicated-piggyback.json',
-  '/guided/data/ut3000-comm.guide.json',
 ]
 
 const CATALOG_PATHS = [

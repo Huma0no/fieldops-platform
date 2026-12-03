@@ -17,5 +17,35 @@
         { "from": "damper{n}.PO", "to": "d{n}.PO", "color": "damperPO", "when": { "dapc": false } }
       ]
     }
+  },
+  "step": {
+    "id": "damper{n}",
+    "when": {
+      "dapc": false
+    },
+    "title": {
+      "en": "Zone {n} damper",
+      "es": "Damper zona {n}"
+    },
+    "cable": {
+      "en": "18 AWG solid · 3 conductors (C, PC, PO)",
+      "es": "18 AWG sólido · 3 conductores (C, PC, PO)"
+    },
+    "notes": [
+      {
+        "warn": true,
+        "en": "Polarity: terminal order differs between the controller (C · PC · PO) and the damper (1 · 4 · 6). Match by name: 1 = COM, 4 = PO, 6 = PC.",
+        "es": "Polaridad: el orden de terminales cambia entre el controlador (C · PC · PO) y el damper (1 · 4 · 6). Conecta por nombre: 1 = COM, 4 = PO, 6 = PC."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "damper.spec.polarity",
+        "label": {
+          "en": "Damper",
+          "es": "Damper"
+        }
+      }
+    ]
   }
 }
