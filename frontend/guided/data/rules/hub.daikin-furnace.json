@@ -12,6 +12,7 @@
       { "kind": "part", "id": "btn", "label": "Buttons" }
     ],
     "blocks": [
+      { "id": "line", "type": "line", "side": "left", "terminals": ["LINE", "NEUTRAL", "EAC"] },
       { "id": "comm", "type": "comm", "side": "left", "terminals": ["1", "2", "R", "C"] },
       { "id": "lv", "type": "lv", "side": "right", "terminals": ["R", "C", "G", "W", "Y", "DH/Y2"] },
       { "id": "cond", "type": "cond", "side": "right", "terminals": ["IN", "OUT"] }

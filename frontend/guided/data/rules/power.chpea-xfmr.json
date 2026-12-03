@@ -1,0 +1,17 @@
+{
+  "id": "power.chpea-xfmr",
+  "order": 85,
+  "requires": { "indoor": { "kind": "furnace", "control": "communicating", "maker": "Daikin" }, "thermostat": { "control": "communicating" }, "coil": { "key": "daikin.coil.communicating" }, "outdoor": { "control": "communicating" } },
+  "implies": ["chpea-xfmr"],
+  "contributes": {
+    "devices": [
+      { "id": "chpeaXfmr", "order": 95, "component": "chpea-xfmr", "column": "outer", "anchor": "furnace.line", "in": ["120", "COM", "PU", "YL", "GND"], "labels": { "120": "120V RD", "COM": "COM BK", "PU": "24V PU", "YL": "24V YL", "GND": "GND GR" } }
+    ],
+    "wires": [
+      { "order": 250, "from": "chpeaXfmr.PU", "to": "coil.TR1", "color": "purple" },
+      { "order": 251, "from": "chpeaXfmr.YL", "to": "coil.TH1", "color": "yellow" },
+      { "order": 252, "from": "chpeaXfmr.120", "to": "furnace.line.LINE", "color": "red", "type": "line" },
+      { "order": 253, "from": "chpeaXfmr.COM", "to": "furnace.line.NEUTRAL", "color": "black", "type": "line" }
+    ]
+  }
+}

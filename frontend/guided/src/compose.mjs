@@ -140,14 +140,18 @@ export function composeSystem (selection, profiles, rules) {
 }
 
 // A device shows the terminals its rule lists, then every other terminal a rule
-// wires, in profile order, plus the profile terminals marked `shown` (never wired).
+// wires, in profile order, plus the profile terminals marked `shown` (never wired);
+// a block's `shown` terminals only when another terminal of that block is wired.
 function withTerminals (device, profile, wires) {
   const listed = new Set([...(device.in ?? []), ...(device.out ?? [])])
   const wired = new Set(wires.flatMap(wire => [wire.from, wire.to]))
+  const isWired = id => wired.has(`${device.id}.${id}`)
   const extra = [
-    ...Object.entries(profile.terminals ?? {}).filter(([id, fact]) => fact.shown || wired.has(`${device.id}.${id}`)).map(([id]) => id),
-    ...Object.entries(profile.blocks ?? {}).flatMap(([block, { terminals = {} }]) =>
-      Object.keys(terminals).map(id => `${block}.${id}`).filter(id => wired.has(`${device.id}.${id}`))),
+    ...Object.entries(profile.terminals ?? {}).filter(([id, fact]) => fact.shown || isWired(id)).map(([id]) => id),
+    ...Object.entries(profile.blocks ?? {}).flatMap(([block, { terminals = {} }]) => {
+      const ids = Object.keys(terminals).map(id => `${block}.${id}`)
+      return ids.some(isWired) ? ids.filter(id => isWired(id) || terminals[id.slice(block.length + 1)].shown) : []
+    }),
   ].filter(id => !listed.has(id))
   return extra.length ? { ...device, in: [...(device.in ?? []), ...extra] } : device
 }

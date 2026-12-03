@@ -30,7 +30,7 @@ describe('Guided profile files', () => {
 
   it('marks exactly the implied profiles', () => {
     expect(index().filter(file => readProfile(file).implied === true).sort()).toEqual(
-      ['ewc-damper.json', 'ewc-sas.json', 'pressure-taps.json', 'xfmr-dedicated.json']);
+      ['chpea-xfmr.json', 'ewc-damper.json', 'ewc-sas.json', 'pressure-taps.json', 'xfmr-dedicated.json']);
   });
 
   it('precaches index.json and every file it lists', async () => {
@@ -45,7 +45,7 @@ describe('Guided profile files', () => {
     const { components } = libraryFromProfiles(Object.fromEntries(index().map(file => [file, readProfile(file)])));
     expect(Object.keys(components)).toEqual(
       ['ut3000', 'dapc', 'sbd2', 'damper', 'tstat', 'furnace', 'coil', 'outdoor', 'sas', 'xfmr', 'taps',
-        'fin180p', 'fin6-md', 'aprilaire-8145', 'float-switch']);
+        'fin180p', 'fin6-md', 'aprilaire-8145', 'float-switch', 'chpea-xfmr']);
     expect(Object.values(components).every(Boolean)).toBe(true);
   });
 });

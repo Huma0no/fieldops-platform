@@ -8,7 +8,7 @@
     "type": "Communicating cased coil with EEV board",
     "comm": "Communicating 1, 2, R, C",
     "harness": "Communications harness: 1 black, 2 gray, R red, C blue (CHPEA manual p19, p29)",
-    "power": "Its own 24 VAC transformer from the coil kit, not drawn yet; never from furnace R/C, never 120 V on the coil board (CHPEA manual p17, p19)"
+    "power": "Its own 24 VAC transformer from the coil kit: purple → TR1, yellow → TH1; primary from a spare LINE / NEUTRAL spade on the furnace board. Never from furnace R/C or EAC, never 120 V on the coil board (CHPEA manual p17, p29)"
   },
   "terminals": {
     "1": {
@@ -34,6 +34,18 @@
       "desc": "From the indoor unit.",
       "exp": "0 V reference",
       "src": "CHPEA manual"
+    },
+    "TR1": {
+      "fn": "24 VAC in",
+      "desc": "Purple lead of the coil transformer secondary (TB2).",
+      "exp": "24 VAC to TH1",
+      "src": "CHPEA manual p29"
+    },
+    "TH1": {
+      "fn": "24 VAC in",
+      "desc": "Yellow lead of the coil transformer secondary (TB1).",
+      "exp": "24 VAC to TR1",
+      "src": "CHPEA manual p29"
     }
   },
   "parts": [

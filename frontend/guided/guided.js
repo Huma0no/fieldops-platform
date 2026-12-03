@@ -328,12 +328,15 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     }
 
     // A focus frames its nodes and wires plus the board items anchored to its blocks;
-    // the board footer (system LEDs, buttons) is a focus of its own.
+    // the board footer (system LEDs, buttons) is a focus of its own. A 120 V feed to a
+    // node outside the focus is shown but not framed.
     function target () {
       if (!focus) return whole
       if (focus.footer) return layout.footer
       const items = model.boardItems.filter(itemInFocus).map(item => layout.itemRects.get(item.key))
-      return boundsOf(layout, focus.nodes, focus.wires, items)
+      const framed = model.wires.filter(w => focus.wires.has(w.id) &&
+        (w.type !== 'line' || (focus.nodes.has(w.from.node) && focus.nodes.has(w.to.node)))).map(w => w.id)
+      return boundsOf(layout, focus.nodes, framed, items)
     }
 
     function itemInFocus (item) {
@@ -520,15 +523,16 @@ export async function mount (root, { context = null, standalone = false } = {}) 
       if (fact.alt) sheetBody.appendChild(factRow(t('guided.fact.alternate'), fact.alt))
       if (node.unusedInSetup || (terminal.unused && !fact.shown)) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsed')))
       if (node.idle) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsedHere')))
+      const connections = terminalConnections(model, node.id, terminal.id)
+      if (connections.some(({ wire }) => wire.type === 'line')) sheetBody.appendChild(h('p', 'gd-warn', t('guided.lineVoltage')))
 
       sheetBody.appendChild(h('p', 'gd-label', t('guided.fact.connects')))
-      const connections = terminalConnections(model, node.id, terminal.id)
       if (!connections.length) sheetBody.appendChild(h('p', 'gd-desc', t('guided.fact.noConnection')))
       for (const { wire, other } of connections) {
         const otherNode = model.nodes.get(other.node)
         const otherTerminal = otherNode.terminals.find(term => term.id === other.terminal)
         const row = h('p', 'gd-connection')
-        const swatch = h('span', `gd-swatch${wire.type === 'tube' ? ' gd-swatch--tube' : ''}`)
+        const swatch = h('span', `gd-swatch${wire.type === 'tube' ? ' gd-swatch--tube' : ''}${wire.type === 'line' ? ' gd-swatch--line' : ''}`)
         if (wire.type !== 'tube') swatch.style.background = WIRE_COLORS[wire.color] ?? '#888'
         swatch.setAttribute('aria-label', wire.type === 'tube' ? t('guided.tube') : wire.color)
         row.append(swatch, document.createTextNode(`${nodeTitle(otherNode)} · ${terminalLabel(otherNode, otherTerminal, t)}`))
@@ -633,6 +637,7 @@ const STYLES = `
 .gd-connection{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-1);font-size:var(--text-sm);}
 .gd-swatch{flex:0 0 18px;height:8px;border-radius:4px;box-shadow:0 0 0 1px #5a5e64;}
 .gd-swatch--tube{background:#c9cdd2;box-shadow:0 0 0 2px #8d939a;}
+.gd-swatch--line{box-shadow:0 0 0 2px #c2410c;}
 .gd-source{margin:var(--space-2) 0 0;font-family:var(--fo-font-mono);font-size:var(--text-xs);color:var(--fo-ink-soft);}
 .gd-source--step{margin:0 0 var(--space-2);}
 .gd-source--field{color:var(--fo-no);font-weight:700;}
@@ -704,6 +709,9 @@ const STYLES = `
 .gd-wire.gd-sel .gd-wire-halo{stroke-width:8.4;}
 .gd-wire.gd-sel .gd-wire-outline{stroke-width:5.6;}
 .gd-wire.gd-sel .gd-wire-core{stroke-width:3.6;}
+.gd-wire--line .gd-wire-outline{stroke:#c2410c;stroke-width:5;}
+.gd-wire--line .gd-wire-core{stroke-dasharray:6 3;}
+.gd-wire--line.gd-emph .gd-wire-outline,.gd-wire--line.gd-sel .gd-wire-outline{stroke-width:6.4;}
 .gd-term.gd-sel .gd-hit{fill:rgba(181,100,30,.18);}
 .gd-term.gd-sel .gd-pin{fill:#b5641e;}
 .gd-map .gd-node.gd-target>.gd-box{stroke:#b5641e;stroke-width:1.6;}

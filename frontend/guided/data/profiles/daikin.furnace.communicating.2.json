@@ -38,6 +38,34 @@
     "comm": {
       "title": "COMMUNICATING"
     },
+    "line": {
+      "title": "120 V · POWER OFF",
+      "short": "120V",
+      "silk": {
+        "EAC": "switched"
+      },
+      "terminals": {
+        "LINE": {
+          "fn": "120 VAC line",
+          "desc": "Line voltage — power off before connecting. LINE quick-connects on the control board, fed through the blower door switch. Transformer primaries land here: the CHPEA transformer on a spare spade. Never from EAC.",
+          "exp": "120 VAC to NEUTRAL with the blower door closed",
+          "src": "DR96TC/DD96TC manual p31, p52; spare spades: field practice"
+        },
+        "NEUTRAL": {
+          "fn": "Neutral",
+          "desc": "Line voltage — power off before connecting. NEUTRAL quick-connects on the control board. Transformer primary commons land here, same as LINE.",
+          "exp": "About 0 VAC to ground",
+          "src": "DR96TC/DD96TC manual p38, p52; spare spades: field practice"
+        },
+        "EAC": {
+          "fn": "Switched — do not use for transformers",
+          "desc": "Line voltage accessory output for an electronic air cleaner, 1.0 A max at 120 VAC. It is powered only with the circulating fan, so a transformer fed here loses power when the blower stops.",
+          "exp": "120 VAC only while the blower runs",
+          "src": "DR96TC/DD96TC manual p38",
+          "shown": true
+        }
+      }
+    },
     "lv": {
       "title": "24 V TERMINALS",
       "short": "24V",
