@@ -14,14 +14,27 @@ import { METRICS, boundsOf, computeLayout } from './src/layout.mjs'
 import { createCamera, fitBox } from './src/camera.mjs'
 import { WIRE_COLORS, nodeSubtitle, renderDrawing, terminalLabel } from './src/render.mjs'
 import { buildSteps, guideAvailable, localized, stepForNode } from './src/guide.mjs'
+import { libraryFromProfiles } from './src/profiles.mjs'
 import { factRow, h, renderFicha, renderItem, sourceLine } from './src/ficha.mjs'
 
 const DATA_FILES = {
-  library: new URL('./data/guided-component-library.v0.1.json', import.meta.url),
+  profiles: new URL('./data/profiles/index.json', import.meta.url),
   system: new URL('./data/ut3000-comm.system.json', import.meta.url),
   guide: new URL('./data/ut3000-comm.guide.json', import.meta.url),
 }
 const DOUBLE_TAP_MS = 300
+
+async function fetchJson (url) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.json()
+}
+
+async function loadLibrary () {
+  const files = await fetchJson(DATA_FILES.profiles)
+  const profiles = await Promise.all(files.map(file => fetchJson(new URL(file, DATA_FILES.profiles))))
+  return libraryFromProfiles(Object.fromEntries(files.map((file, i) => [file, profiles[i]])))
+}
 
 export async function mount (root, { context = null, standalone = false } = {}) {
   injectStyles()
@@ -31,10 +44,7 @@ export async function mount (root, { context = null, standalone = false } = {}) 
   let data
   try {
     const [library, system, guide] = await Promise.all(
-      [DATA_FILES.library, DATA_FILES.system, DATA_FILES.guide].map(url => fetch(url).then(res => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      }))
+      [loadLibrary(), fetchJson(DATA_FILES.system), fetchJson(DATA_FILES.guide)]
     )
     data = { library, system, guide }
   } catch (err) {

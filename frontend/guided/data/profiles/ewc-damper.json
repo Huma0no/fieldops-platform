@@ -1,0 +1,35 @@
+{
+  "implied": true,
+  "name": "Ultra-Zone damper",
+  "maker": "EWC Controls",
+  "kind": "zone-damper",
+  "status": "pending",
+  "src": "UT3000 manual",
+  "pending": "Damper/actuator manual not received yet (manual override, position indicator, stroke time).",
+  "terminals": {
+    "COM": {
+      "fn": "COM (1)",
+      "desc": "24 VAC common.",
+      "exp": "0 V reference",
+      "src": "UT3000 manual"
+    },
+    "PC": {
+      "fn": "PC (6)",
+      "desc": "Power to close.",
+      "exp": "24 VAC to COM while closing",
+      "src": "UT3000 manual"
+    },
+    "PO": {
+      "fn": "PO (4)",
+      "desc": "Power to open.",
+      "exp": "24 VAC to COM while opening",
+      "src": "UT3000 manual"
+    }
+  },
+  "spec": {
+    "load": "26 mA",
+    "polarity": "1 = COM, 4 = PO, 6 = PC (order differs between devices)"
+  },
+  "parts": [],
+  "leds": []
+}

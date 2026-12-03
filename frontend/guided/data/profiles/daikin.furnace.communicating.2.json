@@ -1,0 +1,57 @@
+{
+  "name": "Daikin DR96TC furnace",
+  "maker": "Daikin",
+  "kind": "furnace",
+  "status": "ok",
+  "src": "DR96TC/DD96TC manual",
+  "spec": {
+    "type": "Two-stage gas furnace, 96% (DR96TC / DD96TC series)",
+    "comm": "Communicating 1, 2, R, C"
+  },
+  "terminals": {
+    "1": {
+      "fn": "Data 1",
+      "desc": "Communicating bus line 1.",
+      "exp": "2.3 VDC to C (with CAPE coil)",
+      "src": "UT3000 manual"
+    },
+    "2": {
+      "fn": "Data 2",
+      "desc": "Communicating bus line 2.",
+      "exp": "1.7 VDC to C (with CAPE coil)",
+      "src": "UT3000 manual"
+    },
+    "R": {
+      "fn": "24 VAC",
+      "desc": "Furnace 24 VAC.",
+      "exp": "24 VAC (to C)",
+      "src": "DR96TC/DD96TC manual"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "Furnace common.",
+      "exp": "0 V reference",
+      "src": "DR96TC/DD96TC manual"
+    }
+  },
+  "parts": [
+    {
+      "id": "btn",
+      "type": "buttons",
+      "title": "Control board push buttons",
+      "desc": "Left / center / right buttons to browse and set options on the 7-segment display.",
+      "src": "DR96TC/DD96TC manual"
+    }
+  ],
+  "leds": [
+    {
+      "id": "seg",
+      "color": "7-segment",
+      "title": "7-segment display",
+      "states": {
+        "code": "Status and fault codes (see furnace manual)"
+      },
+      "src": "DR96TC/DD96TC manual"
+    }
+  ]
+}

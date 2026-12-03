@@ -1,0 +1,36 @@
+{
+  "implied": true,
+  "name": "Duct pressure taps",
+  "maker": "—",
+  "kind": "pressure-taps",
+  "status": "ok",
+  "src": "DAPC manual",
+  "terminals": {
+    "S": {
+      "fn": "Supply tap → DAPC",
+      "desc": "Supply plenum tap for the DAPC.",
+      "exp": "Static pressure",
+      "src": "DAPC manual"
+    },
+    "R": {
+      "fn": "Return tap → DAPC",
+      "desc": "Return plenum tap for the DAPC.",
+      "exp": "Static pressure",
+      "src": "DAPC manual"
+    },
+    "S2": {
+      "fn": "Supply pitot → SBD2 (+)",
+      "desc": "Within 2 ft of the air handler, center line, arrow with airflow.",
+      "exp": "Static pressure",
+      "src": "SBD2 submittal"
+    },
+    "R2": {
+      "fn": "Return pitot → SBD2 (−)",
+      "desc": "Within 2 ft of the air handler, center line, arrow with airflow.",
+      "exp": "Static pressure",
+      "src": "SBD2 submittal"
+    }
+  },
+  "parts": [],
+  "leds": []
+}
