@@ -2,6 +2,7 @@
   "name": "Daikin One Touch",
   "maker": "Daikin",
   "kind": "thermostat",
+  "control": "communicating",
   "status": "ok",
   "src": "Daikin One Touch guide",
   "spec": {

@@ -29,7 +29,8 @@ describe('PWA shell versioning', () => {
       ...filesUnder('src', ['.js', '.mjs']),
       '/guided/guided.js',
       ...filesUnder('guided/src', ['.mjs']),
-      ...filesUnder('guided/data', ['.json']),
+      // data/legacy holds test fixtures, not shipped data.
+      ...filesUnder('guided/data', ['.json']).filter(file => !file.startsWith('/guided/data/legacy/')),
     ];
     expect(shipped.filter(file => !listed.has(file))).toEqual([]);
   });

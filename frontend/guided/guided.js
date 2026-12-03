@@ -3,7 +3,7 @@
  * Guided module entry point. Standalone page and (later) FieldOps both call mount().
  *
  *   mount(rootEl, { context: { zones, dapc, equipment? } | null, standalone: boolean })
- *   equipment = { board, thermostat } from the call; it decides whether the guide is offered.
+ *   equipment = { board, thermostat } from the call; it decides which system is composed.
  *
  * The module never calls the FieldOps API; it only reads its own data files.
  */
@@ -14,12 +14,14 @@ import { METRICS, boundsOf, computeLayout } from './src/layout.mjs'
 import { createCamera, fitBox } from './src/camera.mjs'
 import { WIRE_COLORS, nodeSubtitle, renderDrawing, terminalLabel } from './src/render.mjs'
 import { buildSteps, guideAvailable, localized, stepForNode } from './src/guide.mjs'
-import { libraryFromProfiles } from './src/profiles.mjs'
+import { composeSystem } from './src/compose.mjs'
+import { ASSUMED_PROFILES, selectionFromContext } from './src/selection.mjs'
+import { libraryFromProfiles, systemWithComponentIds } from './src/profiles.mjs'
 import { factRow, h, renderFicha, renderItem, sourceLine } from './src/ficha.mjs'
 
 const DATA_FILES = {
   profiles: new URL('./data/profiles/index.json', import.meta.url),
-  system: new URL('./data/ut3000-comm.system.json', import.meta.url),
+  rules: new URL('./data/rules/index.json', import.meta.url),
   guide: new URL('./data/ut3000-comm.guide.json', import.meta.url),
 }
 const DOUBLE_TAP_MS = 300
@@ -30,10 +32,11 @@ async function fetchJson (url) {
   return res.json()
 }
 
-async function loadLibrary () {
-  const files = await fetchJson(DATA_FILES.profiles)
-  const profiles = await Promise.all(files.map(file => fetchJson(new URL(file, DATA_FILES.profiles))))
-  return libraryFromProfiles(Object.fromEntries(files.map((file, i) => [file, profiles[i]])))
+// Every file an index.json lists, by file name.
+async function loadIndexed (indexUrl) {
+  const files = await fetchJson(indexUrl)
+  const contents = await Promise.all(files.map(file => fetchJson(new URL(file, indexUrl))))
+  return Object.fromEntries(files.map((file, i) => [file, contents[i]]))
 }
 
 export async function mount (root, { context = null, standalone = false } = {}) {
@@ -43,10 +46,17 @@ export async function mount (root, { context = null, standalone = false } = {}) 
 
   let data
   try {
-    const [library, system, guide] = await Promise.all(
-      [loadLibrary(), fetchJson(DATA_FILES.system), fetchJson(DATA_FILES.guide)]
+    const [profileFiles, ruleFiles, guide] = await Promise.all(
+      [loadIndexed(DATA_FILES.profiles), loadIndexed(DATA_FILES.rules), fetchJson(DATA_FILES.guide)]
     )
-    data = { library, system, guide }
+    data = {
+      library: libraryFromProfiles(profileFiles),
+      profiles: Object.fromEntries(Object.entries(profileFiles).map(([file, profile]) => [file.replace(/\.json$/, ''), profile])),
+      rules: Object.values(ruleFiles),
+      guide,
+    }
+    // TEMP Phase 10: the system the setup picker offers (title, zone limit).
+    data.pickerSystem = compose({ dapc: false }).system
   } catch (err) {
     console.error('Guided data load failed:', err)
     root.innerHTML = ''
@@ -56,28 +66,35 @@ export async function mount (root, { context = null, standalone = false } = {}) 
 
   // Thermostat count from the call; above maxZones (twinning) is not covered.
   const requestedZones = Number(context?.zones)
-  const available = guideAvailable(data.guide, context?.equipment)
-  let current = context ? normalizeContext(data.system, context) : null
+  let equipment = context?.equipment // cleared when the setup is chosen by hand
+  let current = context ? normalizeContext(data.pickerSystem, context) : null
   let setupOpen = !current
   let mode = 'guided'
   let rotateHintDismissed = false
   let fichasOpen = false
   render()
 
+  function compose (ctx) {
+    const result = composeSystem(selectionFromContext(ctx), data.profiles, data.rules)
+    return result.supported ? { ...result, system: systemWithComponentIds(result.system) } : result
+  }
+
   function render () {
     root.innerHTML = ''
     if (fichasOpen) { root.append(buildFichasHeader(), buildFichas()); return }
-    root.appendChild(buildHeader())
-    if (requestedZones > data.system.maxZones) {
-      root.appendChild(h('p', 'gd-banner', t('guided.zones.twinning', { count: requestedZones, max: data.system.maxZones })))
+    const composed = setupOpen ? null : compose({ ...current, equipment })
+    root.appendChild(buildHeader(composed))
+    const { maxZones } = data.pickerSystem
+    if (requestedZones > maxZones) {
+      root.appendChild(h('p', 'gd-banner', t('guided.zones.twinning', { count: requestedZones, max: maxZones })))
     }
-    root.appendChild(setupOpen ? buildSetup() : buildView(current))
+    root.appendChild(setupOpen ? buildSetup() : buildView(current, composed))
   }
 
-  function buildHeader () {
+  function buildHeader (composed) {
     const header = h('header', 'gd-header')
     if (setupOpen) header.appendChild(h('h1', 'gd-title', t('guided.title')))
-    else header.append(buildChip(), buildModeToggle())
+    else header.append(buildChip(composed), buildModeToggle())
     if (standalone) header.appendChild(buildLanguageToggle())
     return header
   }
@@ -115,13 +132,13 @@ export async function mount (root, { context = null, standalone = false } = {}) 
   }
 
   // Two lines so the zone count and DAPC never truncate in portrait.
-  function buildChip () {
+  function buildChip (composed) {
     const chip = h('button', 'gd-chip')
     chip.type = 'button'
     chip.setAttribute('aria-label', t('guided.setup.change'))
     chip.append(
       h('span', 'gd-chip-line', zonesText(current.zones) + (current.dapc ? t('guided.summary.dapc') : '')),
-      h('span', 'gd-chip-line gd-chip-sub', data.system.title)
+      h('span', 'gd-chip-line gd-chip-sub', composed.system?.title ?? t('guided.setup.change'))
     )
     chip.addEventListener('click', () => { setupOpen = true; render() })
     return chip
@@ -154,16 +171,16 @@ export async function mount (root, { context = null, standalone = false } = {}) 
   }
 
   function buildSetup () {
-    const draft = { zones: current?.zones ?? data.system.maxZones, dapc: current?.dapc ?? false }
+    const draft = { zones: current?.zones ?? data.pickerSystem.maxZones, dapc: current?.dapc ?? false }
     const card = h('section', 'gd-setup')
     card.appendChild(h('h2', 'gd-setup-heading', t('guided.setup.heading')))
 
     card.appendChild(h('p', 'gd-label', t('guided.setup.system')))
-    card.appendChild(h('p', 'gd-setup-system', data.system.title))
+    card.appendChild(h('p', 'gd-setup-system', data.pickerSystem.title))
 
     card.appendChild(h('p', 'gd-label', t('guided.setup.zones')))
     card.appendChild(segment(
-      Array.from({ length: data.system.maxZones }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
+      Array.from({ length: data.pickerSystem.maxZones }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
       () => draft.zones,
       value => { draft.zones = value }
     ))
@@ -178,7 +195,8 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     const start = h('button', 'gd-primary', t('guided.setup.start'))
     start.type = 'button'
     start.addEventListener('click', () => {
-      current = normalizeContext(data.system, draft)
+      current = normalizeContext(data.pickerSystem, draft)
+      equipment = null
       setupOpen = false
       render()
     })
@@ -202,17 +220,25 @@ export async function mount (root, { context = null, standalone = false } = {}) 
     return group
   }
 
+  function buildUnavailable ({ missing = [], unmatched = [] } = {}) {
+    const card = h('section', 'gd-unavailable')
+    card.appendChild(h('p', null, t('guided.unavailable')))
+    // TEMP Phase 10: assumed equipment is not on the call, so it is not named.
+    const unconnected = unmatched.filter(key => !ASSUMED_PROFILES.has(key)).map(key => data.profiles[key].name)
+    if (missing.length) card.appendChild(h('p', null, t('guided.missing', { items: missing.join(', ') })))
+    if (unconnected.length) card.appendChild(h('p', null, t('guided.unmatched', { items: unconnected.join(', ') })))
+    card.appendChild(openFichasButton('gd-primary'))
+    return card
+  }
+
   // Explore and Guided share the drawing, camera and sheet; they differ in what
   // sets the focus (a tapped group vs. the current step) and in the bottom bar.
-  function buildView (ctx) {
+  function buildView (ctx, composed) {
+    if (!composed.supported) return buildUnavailable(composed)
     const guided = mode === 'guided'
-    if (guided && !available) {
-      const card = h('section', 'gd-unavailable')
-      card.append(h('p', null, t('guided.unavailable')), openFichasButton('gd-primary'))
-      return card
-    }
+    const model = buildModel(data.library, composed.system, ctx)
+    if (guided && !guideAvailable(data.guide, model)) return buildUnavailable()
 
-    const model = buildModel(data.library, data.system, ctx)
     const layout = computeLayout(model)
     const drawing = renderDrawing(model, layout, { t, metrics: METRICS })
     const camera = createCamera(drawing.svg)

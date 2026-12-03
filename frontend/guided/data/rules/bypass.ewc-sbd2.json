@@ -1,0 +1,17 @@
+{
+  "id": "bypass.ewc-sbd2",
+  "order": 40,
+  "requires": { "accessory": [{ "key": "ewc-dapc" }, { "key": "ewc-sbd2" }] },
+  "when": { "dapc": true },
+  "contributes": {
+    "devices": [
+      { "id": "sbd2", "order": 50, "component": "ewc-sbd2", "side": "left", "column": "outer", "anchor": "xf", "in": ["2", "1", "P", "M"], "labels": { "2": "2 (+)", "1": "1 (−)", "P": "+ port", "M": "− port" } }
+    ],
+    "wires": [
+      { "order": 150, "from": "sbd2.2", "to": "dapcPwr.Rb", "color": "red" },
+      { "order": 160, "from": "sbd2.1", "to": "dapcPwr.Cb", "color": "blue" },
+      { "order": 190, "from": "taps.S2", "to": "sbd2.P", "type": "tube" },
+      { "order": 200, "from": "taps.R2", "to": "sbd2.M", "type": "tube" }
+    ]
+  }
+}

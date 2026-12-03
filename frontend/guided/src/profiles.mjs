@@ -22,3 +22,11 @@ export function libraryFromProfiles (profilesByFile) {
     ),
   }
 }
+
+// v0.1 view of a composed system: profile keys become the component ids the guide
+// and the drawing use.
+export function systemWithComponentIds (system) {
+  const ids = Object.fromEntries(Object.entries(COMPONENT_PROFILES).map(([id, file]) => [file.replace(/\.json$/, ''), id]))
+  const withId = entry => ({ ...entry, component: ids[entry.component] ?? entry.component })
+  return { ...system, board: withId(system.board), devices: system.devices.map(withId) }
+}

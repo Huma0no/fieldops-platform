@@ -3,14 +3,18 @@
 
 import { matches } from './model.mjs'
 
-// A guide is offered only when the call's equipment meets its requirements.
-// No equipment (standalone page) means the user chose the setup manually.
-export function guideAvailable (guide, equipment) {
-  if (!equipment) return true
-  return Object.entries(guide.requires ?? {}).every(([key, allowed]) => allowed.includes(equipment[key]))
+// A guide is offered only when every node and wire pair it references is in the model.
+export function guideAvailable (guide, model) {
+  return expandSteps(guide, model).every(step =>
+    step.frame.every(id => model.nodes.has(id)) &&
+    [...(step.wires ?? []), ...(step.contextWires ?? [])].every(pair => wiresBetween(model, pair).length))
 }
 
 export function buildSteps (guide, model) {
+  return expandSteps(guide, model).map(step => resolveStep(step, model))
+}
+
+function expandSteps (guide, model) {
   const ctx = model.context
   const raw = []
   for (const entry of guide.steps) {
@@ -19,7 +23,14 @@ export function buildSteps (guide, model) {
       for (const step of entry.perZone) raw.push(JSON.parse(JSON.stringify(step).replaceAll('{n}', n)))
     }
   }
-  return raw.filter(step => matches(step.when, ctx)).map(step => resolveStep(step, model))
+  return raw.filter(step => matches(step.when, ctx))
+}
+
+// "a~b": every wire between nodes a and b, in either direction.
+function wiresBetween (model, pair) {
+  const [a, b] = pair.split('~')
+  return model.wires.filter(w =>
+    (w.from.node === a && w.to.node === b) || (w.from.node === b && w.to.node === a))
 }
 
 function resolveStep (step, model) {
@@ -29,9 +40,7 @@ function resolveStep (step, model) {
   const pick = pairs => {
     const ids = new Set()
     for (const pair of pairs ?? []) {
-      const [a, b] = pair.split('~')
-      const found = model.wires.filter(w =>
-        (w.from.node === a && w.to.node === b) || (w.from.node === b && w.to.node === a))
+      const found = wiresBetween(model, pair)
       if (!found.length) throw new Error(`Guided guide: step "${step.id}" wire filter "${pair}" matches no wire`)
       for (const w of found) ids.add(w.id)
     }
