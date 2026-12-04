@@ -65,6 +65,8 @@ export function buildModel (library, system, rawContext) {
       zone: block.zone ?? null,
       title: block.zone ? libBlock.title.replace(/\bn\b/, String(block.zone)) : libBlock.title,
       silk: libBlock.silk ?? null,
+      // Dual-label block whose silk names the terminal in this setup: the board letter is dimmed.
+      silkFirst: Boolean(libBlock.silk) && libBlock.silkSetup === system.setup,
       unusedInSetup: (libBlock.unusedIn ?? []).includes(system.setup),
       inactive: Boolean(block.zone && block.zone > context.zones),
       component: system.board.component,

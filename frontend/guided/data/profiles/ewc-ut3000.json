@@ -140,6 +140,7 @@
     },
     "out": {
       "title": "COMM HVAC OUTPUT",
+      "silkSetup": "communicating",
       "silk": {
         "W": "C",
         "Y": "2",
