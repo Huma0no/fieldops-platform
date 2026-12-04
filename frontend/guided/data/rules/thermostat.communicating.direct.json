@@ -7,10 +7,10 @@
       { "id": "tstat1", "order": 80, "component": { "role": "thermostat" }, "side": "left", "column": "outer", "anchor": "comm", "in": ["1", "2", "R", "C"] }
     ],
     "wires": [
-      { "order": 70, "from": "tstat1.1", "to": "coil.1", "color": "green" },
-      { "order": 80, "from": "tstat1.2", "to": "coil.2", "color": "yellow" },
+      { "order": 70, "from": "tstat1.1", "to": "coil.1", "color": "white" },
+      { "order": 80, "from": "tstat1.2", "to": "coil.2", "color": "black" },
       { "order": 90, "from": "tstat1.R", "to": "coil.R", "color": "red" },
-      { "order": 100, "from": "tstat1.C", "to": "coil.C", "color": "white" }
+      { "order": 100, "from": "tstat1.C", "to": "coil.C", "color": "blue" }
     ]
   },
   "step": {
@@ -20,10 +20,15 @@
       "es": "Termostato → board del coil"
     },
     "cable": {
-      "en": "18 AWG solid, color-coded · 4 conductors (C, 2, 1, R)",
-      "es": "18 AWG sólido, con código de colores · 4 conductores (C, 2, 1, R)"
+      "en": "18 AWG solid · 4 conductors: R red · C blue · 1 white · 2 black",
+      "es": "18 AWG sólido · 4 conductores: R rojo · C azul · 1 blanco · 2 negro"
     },
     "notes": [
+      {
+        "warn": true,
+        "en": "Match by terminal, not by color — black is Data 2 on the field cable but Data 1 on the CHPEA harness.",
+        "es": "Conecta por terminal, no por color: el negro es Data 2 en el cable de campo pero Data 1 en el arnés del CHPEA."
+      },
       {
         "en": "Thermostat 1, 2, R, C to coil board 1, 2, R, C (CHPEA fig. 30).",
         "es": "1, 2, R, C del termostato a 1, 2, R, C del board del coil (CHPEA fig. 30)."
