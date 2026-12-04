@@ -49,15 +49,35 @@ describe('Guided equipment picker', () => {
     expect(names(lists.rest)).toEqual(expect.arrayContaining(['Ecobee', 'HZ322', 'Dehum', 'EEV Wire']));
     expect(names([...lists.call, ...lists.compatible, ...lists.rest]).filter(name => name === 'UT3000')).toHaveLength(1);
 
-    const indoor = pickerLists('indoor', context.selection, catalog, { fromCall: context.fromCall });
-    expect(names(indoor.call)).toEqual(['DR96TC0603BN', 'CHPEA3626C3']);
-    expect(indoor.compatible).toHaveLength(12 - 1 + 9 - 1);
-    expect(indoor.compatible.every(row => row.entry.profile)).toBe(true);
-    expect(indoor.rest.every(row => !row.entry.profile && !row.selectable)).toBe(true);
+    // Equipment rows are families; a call row carries the call's exact model.
+    const indoor = pickerLists('indoor', context.selection, catalog, { fromCall: context.fromCall, callModels: context.callModels });
+    expect(indoor.call.map(row => [row.entry.name, row.entry.unitType, row.model])).toEqual([
+      ['Daikin DR96TC/DD96TC', 'furnace', 'DR96TC0603BN'], ['Daikin CHPEA', 'coil', 'CHPEA3626C3'],
+    ]);
+    expect(indoor.compatible).toEqual([]);
+    expect(names(indoor.rest)).toEqual(expect.arrayContaining(['Goodman GR9S80', 'Lennox CBA25UH', 'Lennox ML180UHV (DIP SWITCH)']));
+    expect(indoor.rest.every(row => !row.entry.profile && !row.selectable && row.reason === 'noDiagram' && !row.model)).toBe(true);
+    const outdoor = pickerLists('outdoor', emptySelection(), catalog);
+    expect(names(outdoor.compatible)).toEqual(['Daikin DC6VSS']);
+    expect(names(outdoor.rest)).toEqual(expect.arrayContaining(['Goodman GLXS4BA', 'Trane 4TTR', 'Goodman GLZS4BA']));
+  });
+
+  it('groups models into families by brand and series; every model of a family has the same profile', async () => {
+    const { equipmentProfileKey } = await import('../frontend/guided/src/profile-key.mjs');
+    const snapshot = readJson('catalog.snapshot.json');
+    const families = catalog.entries.filter(entry => entry.slot !== 'accessory');
+    expect(new Set(families.map(entry => entry.name)).size).toBe(families.length);
+    for (const row of snapshot.equipment) {
+      const family = catalog.byModel.get(row.model);
+      expect(family).toBeDefined();
+      expect(family.profile).toBe(equipmentProfileKey(row) && profiles[equipmentProfileKey(row)] ? equipmentProfileKey(row) : null);
+    }
+    expect(catalog.byModel.get('DD96TC0804CN')).toMatchObject({ name: 'Daikin DR96TC/DD96TC', tab: 'indoor', unitType: 'furnace' });
+    expect(families.length).toBeLessThan(snapshot.equipment.length / 4);
   });
 
   it('lists as compatible only accessories that compose with the current selection', () => {
-    const base = pick(emptySelection(), 'DR96TC0603BN', 'CHPEA3626C3', 'DC6VSS3610', 'Daikin One');
+    const base = pick(emptySelection(), 'Daikin DR96TC/DD96TC', 'Daikin CHPEA', 'Daikin DC6VSS', 'Daikin One');
     const compatible = selection => sorted(names(pickerLists('accessories', selection, catalog).compatible));
     // No zone board: the DAPC and the bypass have no rule to connect them.
     // Selected entries that compose stay in the list, selected.
@@ -80,14 +100,20 @@ describe('Guided equipment picker', () => {
     expect(byName['EEV Wire']).toMatchObject({ selectable: false, reason: 'chargeOnly' });
     expect(byName.DAPC).toMatchObject({ selectable: true });
     expect(toggleEntry(emptySelection(), entry('Ecobee'), catalog)).toEqual(emptySelection());
-    expect(names(pickerLists('outdoor', emptySelection(), catalog).rest).length).toBeGreaterThan(50);
+    // Outdoor Show all lists families: every condenser and heat pump series except the DC6VSS.
+    expect(pickerLists('outdoor', emptySelection(), catalog).rest).toHaveLength(10);
   });
 
   it('is single-select per indoor kind and for the outdoor unit, multi-select for accessories', () => {
-    let selection = pick(emptySelection(), 'DR96TC0603BN', 'CHPEA3626C3', 'DD96TC0804CN', 'DC6VSS3610', 'DC6VSS4810');
-    expect(selection).toMatchObject({ indoor: 'DD96TC0804CN', coil: 'CHPEA3626C3', outdoor: 'DC6VSS4810' });
-    selection = pick(selection, 'DD96TC0804CN');
-    expect(selection.indoor).toBeNull();
+    // A second Daikin furnace family, to show that picking one replaces the other.
+    const snapshot = readJson('catalog.snapshot.json');
+    const extra = { model: 'TEST-FURNACE-1', unit_type: 'furnace', brand: 'Daikin', series: 'TEST SERIES', btu: null, control: 'communicating', stages: '2' };
+    const wider = guidedCatalog({ ...snapshot, equipment: [...snapshot.equipment, extra] }, profiles, rules);
+    const pickIn = (selection, ...list) => list.reduce((next, name) => toggleEntry(next, wider.byName.get(name), wider), selection);
+    let selection = pickIn(emptySelection(), 'Daikin DR96TC/DD96TC', 'Daikin CHPEA', 'Daikin TEST', 'Daikin DC6VSS');
+    expect(selection).toMatchObject({ indoor: 'Daikin TEST', coil: 'Daikin CHPEA', outdoor: 'Daikin DC6VSS' });
+    selection = pickIn(selection, 'Daikin TEST', 'Daikin DC6VSS');
+    expect(selection).toMatchObject({ indoor: null, coil: 'Daikin CHPEA', outdoor: null });
 
     selection = pick(emptySelection(), 'DAPC', 'Float Switch', 'FIN180P', 'FIN6-MD', 'Daikin One', 'UT3000');
     expect(selection.accessories).toEqual(['DAPC', 'Float Switch', 'FIN6-MD', 'Daikin One', 'UT3000']);
@@ -96,7 +122,7 @@ describe('Guided equipment picker', () => {
   });
 
   it('shows the zones row only with a zone board; zones follow the call thermostats, capped at the limit', () => {
-    const base = pick(emptySelection(), 'DR96TC0603BN', 'Daikin One');
+    const base = pick(emptySelection(), 'Daikin DR96TC/DD96TC', 'Daikin One');
     expect(zonesRow(base, catalog)).toBeNull();
     const zoned = toggleEntry(base, entry('UT3000'), catalog, { thermostats: 2 });
     expect(zoned.zones).toBe(2);
@@ -108,7 +134,8 @@ describe('Guided equipment picker', () => {
 
   it('draws the same diagram for the same selection from the call and from the manual picker', () => {
     const fromCall = contextFromCall(call, catalog).selection;
-    const byHand = { ...pick(emptySelection(), 'Daikin One', 'DC6VSS3610', 'UT3000', 'CHPEA3626C3', 'Float Switch', 'DAPC', 'FIN180P', 'DR96TC0603BN'), zones: 2 };
+    // By hand, a family is enough: the profile is per family.
+    const byHand = { ...pick(emptySelection(), 'Daikin One', 'Daikin DC6VSS', 'UT3000', 'Daikin CHPEA', 'Float Switch', 'DAPC', 'FIN180P', 'Daikin DR96TC/DD96TC'), zones: 2 };
     const a = compose(fromCall);
     expect(a.supported).toBe(true);
     expect(compose(byHand)).toEqual(a);

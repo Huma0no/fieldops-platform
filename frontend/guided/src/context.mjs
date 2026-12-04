@@ -4,11 +4,12 @@
 //
 //   call = { label, systems: [{ indoor, outdoor, coil }], items: [{ name, category, quantity }] }
 //
-// Returns { systemIndex, systemCount, selection, fromCall, notices, thermostats, zoneLimit }:
-//   fromCall  catalog names on the call (selected or not), in call order
-//   notices   { type: notInCatalog | noDiagram | chargeOnly, name, tab }
+// Returns { systemIndex, systemCount, selection, fromCall, callModels, notices, thermostats, zoneLimit }:
+//   fromCall    catalog names on the call (selected or not), in call order; equipment by family
+//   callModels  family name → the call's exact model
+//   notices     { type: notInCatalog | noDiagram | chargeOnly, name, tab }
 
-import { boardOf, findEntry, kindOf, zoneLimit } from './catalog.mjs'
+import { boardOf, findItem, findModel, kindOf, zoneLimit } from './catalog.mjs'
 import { SINGLE_KINDS, addEntry, emptySelection } from './picker.mjs'
 
 const ITEM_CATEGORIES = new Set(['thermostat', 'accessory'])
@@ -18,12 +19,15 @@ export function contextFromCall (call, catalog, systemIndex = 0) {
   const system = systems[systemIndex] ?? {}
   let selection = emptySelection()
   const fromCall = []
+  const callModels = {}
   const notices = []
   let thermostats = 0
 
-  const take = (name, tab) => {
-    const entry = findEntry(catalog, name)
+  const take = (name, tab, equipment = false) => {
+    const found = equipment ? findModel(catalog, name) : null
+    const entry = equipment ? found?.family : findItem(catalog, name)
     if (!entry) { notices.push({ type: 'notInCatalog', name, tab }); return }
+    if (found) callModels[entry.name] = found.model
     if (entry.chargeOnly) { notices.push({ type: 'chargeOnly', name: entry.name, tab }); return }
     if (!fromCall.includes(entry.name)) fromCall.push(entry.name)
     if (!entry.profile) { notices.push({ type: 'noDiagram', name: entry.name, tab }); return }
@@ -36,7 +40,7 @@ export function contextFromCall (call, catalog, systemIndex = 0) {
   }
 
   for (const slot of ['indoor', 'coil', 'outdoor']) {
-    if (system[slot]) take(system[slot], slot === 'outdoor' ? 'outdoor' : 'indoor')
+    if (system[slot]) take(system[slot], slot === 'outdoor' ? 'outdoor' : 'indoor', true)
   }
   for (const item of call?.items ?? []) {
     if (!ITEM_CATEGORIES.has(item.category)) continue
@@ -46,14 +50,15 @@ export function contextFromCall (call, catalog, systemIndex = 0) {
 
   const limit = zoneLimit(boardOf(selection, catalog), catalog.rules)
   selection.zones = limit > 1 ? Math.min(Math.max(thermostats, 1), limit) : 1
-  return { systemIndex, systemCount: systems.length, selection, fromCall, notices, thermostats, zoneLimit: limit }
+  return { systemIndex, systemCount: systems.length, selection, fromCall, callModels, notices, thermostats, zoneLimit: limit }
 }
 
 // Selector labels: "{n} · {tons} ton" from the outdoor model's btu ("{n}" if
 // unknown), and the system's models (outdoor · indoor · coil).
 export function systemLabels (call, catalog) {
   return (call?.systems ?? []).map((system, i) => {
-    const btu = Number(findEntry(catalog, system.outdoor)?.btu)
+    const found = findModel(catalog, system.outdoor)
+    const btu = Number(found && catalog.models.get(found.model)?.btu)
     const tons = btu > 0 ? Math.round(btu / 6000) / 2 : null
     return {
       label: tons ? `${i + 1} · ${tons} ton` : String(i + 1),
