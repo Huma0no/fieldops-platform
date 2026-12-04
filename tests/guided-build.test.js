@@ -75,6 +75,8 @@ describe('Standalone Guided build', () => {
     for (const route of ['/', '/index.html', '/sw.js', '/manifest.webmanifest']) {
       expect(headers).toMatch(new RegExp(`^${route.replace(/[.*/]/g, '\\$&')}\\n  Cache-Control: no-cache$`, 'm'));
     }
+    // Netlify serves .webmanifest as octet-stream unless told.
+    expect(headers).toMatch(/^\/manifest\.webmanifest\n  Cache-Control: no-cache\n  Content-Type: application\/manifest\+json$/m);
   });
 
   it('installs as "Guided" from the page and registers the service worker only over HTTPS', () => {
