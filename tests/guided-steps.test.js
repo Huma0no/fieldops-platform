@@ -129,15 +129,16 @@ describe('Guided steps generated from rules', () => {
     expect(sw).not.toMatch(/guide\.json/);
   });
 
-  // Kristo's crews (2026-12-03): field cable R red, C blue, 1 white, 2 black; the CHPEA harness keeps its own.
+  // Kristo (2026-12-03): field cable R red, C blue, 1 black, 2 white (drawn gray), the same as the CHPEA harness.
   describe('field communicating cable', () => {
-    const FIELD = { 1: 'white', 2: 'black', R: 'red', C: 'blue' };
-    const HARNESS = { 1: 'black', 2: 'gray', R: 'red', C: 'blue' };
+    const FIELD = { 1: 'black', 2: 'gray', R: 'red', C: 'blue' };
+    const HARNESS = FIELD;
     const colorsOf = (model, test) => model.wires.filter(test).map(w => [w.id, w.color]).sort();
     const expected = (model, test, colors) => model.wires.filter(test).map(w => [w.id, colors[w.from.terminal]]).sort();
     const between = (a, b) => w => [w.from.node, w.to.node].sort().join() === [a, b].sort().join();
-    const WARN = /^Match by terminal, not by color/;
-    const warned = steps => steps.filter(step => step.notes.some(note => note.warn && WARN.test(note.en) && /^Conecta por terminal/.test(note.es))).map(step => step.id);
+    // Colors match, so no step warns to match by terminal.
+    const warned = steps => steps.filter(step => step.notes.some(note => /by terminal, not by color/.test(note.en))).map(step => step.id);
+    const graySaid = steps => steps.filter(step => /2 white wire, drawn gray/.test(step.cable?.en ?? '') && /2 cable blanco, dibujado gris/.test(step.cable?.es ?? '')).map(step => step.id);
 
     it('uses the field colors without a zone board and keeps the harness colors', () => {
       const { model, steps } = setup([], { zones: 1, dapc: false });
@@ -145,7 +146,8 @@ describe('Guided steps generated from rules', () => {
         expect(colorsOf(model, test)).toEqual(expected(model, test, FIELD));
       }
       expect(colorsOf(model, between('coil', 'comm'))).toEqual(expected(model, between('coil', 'comm'), HARNESS));
-      expect(warned(steps)).toEqual(['busDirect', 'tstat']);
+      expect(warned(steps)).toEqual([]);
+      expect(graySaid(steps)).toEqual(['busDirect', 'tstat']);
     });
 
     it.each(ZONED)('uses the field colors with UT3000 %o and keeps the harness colors', ctx => {
@@ -159,7 +161,8 @@ describe('Guided steps generated from rules', () => {
       expect(colorsOf(model, out)).toEqual(model.wires.filter(out).map(w => [w.id, FIELD[w.from.terminal]]).sort());
       expect(colorsOf(model, between('outdoor', 'coil'))).toEqual(expected(model, between('outdoor', 'coil'), FIELD));
       expect(colorsOf(model, between('coil', 'furnace'))).toEqual(expected(model, between('coil', 'furnace'), HARNESS));
-      expect(warned(steps)).toEqual(['bus']);
+      expect(warned(steps)).toEqual([]);
+      expect(graySaid(steps)).toEqual(['bus', ...Array.from({ length: ctx.zones }, (_, i) => `tstat${i + 1}`)]);
     });
   });
 

@@ -11,8 +11,8 @@
     "wireTemplates": {
       "perZone": [
         { "from": "tstat{n}.C", "to": "z{n}c.C", "color": "blue" },
-        { "from": "tstat{n}.2", "to": "z{n}c.2", "color": "black" },
-        { "from": "tstat{n}.1", "to": "z{n}c.1", "color": "white" },
+        { "from": "tstat{n}.2", "to": "z{n}c.2", "color": "gray" },
+        { "from": "tstat{n}.1", "to": "z{n}c.1", "color": "black" },
         { "from": "tstat{n}.R", "to": "z{n}c.R", "color": "red" }
       ]
     }
@@ -24,8 +24,8 @@
       "es": "Termostato zona {n}"
     },
     "cable": {
-      "en": "18 AWG solid · 4 conductors: R red · C blue · 1 white · 2 black",
-      "es": "18 AWG sólido · 4 conductores: R rojo · C azul · 1 blanco · 2 negro"
+      "en": "18 AWG solid · 4 conductors: R red · C blue · 1 black · 2 white wire, drawn gray",
+      "es": "18 AWG sólido · 4 conductores: R rojo · C azul · 1 negro · 2 cable blanco, dibujado gris"
     },
     "facts": [
       {
