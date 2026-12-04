@@ -13,3 +13,8 @@ mount(document.getElementById('guided'), { standalone: true })
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(err => console.error('Guided service worker:', err))
 }
+
+// Keep the page clear of the host's badge while it is on the page (none offline).
+const badge = () => document.body.classList.toggle('host-badge', Boolean(document.getElementById('nl-badge-frame')))
+new MutationObserver(badge).observe(document.body, { childList: true })
+badge()
