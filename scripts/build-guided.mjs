@@ -47,6 +47,7 @@ const HEADERS = `/*
 
 /manifest.webmanifest
   Cache-Control: no-cache
+  Content-Type: application/manifest+json
 `
 
 // Cache first for the page's own files (all precached); the Google fonts are
