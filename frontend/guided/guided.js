@@ -812,6 +812,7 @@ const STYLES = `
 .gd-device-title{font-family:var(--fo-font-body);font-size:9.5px;font-weight:700;fill:#22252a;}
 .gd-device-sub{font-family:var(--fo-font-mono);font-size:7.5px;fill:#5d6268;}
 .gd-term-label{font-family:var(--fo-font-mono);font-size:8.5px;font-weight:700;fill:#22252a;}
+.gd-term-dim{opacity:.4;font-weight:500;}
 .gd-term-label--wide{font-family:var(--fo-font-body);font-size:7.5px;font-weight:600;}
 .gd-pin{fill:#fff;stroke:#3a3e44;stroke-width:1.2;}
 .gd-hit{fill:transparent;}

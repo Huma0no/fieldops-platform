@@ -95,12 +95,16 @@ export function renderDrawing (model, layout, { t, metrics }) {
       const hitW = split ? rect.w / 2 : rect.w
       const hitX = split && atRightEdge ? rect.x + rect.w / 2 : rect.x
       el('rect', { class: 'gd-hit', x: hitX, y: pin.y - metrics.row / 2, width: hitW, height: metrics.row }, tg)
-      el('text', {
+      const label = el('text', {
         class: terminal.id === '_' ? 'gd-term-label gd-term-label--wide' : 'gd-term-label',
         x: atRightEdge ? pin.x - 8 : pin.x + 8,
         y: pin.y + 3,
         'text-anchor': atRightEdge ? 'end' : 'start',
-      }, tg, terminalLabel(node, terminal, t))
+      }, tg, node.silkFirst && node.silk[terminal.id] ? null : terminalLabel(node, terminal, t))
+      if (node.silkFirst && node.silk[terminal.id]) {
+        el('tspan', { class: 'gd-term-dim' }, label, terminal.id)
+        label.appendChild(document.createTextNode(` · ${node.silk[terminal.id]}`))
+      }
       el('circle', { class: 'gd-pin', cx: pin.x, cy: pin.y, r: 3.2 }, tg)
       termEls.set(pinKey(node.id, terminal.id), tg)
     }

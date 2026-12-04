@@ -129,6 +129,14 @@ describe('Guided diagrams without a zone board and with accessories', () => {
       expect(terminalOf(model, 'line', 'LINE').unused).toBe(false);
     });
 
+    it('dims the board letter only on the dual-label UT3000 output in a communicating setup', () => {
+      const zoned = modelOf(['ewc-ut3000']);
+      expect(zoned.system.setup).toBe('communicating');
+      expect(zoned.nodes.get('out')).toMatchObject({ silk: { W: 'C', Y: '2', G: '1', R: 'R' }, silkFirst: true });
+      expect([...zoned.nodes.values()].filter(node => node.silkFirst).map(node => node.id)).toEqual(['out']);
+      expect(modelOf().nodes.get('line')).toMatchObject({ silk: { EAC: 'switched' }, silkFirst: false });
+    });
+
     it('shows LINE, NEUTRAL and the switched EAC on the furnace device with UT3000', () => {
       const furnace = modelOf(['ewc-ut3000']).nodes.get('furnace');
       expect(furnace.terminals.filter(t => t.id.startsWith('line.')).map(t => [t.id, t.label, t.unused])).toEqual([
