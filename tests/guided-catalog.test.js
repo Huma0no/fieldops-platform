@@ -74,7 +74,8 @@ describe('Guided catalog values', () => {
     expect(Object.fromEntries(withProfile.map(row => [row.item_name, row.wiring_profile]))).toEqual({
       'Daikin One': 'daikin-one', UT3000: 'ewc-ut3000', DAPC: 'ewc-dapc', eBypass: 'ewc-sbd2',
       FIN180P: 'fin180p', 'FIN6-MD': 'fin6-md', AprilAir: 'aprilaire-8145', 'Float Switch': 'float-switch',
-      'EEV Wire': 'none',
+      'EEV Wire': 'none', 'Weight-In-Data': 'none', 'Out of town fee': 'none', Other: 'none',
+      'LP Kit Lennox 1stg': 'none', 'LP Kit Lennox 2stg': 'none', 'LP Kit Goodman': 'none', 'F/A': 'none',
     });
     for (const row of withProfile.filter(row => row.wiring_profile !== 'none')) {
       expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);
