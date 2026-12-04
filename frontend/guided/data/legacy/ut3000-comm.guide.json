@@ -15,10 +15,13 @@
       "frame": ["out", "furnace", "coil", "outdoor"],
       "wires": ["out~furnace", "furnace~coil", "coil~outdoor"],
       "cable": {
-        "en": "18 AWG solid, color-coded · 4 conductors (C, 2, 1, R) · outdoor uses 1 and 2",
-        "es": "18 AWG sólido, con código de colores · 4 conductores (C, 2, 1, R) · la exterior usa 1 y 2"
+        "en": "18 AWG solid · 4 conductors: R red · C blue · 1 white · 2 black · outdoor: 1 white, 2 black",
+        "es": "18 AWG sólido · 4 conductores: R rojo · C azul · 1 blanco · 2 negro · exterior: 1 blanco, 2 negro"
       },
       "notes": [
+        { "warn": true,
+          "en": "Match by terminal, not by color — black is Data 2 on the field cable but Data 1 on the CHPEA harness.",
+          "es": "Conecta por terminal, no por color: el negro es Data 2 en el cable de campo pero Data 1 en el arnés del CHPEA." },
         { "en": "Daisy-chain UT3000 → furnace → CAPE coil → outdoor. Avoid making all connections at the furnace.",
           "es": "En cadena: UT3000 → furnace → serpentín CAPE → exterior. Evita hacer todas las conexiones en el furnace." },
         { "en": "The outdoor unit needs only 1 and 2.", "es": "La unidad exterior solo necesita 1 y 2." },
@@ -40,8 +43,8 @@
           "frame": ["z{n}c", "tstat{n}"],
           "wires": ["z{n}c~tstat{n}"],
           "cable": {
-            "en": "18 AWG solid, color-coded · 4 conductors (C, 2, 1, R)",
-            "es": "18 AWG sólido, con código de colores · 4 conductores (C, 2, 1, R)"
+            "en": "18 AWG solid · 4 conductors: R red · C blue · 1 white · 2 black",
+            "es": "18 AWG sólido · 4 conductores: R rojo · C azul · 1 blanco · 2 negro"
           },
           "facts": [
             { "ref": "tstat.spec.wiring", "label": { "en": "Run", "es": "Tramo" } },
