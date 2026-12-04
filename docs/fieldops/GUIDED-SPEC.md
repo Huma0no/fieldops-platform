@@ -46,7 +46,7 @@ Accessories, thermostats and zone boards don't fit the four values; their catalo
 - Equipment gains **control** and **stages**, filled per series in the seed.
 - **Coils** become catalog entries (unit type `coil`, indoor). First entries: Daikin CHPEA (9 models). Call intake, Workspace systems and My Calls keep listing only furnaces and air handlers as indoor units. Coils are selectable in the existing Coil field of Corrections and visible in the Dispatch catalog editor.
 - Accessory / thermostat / zone-board items gain an optional **wiring profile** key. An item without one (e.g. charge-only items) adds nothing to the diagram.
-- `wiring_profile = 'none'` marks a **charge-only** item: never drawn and never reported as missing. `EEV Wire` (the charge for the two CHPEA harnesses, which are already drawn) is `none` (Kristo, 2026-12-03; migration 039 and the seed). `NULL` means no diagram yet.
+- `wiring_profile = 'none'` marks a **charge-only** item: never drawn and never reported as missing. `none` items (Kristo, 2026-12-03; migration 039 and the seed): `EEV Wire` (the charge for the two CHPEA harnesses, which are already drawn), Weight-In-Data, Out of town fee, Other, the three LP kits and F/A (obsolete fresh-air damper). `NULL` means no diagram yet; RDS (refrigerant detection), Bypass (HZ322 barometric) and Trane Harness stay `NULL`: wired devices for later.
 - Phase 8 sets the profile key of four existing items and adds none: `FIN180P` → `fin180p`, `FIN6-MD` → `fin6-md`, `AprilAir` → `aprilaire-8145` (always the 8145), `Float Switch` → `float-switch` (migration 039 and the seed). The FieldOps review of these items is parked until after the pilot.
 - Editing the new fields in Dispatch → Catalog is **parked until after the pilot**; until then they change only through the seed/migration.
 
@@ -146,21 +146,22 @@ mount(root, { call: { label, systems: [{ indoor, outdoor, coil }], items: [{ nam
 The module computes the context **every time Guided opens** (and on Change), never from a stale saved one: FieldOps reads the call from the device draft (Workspace edits), else the server detail; the copy stored on the device is used only to open the last call offline.
 
 - **Catalog → profiles.** Equipment resolves through `equipmentProfileKey`; items through `wiring_profile`. A profile key with no profile file counts as no diagram.
-- **From the call.** The selected system's indoor, coil and outdoor models, and every thermostat / accessory item with a diagram, are preselected. Of a single-select kind (thermostat, zone board, fresh air) the first one on the call is selected; the others stay listed as call items.
+- **Families.** Equipment is picked by **family** (brand + series; display name drops "SERIES" and keeps the catalog's variants, e.g. "Daikin DR96TC/DD96TC", "Daikin CHPEA", "Daikin DC6VSS"). Every model of a family has the same profile (test), so a family is enough to compose. A call's model selects its family and is kept for display.
+- **From the call.** The families of the selected system's indoor, coil and outdoor models, and every thermostat / accessory item with a diagram, are preselected. The SBD2 is drawn only when eBypass is on the call (no assumed equipment). Of a single-select kind (thermostat, zone board, fresh air) the first one on the call is selected; the others stay listed as call items.
 - **Zones.** With a zone board: the total thermostat quantity across all thermostat items, capped at the board's limit (the rule's `maxZones`), editable 1 · 2 · 3; above the limit the twinning note stays. Without a zone board: one thermostat per system.
-- **Call items Guided cannot draw.** A model or item not in the catalog → "Not in catalog: X"; one without profile data → "No diagram yet for: X" (Dehum, Ecobee, Goodman equipment…); charge-only items → one muted line "On the call, not drawn: EEV Wire (charge only)". Fixes are ignored.
-- **Multi-system visits.** A system selector, labelled "{n} · {tons} ton" (tons from the outdoor model's catalog btu, e.g. 36000 → 3; "{n}" alone if unknown), with one muted line below naming the system's models: outdoor · indoor · coil. The number is the identifier (calls carry no system location; tonnage is the only hint, and equal tonnage is fine). Visit accessories are not assigned to systems: all of them are shown on the selected system (open item).
+- **Call items Guided cannot draw.** A model or item not in the catalog → "Not in catalog: X"; one without profile data → "No diagram yet for: X" (Dehum, Ecobee, Goodman GLXS4BA…); charge-only items → one muted line "On the call, not drawn: EEV Wire (charge only)". Fixes are ignored.
+- **Multi-system visits.** A system selector, labelled "{n} · {tons} ton" (tons from the outdoor model's catalog btu, e.g. 36000 → 3; "{n}" alone if unknown), with one muted line below naming the system's models: outdoor · indoor · coil. The number is the identifier (calls carry no system location; tonnage is the only hint, and equal tonnage is fine). Visit accessories are not assigned to systems: all of them are shown on the selected system (open item). The selector keeps the call's exact models and tonnage; with no call there is no selector.
 
 ### Equipment picker
 
 Header: the call chip (address · Change, from FieldOps) and, for a multi-system call, the system selector. Tabs: **Indoor** (furnaces, air handlers, coils) · **Outdoor** · **Accessories** (thermostats, zone boards, accessories). Each tab, top to bottom:
 
-1. **Call items**, preselected, tagged "From call"; those not in the catalog or without a diagram are greyed with the reason.
+1. **Call items**, preselected, tagged "From call"; those not in the catalog or without a diagram are greyed with the reason. Equipment rows are families: family name, kind below (Furnace, Coil, Condenser…), and for call items the call's exact model in muted text. A model not in the catalog asks for a family.
 2. Accessories tab only: the muted charge-only line.
-3. Divider **"Compatible with this system"**: equipment tabs list every model of the tab with a profile; the Accessories tab lists the items that, added to the current selection, compose with a wire to them (another fresh air unit is compatible as a replacement).
+3. Divider **"Compatible with this system"**: equipment tabs list every family of the tab with a profile; the Accessories tab lists the items that, added to the current selection, compose with a wire to them (another fresh air unit is compatible as a replacement).
 4. **Show all**: the rest of the tab's catalog; entries without a diagram are greyed "No diagram yet" (charge-only ones "charge only") and cannot be selected.
 
-Selection: one furnace / air handler, one coil, one outdoor unit; accessories multi-select, one thermostat kind, one zone board and one fresh air unit at a time. The zones row ("Zones · from N thermostats", 1 · 2 · 3) appears only with a zone board. Footer: selection summary + **Show diagram**.
+Selection: one furnace / air handler family, one coil family, one outdoor family; accessories multi-select, one thermostat kind, one zone board and one fresh air unit at a time. The zones row ("Zones · from N thermostats", 1 · 2 · 3) appears only with a zone board. Footer: selection summary + **Show diagram**.
 
 Flow: with an active call, Guided opens the composed diagram directly and the diagram's chip opens the picker. An unsupported selection opens the picker with the reasons named (missing, not connected, conflicts). No call ("None") or the standalone page: picker first, nothing preselected. The same selection gives the same diagram from the call and from the picker (test).
 
@@ -194,8 +195,8 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 
 - **Next:** Phase 5 — public hosting + HTTPS offline test.
 - **After the pilot:** merge Guided to `main`; FieldOps second-round items 22–23; the 11 Trane outdoor models.
-- **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Lennox, Goodman, Trane — float switch in series on R); air handlers / heat pumps.
-- **Future:** "The Perfect Start Up Process"; Simulation.
+- **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Lennox, Goodman, Trane — float switch in series on R); Trane profiles (the 5TXC harness manual, `docs/Manuals/Indoor_Units/trane_5txc-installation.pdf`, is available); air handlers / heat pumps.
+- **Future:** "The Perfect Start Up Process"; Simulation; LP conversion visual guide (orifices and gas-valve spring, natural gas → LP).
 - **Pending field check:** DR96TC Y–C / W–C in communicating mode.
 
 ## Open items
@@ -210,7 +211,9 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Resolved (Kristo, 2026-12-03): not a failure — the v0.1 availability gate worked as designed; the call had no UT3000, and Change → None → Choose Setup opened the guide. v0.2 removes the fixed gate (Phases 7 and 10).
 
 - Visit accessories are not assigned to a system; multi-system houses show all accessories on the selected system.
-- Items that are charges, not equipment (Weight-In-Data, Out of town fee, Other, LP kits, RDS, Trane Harness, F/A, Bypass) are `NULL`, so a call lists them as "No diagram yet". Decide which become `none` (charge only).
+- Closed (Kristo, 2026-12-03): charge items — `none` for Weight-In-Data, Out of town fee, Other, LP kits, F/A; RDS, Bypass and Trane Harness stay `NULL`. Accepted as built: one thermostat kind per system with mixed thermostats; SBD2 only with eBypass; device draft before server on open.
+- Phase 5: `/guided/index.html` renders blank when served from the PWA dev server (the `dev:guided` server works) — investigate in Phase 5.
+- Second round: the picker footer summary ellipsizes ("+5 accessories") at 390 px.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).
 - Coil manual lists BIAS 2.8 / 2.2 generically; the profile uses the UT3000 manual's 2.3 / 1.7 for CAPE + 2-stage.
