@@ -125,6 +125,7 @@ Field practice (Kristo, 2026-12-03) is authoritative for how the crews wire. Whe
 | Bus without a zone board | Thermostat R, C, 1, 2 → coil board; coil four-wire harness → furnace; outdoor 1 and 2 → furnace | CHPEA p21 fig. 30: agrees. |
 | Bus with UT3000 | v0.1 order: UT3000 → furnace → coil → outdoor | UT3000 manual. |
 | Coil communications harness | 1 black, 2 gray, R red, C blue | CHPEA p19, p29: agrees. |
+| Field communicating cable (Kristo's crews, 2026-12-03) | R red, C blue, 1 white, 2 black: thermostat → UT3000 / coil board, UT3000 → furnace, outdoor run (1 white, 2 black) | Field practice, not a manual. Every step where it meets the CHPEA harness warns: "Match by terminal, not by color — black is Data 2 on the field cable but Data 1 on the CHPEA harness." |
 | CHPEA coil transformer | Primary red 120 V tap → furnace board LINE, black COM → NEUTRAL, on spare quick-connect spades; secondary purple → coil TR1, yellow → TH1; green to cabinet / field ground (not drawn as a wire) | CHPEA p17, p29: agrees. DR96TC p52: LINE is fed through the blower door switch. The manuals do not say how many spare spades the board has. |
 | UT3000 dedicated transformer, primary | To the same furnace board LINE / NEUTRAL through piggyback (stacked) quick-connect adapters: no spare spades remain after the CHPEA transformer. Do not cut factory transformer leads. | UT3000 manual: line voltage with over-current protection; silent on the source. |
 
@@ -171,6 +172,7 @@ Unchanged from v0.1 except where composition replaces hand-written data:
 
 - Data-driven SVG, portrait-first (360–390 px), landscape adapts, orientation never forced; dismissible "Better view in landscape" hint.
 - Real wire colors with dark outline; damper chain colored by function (COM white, PO red, PC blue); pressure tubes as thick gray tubes. Blocks unused by the composed setup are drawn dimmed, labeled "Not used in this setup".
+- Dual-label terminals (a block with `silk` and `silkSetup`, e.g. UT3000 COMM HVAC OUTPUT "W · C"): in the `silkSetup` setup the board letter (W, Y, G) is dimmed and the silk label (C, 2, 1, R) is at full weight; the terminal sheet keeps both.
 - Camera animates the `viewBox`; ⤢ or double tap returns to the full view; no pinch-zoom required.
 - Explore: overview → tap a node or block to focus it: it plus the nodes with a wire directly attached to it (120 V included) and those wires; everything else dims. One hop only — device chains such as the communicating bus are not followed (thermostat → coil; coil → thermostat, furnace, coil transformer, and the outdoor unit when wired to the coil). One tap between groups; empty space → overview. Guided step frames are unaffected → tap terminal for its sheet → tap title for the ficha. Fichas list: the components in the diagram first (implied ones included), then Show all for every other profile; collapsed accordions with extras (SAS table, SBD2 Auto Setup — recommended, not required — DAPC commissioning).
 - Guided: header setup chip, Guided | Explore selector; step 0 map; bottom bar with progress dots, step title, "Step N of M"; step details (cable, notes, facts) collapsed. Step fields: `id`, `title`, `frame`, `wires`, `contextWires`, `when`, `cable`, `notes[]`, `facts[]` (`ref` into a profile; values never retyped), `phase`. Steps come from the rules (Rule format → Guided steps); Guided works for every supported composition, including the base Daikin diagram.
@@ -215,7 +217,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Closed (Kristo, 2026-12-03): **EEV Wire** — charge only (`wiring_profile = 'none'`); the CHPEA harnesses it pays for are already drawn.
 - Closed (Phase 10): assumed equipment — the diagram comes only from the call or the picker; the context is recomputed each time Guided opens and counts every thermostat item.
 - DR96TC Y–C / W–C in communicating mode: still to be measured; facts stay "Not in manual · not verified".
-- Field-installed bus cables (thermostat, outdoor unit) and the 24 V accessory wires use drawing-convention colors; only the coil harness colors come from a manual.
+- The 24 V accessory wires use drawing-convention colors; the coil harness colors come from a manual and the field communicating cable colors from Kristo's crews (see Accessory wiring).
 
 - Resolved (Kristo, 2026-12-03): not a failure — the v0.1 availability gate worked as designed; the call had no UT3000, and Change → None → Choose Setup opened the guide. v0.2 removes the fixed gate (Phases 7 and 10).
 
