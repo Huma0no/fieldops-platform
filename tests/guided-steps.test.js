@@ -129,6 +129,40 @@ describe('Guided steps generated from rules', () => {
     expect(sw).not.toMatch(/guide\.json/);
   });
 
+  // Kristo's crews (2026-12-03): field cable R red, C blue, 1 white, 2 black; the CHPEA harness keeps its own.
+  describe('field communicating cable', () => {
+    const FIELD = { 1: 'white', 2: 'black', R: 'red', C: 'blue' };
+    const HARNESS = { 1: 'black', 2: 'gray', R: 'red', C: 'blue' };
+    const colorsOf = (model, test) => model.wires.filter(test).map(w => [w.id, w.color]).sort();
+    const expected = (model, test, colors) => model.wires.filter(test).map(w => [w.id, colors[w.from.terminal]]).sort();
+    const between = (a, b) => w => [w.from.node, w.to.node].sort().join() === [a, b].sort().join();
+    const WARN = /^Match by terminal, not by color/;
+    const warned = steps => steps.filter(step => step.notes.some(note => note.warn && WARN.test(note.en) && /^Conecta por terminal/.test(note.es))).map(step => step.id);
+
+    it('uses the field colors without a zone board and keeps the harness colors', () => {
+      const { model, steps } = setup([], { zones: 1, dapc: false });
+      for (const test of [between('tstat1', 'coil'), between('outdoor', 'comm')]) {
+        expect(colorsOf(model, test)).toEqual(expected(model, test, FIELD));
+      }
+      expect(colorsOf(model, between('coil', 'comm'))).toEqual(expected(model, between('coil', 'comm'), HARNESS));
+      expect(warned(steps)).toEqual(['busDirect', 'tstat']);
+    });
+
+    it.each(ZONED)('uses the field colors with UT3000 %o and keeps the harness colors', ctx => {
+      const { model, steps } = setup(zonedItems(ctx.dapc), ctx);
+      for (let n = 1; n <= ctx.zones; n++) {
+        const tstat = between(`tstat${n}`, `z${n}c`);
+        expect(colorsOf(model, tstat)).toEqual(expected(model, tstat, FIELD));
+      }
+      // UT3000 out terminals W, Y, G, R carry C, 2, 1, R: colors follow the furnace end.
+      const out = between('furnace', 'out');
+      expect(colorsOf(model, out)).toEqual(model.wires.filter(out).map(w => [w.id, FIELD[w.from.terminal]]).sort());
+      expect(colorsOf(model, between('outdoor', 'coil'))).toEqual(expected(model, between('outdoor', 'coil'), FIELD));
+      expect(colorsOf(model, between('coil', 'furnace'))).toEqual(expected(model, between('coil', 'furnace'), HARNESS));
+      expect(warned(steps)).toEqual(['bus']);
+    });
+  });
+
   it('notes the R-32 zoning kit on the CHPEA coil ficha, without drawing it', () => {
     expect(profiles[DAIKIN.coil].spec.zoningKit).toBe('Daikin lists 0230K00007 (R32 Zoning Accessory Kit) for zoning with this coil — SS-FCoil-R32 p19.');
   });
