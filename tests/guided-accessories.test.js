@@ -71,9 +71,6 @@ describe('Guided diagrams without a zone board and with accessories', () => {
       expect(layout.width - (layout.board.x + layout.board.w)).toBeLessThan(40);
     });
 
-    it('focuses the whole bus from the communicating block', () => {
-      expect([...focusGroup(modelOf(), 'comm').nodes].sort()).toEqual(['chpeaXfmr', 'coil', 'comm', 'outdoor', 'tstat1']);
-    });
 
     it('is not supported without the coil or with another maker', () => {
       expect(compose([], { coil: undefined }).supported).toBe(false);
@@ -132,24 +129,44 @@ describe('Guided diagrams without a zone board and with accessories', () => {
       expect(terminalOf(model, 'line', 'LINE').unused).toBe(false);
     });
 
-    it('joins 120 V wires to a focus only from a board block, and shows the 120 V feed of every node in it', () => {
-      expect([...focusGroup(modelOf(), 'line').nodes].sort()).toEqual(['chpeaXfmr', 'coil', 'line', 'tstat1']);
-      const zoned = modelOf(['ewc-ut3000']);
-      expect([...focusGroup(zoned, 'xf').nodes].sort()).toEqual(['xf', 'xfmr']);
-      expect([...focusGroup(zoned, 'xfmr').nodes].sort()).toEqual(['xf', 'xfmr']);
-      expect([...focusGroup(modelOf(), 'comm').wires].filter(id => id.startsWith('chpeaXfmr.'))).toEqual([
-        'chpeaXfmr.PU>coil.TR1', 'chpeaXfmr.YL>coil.TH1', 'chpeaXfmr.120>line.LINE', 'chpeaXfmr.COM>line.NEUTRAL']);
-      expect([...focusGroup(zoned, 'xf').wires].sort()).toEqual([
-        'xfmr.C>xf.C', 'xfmr.R>xf.R', 'xfmr.pri.L>furnace.line.LINE', 'xfmr.pri.N>furnace.line.NEUTRAL']);
-      expect([...focusGroup(zoned, 'out').wires].filter(id => id.startsWith('xfmr.'))).toEqual([
-        'xfmr.pri.L>furnace.line.LINE', 'xfmr.pri.N>furnace.line.NEUTRAL']);
-    });
-
     it('shows LINE, NEUTRAL and the switched EAC on the furnace device with UT3000', () => {
       const furnace = modelOf(['ewc-ut3000']).nodes.get('furnace');
       expect(furnace.terminals.filter(t => t.id.startsWith('line.')).map(t => [t.id, t.label, t.unused])).toEqual([
         ['line.LINE', '120V LINE', false], ['line.NEUTRAL', '120V NEUTRAL', false], ['line.EAC', '120V EAC · switched', true],
       ]);
+    });
+  });
+
+  // Explore focus: the tapped node plus the nodes wired directly to it (one hop).
+  describe('Explore focus', () => {
+    const nodesOf = (model, id) => [...focusGroup(model, id).nodes].sort();
+    const wiresAt = (model, id) => model.wires.filter(w => !w.inactive && (w.from.node === id || w.to.node === id)).map(w => w.id).sort();
+
+    it('does not follow the communicating bus without a zone board', () => {
+      const model = modelOf();
+      expect(nodesOf(model, 'tstat1')).toEqual(['coil', 'tstat1']);
+      expect(nodesOf(model, 'coil')).toEqual(['chpeaXfmr', 'coil', 'comm', 'tstat1']);
+      expect(nodesOf(model, 'comm')).toEqual(['comm', 'coil', 'outdoor'].sort());
+      expect(nodesOf(model, 'outdoor')).toEqual(['comm', 'outdoor']);
+    });
+
+    it('does not follow the communicating bus with a zone board', () => {
+      const model = modelOf(['ewc-ut3000', 'ewc-dapc', 'ewc-sbd2'], { zones: 3, dapc: true });
+      expect(nodesOf(model, 'tstat1')).toEqual(['tstat1', 'z1c']);
+      expect(nodesOf(model, 'coil')).toEqual(['chpeaXfmr', 'coil', 'furnace', 'outdoor']);
+      expect(nodesOf(model, 'furnace')).toEqual(['chpeaXfmr', 'coil', 'furnace', 'out', 'xfmr']);
+      expect(nodesOf(model, 'out')).toEqual(['furnace', 'out']);
+    });
+
+    it('lights only the wires attached to the tapped node, 120 V included', () => {
+      const base = modelOf();
+      expect([...focusGroup(base, 'comm').wires].sort()).toEqual(wiresAt(base, 'comm'));
+      expect([...focusGroup(base, 'comm').wires].some(id => id.startsWith('chpeaXfmr.') || id.startsWith('tstat1.'))).toBe(false);
+      const zoned = modelOf(['ewc-ut3000']);
+      expect(nodesOf(zoned, 'xfmr')).toEqual(['furnace', 'xf', 'xfmr']);
+      expect([...focusGroup(zoned, 'xfmr').wires].sort()).toEqual([
+        'xfmr.C>xf.C', 'xfmr.R>xf.R', 'xfmr.pri.L>furnace.line.LINE', 'xfmr.pri.N>furnace.line.NEUTRAL']);
+      expect(nodesOf(base, 'line')).toEqual(['chpeaXfmr', 'line']);
     });
   });
 

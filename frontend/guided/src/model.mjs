@@ -165,65 +165,19 @@ function parseEndpoint (ref) {
   return { node: ref.slice(0, dot), terminal: ref.slice(dot + 1) }
 }
 
-// Focus group for a tapped node: its board block plus every device reachable
-// from it through active wires, without crossing into other board blocks.
+// Focus group for a tapped node or block (Explore): the node plus every node
+// with an active wire attached to it, and those wires. One hop only: device
+// chains (the communicating bus) are not followed.
 export function focusGroup (model, nodeId) {
   const start = model.nodes.get(nodeId)
   if (!start || start.inactive) return null
-  const root = start.kind === 'block' ? start.id : findBlockFor(model, nodeId)
-  const seed = root ?? nodeId
-  const group = new Set([seed])
-  const queue = [seed]
-  while (queue.length) {
-    const current = queue.shift()
-    for (const neighbor of neighbors(model, current)) {
-      if (group.has(neighbor)) continue
-      if (model.nodes.get(neighbor).kind === 'block') continue
-      group.add(neighbor)
-      queue.push(neighbor)
-    }
-  }
-  // A node's 120 V feed is shown with it, without pulling in the other end.
-  const wires = new Set(
-    activeWires(model)
-      .filter(w => w.type === 'line'
-        ? group.has(w.from.node) || group.has(w.to.node)
-        : group.has(w.from.node) && group.has(w.to.node))
-      .map(w => w.id)
-  )
-  return { root: seed, nodes: group, wires }
+  const attached = activeWires(model).filter(w => w.from.node === nodeId || w.to.node === nodeId)
+  const nodes = new Set([nodeId, ...attached.map(w => (w.from.node === nodeId ? w.to.node : w.from.node))])
+  return { root: nodeId, nodes, wires: new Set(attached.map(w => w.id)) }
 }
 
 function activeWires (model) {
   return model.wires.filter(w => !w.inactive)
-}
-
-// A 120 V wire is followed only from a board block: between devices it would
-// chain separate circuits into one focus.
-function neighbors (model, nodeId) {
-  const result = []
-  const fromDevice = model.nodes.get(nodeId).kind === 'device'
-  for (const wire of activeWires(model)) {
-    if (fromDevice && wire.type === 'line') continue
-    if (wire.from.node === nodeId) result.push(wire.to.node)
-    else if (wire.to.node === nodeId) result.push(wire.from.node)
-  }
-  return result
-}
-
-function findBlockFor (model, deviceId) {
-  const seen = new Set([deviceId])
-  const queue = [deviceId]
-  while (queue.length) {
-    const current = queue.shift()
-    for (const neighbor of neighbors(model, current)) {
-      if (seen.has(neighbor)) continue
-      if (model.nodes.get(neighbor).kind === 'block') return neighbor
-      seen.add(neighbor)
-      queue.push(neighbor)
-    }
-  }
-  return null
 }
 
 export function terminalConnections (model, nodeId, terminalId) {

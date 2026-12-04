@@ -88,12 +88,15 @@ describe('Guided UT3000 communicating system', () => {
     expect(model.nodes.get('outdoor').terminals.filter(t => t.unused).map(t => t.id)).toEqual(['R', 'C']);
   });
 
-  it('focuses the full transformer area and the full damper chain with DAPC', () => {
+  it('focuses one hop: the tapped node and the nodes wired directly to it', () => {
     const model = buildModel(library, system, { zones: 3, dapc: true });
-    expect([...focusGroup(model, 'sbd2').nodes].sort()).toEqual(['dapcPwr', 'sbd2', 'taps', 'xf', 'xfmr']);
-    expect([...focusGroup(model, 'damper2').nodes].sort()).toEqual(['d2', 'damper2', 'dapc2']);
-    expect([...focusGroup(model, 'out').nodes].sort()).toEqual(['chpeaXfmr', 'coil', 'furnace', 'out', 'outdoor']);
-    expect(focusGroup(model, 'out').wires.size).toBe(16);
+    expect([...focusGroup(model, 'sbd2').nodes].sort()).toEqual(['dapcPwr', 'sbd2', 'taps']);
+    expect([...focusGroup(model, 'damper2').nodes].sort()).toEqual(['damper2', 'dapc2']);
+    expect([...focusGroup(model, 'dapc2').nodes].sort()).toEqual(['d2', 'damper2', 'dapc2']);
+    expect([...focusGroup(model, 'out').nodes].sort()).toEqual(['furnace', 'out']);
+    const outWires = [...focusGroup(model, 'out').wires];
+    expect(outWires.length).toBeGreaterThan(0);
+    expect(outWires.every(id => model.wires.find(w => w.id === id).from.node === 'out' || model.wires.find(w => w.id === id).to.node === 'out')).toBe(true);
   });
 
   it.each(contexts)('lays out %o without overlapping boxes or wires through other boxes', ctx => {
