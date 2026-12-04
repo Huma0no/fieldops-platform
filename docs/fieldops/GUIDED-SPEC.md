@@ -2,7 +2,7 @@
 
 **Version:** 0.2
 **Date:** 2026-12-03
-**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) built and deployed as a draft; done after Kristo's phone test. v0.2: Phases 6–10 done on `feat/guided-ut3000`.
+**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) done: https://fieldops-diagrams.netlify.app, confirmed on Kristo's phone (2026-12-03). v0.2: Phases 6–10 done on `feat/guided-ut3000`.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
 ## Purpose
@@ -125,7 +125,7 @@ Field practice (Kristo, 2026-12-03) is authoritative for how the crews wire. Whe
 | Bus without a zone board | Thermostat R, C, 1, 2 → coil board; coil four-wire harness → furnace; outdoor 1 and 2 → furnace | CHPEA p21 fig. 30: agrees. |
 | Bus with UT3000 | v0.1 order: UT3000 → furnace → coil → outdoor | UT3000 manual. |
 | Coil communications harness | 1 black, 2 gray, R red, C blue | CHPEA p19, p29: agrees. |
-| Field communicating cable (Kristo's crews, 2026-12-03) | R red, C blue, 1 white, 2 black: thermostat → UT3000 / coil board, UT3000 → furnace, outdoor run (1 white, 2 black) | Field practice, not a manual. Every step where it meets the CHPEA harness warns: "Match by terminal, not by color — black is Data 2 on the field cable but Data 1 on the CHPEA harness." |
+| Field communicating cable (Kristo's crews, 2026-12-03) | R red, C blue, 1 black, 2 white — drawn gray for legibility ("2 white wire, drawn gray"): thermostat → UT3000 / coil board, UT3000 → furnace, outdoor run (1 and 2) | Field practice, not a manual. The same colors as the CHPEA harness, so no match-by-terminal warning. |
 | CHPEA coil transformer | Primary red 120 V tap → furnace board LINE, black COM → NEUTRAL, on spare quick-connect spades; secondary purple → coil TR1, yellow → TH1; green to cabinet / field ground (not drawn as a wire) | CHPEA p17, p29: agrees. DR96TC p52: LINE is fed through the blower door switch. The manuals do not say how many spare spades the board has. |
 | UT3000 dedicated transformer, primary | To the same furnace board LINE / NEUTRAL through piggyback (stacked) quick-connect adapters: no spare spades remain after the CHPEA transformer. Do not cut factory transformer leads. | UT3000 manual: line voltage with over-current protection; silent on the source. |
 
@@ -195,7 +195,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 
 | Phase | Content | Done when |
 |---|---|---|
-| 5 | Public page hosting + offline test over HTTPS (carried over) | Standalone page installable and works offline on a phone (built; draft deployed; done after Kristo's phone test) |
+| 5 | Public page hosting + offline test over HTTPS (carried over) | Standalone page installable and works offline on a phone (done, 2026-12-03) |
 | 6 | Catalog fields (control, stages, coil entries, item profile keys) + split library into per-profile files (UT3000, DAPC, SBD2, damper, Daikin One, DR96TC, CHPEA, DC6VSS, xfmr, SAS, taps) | Seed loads; every current component resolves from a catalog entry or is implied by one; the v0.1 UT3000 diagram renders unchanged |
 | 7 | Composer (rules → composed system) | UT3000 + Daikin communicating composes to the same nodes and wires as the legacy fixture (test) |
 | 8 | Hub layout without a zone board + base Daikin combo + FIN180P + float switch profiles and rules | Daikin One + DR96TC + CHPEA + DC6VSS + FIN180P + float switch draws, with and without UT3000/DAPC/SBD2 |
@@ -204,7 +204,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 
 ## Roadmap
 
-- **Next:** Phase 5 close — production deploy after Kristo's OK on the draft, then his phone test.
+- **Next:** the second-round items in Open items (SPECS button, per-terminal sheet → Learning, animated flow, Spanish equipment names, footer ellipsis).
 - **After the pilot:** merge Guided to `main`; FieldOps second-round items 22–23; the 11 Trane outdoor models.
 - **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Lennox, Goodman, Trane — float switch in series on R); Trane profiles (the 5TXC harness manual, `docs/Manuals/Indoor_Units/trane_5txc-installation.pdf`, is available); air handlers / heat pumps.
 - **Future:** "The Perfect Start Up Process"; Simulation; LP conversion visual guide (orifices and gas-valve spring, natural gas → LP).
