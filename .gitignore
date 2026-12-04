@@ -15,3 +15,7 @@ docs/shared/reference/*.mhtml
 
 # Vendor install manuals (large PDFs, reference only); never commit them.
 docs/Manuals/
+
+# Standalone Guided build output and the Netlify site link (docs/fieldops/GUIDED-SPEC.md, Hosting)
+/dist/
+.netlify/
