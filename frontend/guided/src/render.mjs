@@ -12,7 +12,7 @@ export const WIRE_COLORS = {
   red: '#d23a2e',
   black: '#1f2023',
   blue: '#2f6bd6',
-  gray: '#9aa0a6',
+  gray: '#6b7178', // dark enough to read as gray, not white, beside black
   purple: '#7b4fb3',
 }
 

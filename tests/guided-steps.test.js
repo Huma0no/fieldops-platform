@@ -140,6 +140,20 @@ describe('Guided steps generated from rules', () => {
     const warned = steps => steps.filter(step => step.notes.some(note => /by terminal, not by color/.test(note.en))).map(step => step.id);
     const graySaid = steps => steps.filter(step => /2 white wire, drawn gray/.test(step.cable?.en ?? '') && /2 cable blanco, dibujado gris/.test(step.cable?.es ?? '')).map(step => step.id);
 
+    it('draws 1 black and 2 gray at full color, the gray clearly between black and white', async () => {
+      const { WIRE_COLORS } = await import('../frontend/guided/src/render.mjs');
+      const luminance = hex => {
+        const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      expect(luminance(WIRE_COLORS.gray)).toBeGreaterThan(luminance(WIRE_COLORS.black) + 0.1);
+      expect(luminance(WIRE_COLORS.gray)).toBeLessThan(0.2);
+      // The overview draws wires at full color; only a focus dims what is outside it.
+      const css = fs.readFileSync(path.join(__dirname, '../frontend/guided/guided.js'), 'utf8');
+      expect(css).toContain('.gd-wire{pointer-events:none;}');
+      expect(css).toContain('.gd-focused .gd-wire{opacity:.08;}');
+    });
+
     it('uses the field colors without a zone board and keeps the harness colors', () => {
       const { model, steps } = setup([], { zones: 1, dapc: false });
       for (const test of [between('tstat1', 'coil'), between('outdoor', 'comm')]) {

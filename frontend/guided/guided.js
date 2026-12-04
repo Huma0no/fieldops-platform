@@ -817,7 +817,7 @@ const STYLES = `
 .gd-pin{fill:#fff;stroke:#3a3e44;stroke-width:1.2;}
 .gd-hit{fill:transparent;}
 .gd-node,.gd-wire{transition:opacity .25s ease;}
-.gd-wire{pointer-events:none;opacity:.5;}
+.gd-wire{pointer-events:none;}
 .gd-wire-halo{fill:none;stroke:#f6f6f3;stroke-width:6.4;stroke-linejoin:round;}
 .gd-wire-outline{fill:none;stroke:#2a2c30;stroke-width:3.6;stroke-linejoin:round;}
 .gd-wire-core{fill:none;stroke-width:2;stroke-linejoin:round;}
