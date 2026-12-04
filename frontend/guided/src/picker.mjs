@@ -2,8 +2,9 @@
 // rules and the three lists of each tab. Pure, no DOM.
 //
 // Each tab lists, top to bottom: the call items, the entries compatible with
-// the current selection, then the rest of the catalog (Show all). A row is
-// { entry, selected, selectable, fromCall, reason? } with reason noDiagram | chargeOnly.
+// the current selection, then the rest of the catalog (Show all). Equipment rows
+// are families. A row is { entry, selected, selectable, fromCall, model?, reason? }:
+// model = the call's exact model of a call row; reason = noDiagram | chargeOnly.
 
 import { boardOf, composerSelection, kindOf, zoneLimit } from './catalog.mjs'
 import { composeSystem } from './compose.mjs'
@@ -63,12 +64,13 @@ function compatible (selection, entry, catalog) {
   return !result.missing.length && !result.conflicts.length && !result.unmatched.includes(entry.profile)
 }
 
-export function pickerLists (tab, selection, catalog, { fromCall = [] } = {}) {
+export function pickerLists (tab, selection, catalog, { fromCall = [], callModels = {} } = {}) {
   const row = (entry, onCall) => ({
     entry,
     selected: isSelected(selection, entry),
     selectable: Boolean(entry.profile),
     fromCall: onCall,
+    ...(onCall && callModels[entry.name] && { model: callModels[entry.name] }),
     ...(!entry.profile && { reason: entry.chargeOnly ? 'chargeOnly' : 'noDiagram' }),
   })
   const inTab = catalog.entries.filter(entry => entry.tab === tab)

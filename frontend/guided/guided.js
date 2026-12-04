@@ -223,11 +223,11 @@ export async function mount (root, { call = null, catalog = null, standalone = f
     tabs.setAttribute('role', 'tablist')
     body.appendChild(tabs)
 
-    const lists = pickerLists(tab, selection, data.catalog, { fromCall: callContext?.fromCall ?? [] })
+    const lists = pickerLists(tab, selection, data.catalog, { fromCall: callContext?.fromCall ?? [], callModels: callContext?.callModels ?? {} })
     const notices = callContext?.notices ?? []
     for (const row of lists.call) body.appendChild(pickRow(row))
     for (const notice of notices.filter(n => n.type === 'notInCatalog' && n.tab === tab)) {
-      body.appendChild(staticRow(notice.name, [t('guided.picker.fromCall'), t('guided.picker.notInCatalog')]))
+      body.appendChild(staticRow(notice.name, [], [t('guided.picker.fromCall'), t('guided.picker.notInCatalog')]))
     }
     const chargeOnly = notices.filter(n => n.type === 'chargeOnly' && n.tab === tab)
     if (chargeOnly.length) {
@@ -250,11 +250,13 @@ export async function mount (root, { call = null, catalog = null, standalone = f
     function pickRow (row) {
       const tags = [row.fromCall && t('guided.picker.fromCall'), row.reason === 'noDiagram' && t('guided.picker.noDiagram'),
         row.reason === 'chargeOnly' && t('guided.picker.chargeOnly')].filter(Boolean)
-      if (!row.selectable) return staticRow(row.entry.name, tags)
+      // Equipment rows are families: the kind below the name, and the call's exact model.
+      const lines = [row.entry.unitType && t(`guided.picker.kind.${row.entry.unitType}`), row.model].filter(Boolean)
+      if (!row.selectable) return staticRow(row.entry.name, lines, tags)
       const button = h('button', `gd-pick${row.selected ? ' is-selected' : ''}`)
       button.type = 'button'
       button.setAttribute('aria-pressed', String(row.selected))
-      button.append(h('span', 'gd-pick-check', row.selected ? '✓' : ''), h('span', 'gd-pick-name', row.entry.name))
+      button.append(h('span', 'gd-pick-check', row.selected ? '✓' : ''), pickLabel(row.entry.name, lines))
       for (const tag of tags) button.appendChild(h('span', 'gd-pick-tag', tag))
       button.addEventListener('click', () => {
         selection = toggleEntry(selection, row.entry, data.catalog, { thermostats: thermostats() })
@@ -287,9 +289,16 @@ export async function mount (root, { call = null, catalog = null, standalone = f
     return [body, footer]
   }
 
-  function staticRow (name, tags) {
+  function pickLabel (name, lines) {
+    const label = h('span', 'gd-pick-label')
+    label.appendChild(h('span', 'gd-pick-name', name))
+    for (const line of lines) label.appendChild(h('span', 'gd-pick-sub', line))
+    return label
+  }
+
+  function staticRow (name, lines, tags) {
     const row = h('div', 'gd-pick is-disabled')
-    row.append(h('span', 'gd-pick-check', ''), h('span', 'gd-pick-name', name))
+    row.append(h('span', 'gd-pick-check', ''), pickLabel(name, lines))
     for (const tag of tags) row.appendChild(h('span', 'gd-pick-tag', tag))
     return row
   }
@@ -721,7 +730,9 @@ const STYLES = `
 .gd-pick.is-selected{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);}
 .gd-pick.is-disabled{box-shadow:none;color:var(--fo-ink-soft);opacity:.6;cursor:default;}
 .gd-pick-check{flex:0 0 16px;font-weight:800;}
-.gd-pick-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gd-pick-label{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.gd-pick-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gd-pick-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:500;color:var(--fo-ink-soft);}
 .gd-pick-tag{flex-shrink:0;padding:2px 6px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--fo-ink-soft);font-family:var(--fo-font-mono);font-size:10px;font-weight:600;color:var(--fo-ink-soft);}
 .gd-muted{margin:0 0 var(--space-2);font-size:var(--text-xs);color:var(--fo-ink-soft);}
 .gd-divider{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-3) 0 var(--space-2);font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:600;color:var(--fo-ink-soft);}

@@ -109,10 +109,14 @@ describe('Guided context from the call (module side)', () => {
 
   it('selects the call equipment and the accessories that have a diagram; zones from the thermostats', () => {
     const context = contextOf(detail);
+    // Equipment is selected by family; the call's exact model is kept for display.
     expect(context.selection).toEqual({
-      indoor: 'DR96TC0603BN', coil: 'CHPEA3626C3', outdoor: 'DC6VSS3610',
+      indoor: 'Daikin DR96TC/DD96TC', coil: 'Daikin CHPEA', outdoor: 'Daikin DC6VSS',
       accessories: ['UT3000', 'DAPC', 'FIN180P', 'Float Switch', 'Daikin One'],
       zones: 2,
+    });
+    expect(context.callModels).toEqual({
+      'Daikin DR96TC/DD96TC': 'DR96TC0603BN', 'Daikin CHPEA': 'CHPEA3626C3', 'Daikin DC6VSS': 'DC6VSS3610',
     });
     expect(context).toMatchObject({ systemIndex: 0, systemCount: 1, thermostats: 2 });
     expect(composeSystem(composerSelection(context.selection, catalog), profiles, rules)).toMatchObject({ supported: true });
@@ -130,7 +134,10 @@ describe('Guided context from the call (module side)', () => {
     const two = { ...detail, systems: [...detail.systems, { systemNumber: 2, indoorModel: 'DD96TC0804CN', outdoorModel: 'DC6VSS4810', coilModel: 'CHPEA4830C3' }] };
     const second = contextOf(two, 1);
     expect(second).toMatchObject({ systemIndex: 1, systemCount: 2 });
-    expect(second.selection).toMatchObject({ indoor: 'DD96TC0804CN', coil: 'CHPEA4830C3', outdoor: 'DC6VSS4810' });
+    expect(second.selection).toMatchObject({ indoor: 'Daikin DR96TC/DD96TC', coil: 'Daikin CHPEA', outdoor: 'Daikin DC6VSS' });
+    expect(second.callModels).toEqual({
+      'Daikin DR96TC/DD96TC': 'DD96TC0804CN', 'Daikin CHPEA': 'CHPEA4830C3', 'Daikin DC6VSS': 'DC6VSS4810',
+    });
     expect(second.selection.accessories).toEqual(contextOf(two, 0).selection.accessories);
   });
 
@@ -155,10 +162,11 @@ describe('Guided context from the call (module side)', () => {
       items: [thermostat('Daikin One', 1), { itemName: 'Dehum', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
     };
     const context = contextOf(odd);
-    expect(context.selection).toMatchObject({ indoor: null, outdoor: null, coil: 'CHPEA3626C3', accessories: ['Daikin One'] });
+    expect(context.selection).toMatchObject({ indoor: null, outdoor: null, coil: 'Daikin CHPEA', accessories: ['Daikin One'] });
+    expect(context.callModels).toMatchObject({ 'Goodman GLXS4BA': 'GLXS4BA3610AA' });
     expect(context.notices).toEqual([
       { type: 'notInCatalog', name: 'XYZ-123', tab: 'indoor' },
-      { type: 'noDiagram', name: 'GLXS4BA3610AA', tab: 'outdoor' },
+      { type: 'noDiagram', name: 'Goodman GLXS4BA', tab: 'outdoor' },
       { type: 'noDiagram', name: 'Dehum', tab: 'accessories' },
       { type: 'notInCatalog', name: 'Mystery Box', tab: 'accessories' },
     ]);
@@ -180,7 +188,7 @@ describe('Guided context from the call (module side)', () => {
 
   it('starts empty with no call', () => {
     expect(contextFromCall(null, catalog)).toMatchObject({
-      systemCount: 0, thermostats: 0, fromCall: [], notices: [],
+      systemCount: 0, thermostats: 0, fromCall: [], notices: [], callModels: {},
       selection: { indoor: null, coil: null, outdoor: null, accessories: [], zones: 1 },
     });
   });
