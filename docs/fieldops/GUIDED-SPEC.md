@@ -182,11 +182,12 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 
 ## Hosting (standalone page)
 
-- **Where:** a separate Netlify site, `fieldops-guided` — https://fieldops-guided.netlify.app. It hosts only the standalone Guided page; it never serves or calls the pilot or FieldOps.
+- **Where:** a separate Netlify site, `fieldops-diagrams` (renamed by Kristo, 2026-12-03) — https://fieldops-diagrams.netlify.app. It hosts only the standalone Guided page; it never serves or calls the pilot or FieldOps.
 - **Access:** open by link, not indexed: `X-Robots-Tag: noindex, nofollow` on every path and `<meta name="robots" content="noindex, nofollow">` in the page.
 - **Deploys:** manual, from the Guided worktree; no GitHub auto-deploy, no Netlify build (`--no-build`). One command each: `npm run deploy:guided` (draft URL to review) and `npm run deploy:guided:prod` (the public URL). Netlify CLI login is per machine; the site link lives in the ignored `.netlify/state.json`.
 - **Build output** (`npm run build:guided` → `dist/guided`, `scripts/build-guided.mjs`): only listed files — page, `standalone.js`, module, `shared/i18n.js` + `tokens.css`, `src/*.mjs`, catalog snapshot, the profiles and rules named in their `index.json`, manifest ("Guided") and icons; plus a generated `sw.js` and `_headers`. Nothing from the FieldOps app or API, no `.env`, secrets, manuals, legacy fixtures or price fields (`tests/guided-build.test.js`).
 - **Offline:** its own service worker, registered only over HTTPS: cache `guided-<hash of the shipped files>` precaches every file (cache first); Google fonts are cached after the first online load. A deploy with changed files changes the cache name; the page, `sw.js` and manifest are served `no-cache` so the new version is found on the next load. The manifest is served as `application/manifest+json`.
+- **Netlify badge:** on the free plan Netlify injects a "Powered by Netlify" badge (fixed, bottom right, 64 px tall) into every page; the plan does not allow hiding it. While it is on the page, the standalone page ends 64 px above the bottom so no fixed UI sits under it (offline there is no badge and no gap). A paid plan would remove the badge.
 
 ## Build phases
 

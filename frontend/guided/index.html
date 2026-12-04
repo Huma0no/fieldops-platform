@@ -18,6 +18,8 @@
   <style>
     html, body { height: 100%; margin: 0; background: var(--fo-panel); overflow: hidden; }
     #guided { height: 100%; height: 100dvh; }
+    /* Netlify's free-plan badge (fixed, bottom right, 64 px tall) cannot be hidden: the page ends above it. */
+    body.host-badge #guided { height: calc(100% - 64px); height: calc(100dvh - 64px); }
   </style>
 </head>
 <body>

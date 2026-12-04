@@ -87,4 +87,9 @@ describe('Standalone Guided build', () => {
     expect(read('index.html')).toContain('<script type="module" src="./standalone.js"></script>');
     expect(read('standalone.js')).toMatch(/location\.protocol === 'https:'[\s\S]*register\('\.\/sw\.js'\)/);
   });
+
+  it('ends the page above the host badge while the badge is on the page', () => {
+    expect(read('index.html')).toContain('body.host-badge #guided { height: calc(100% - 64px); height: calc(100dvh - 64px); }');
+    expect(read('standalone.js')).toMatch(/classList\.toggle\('host-badge', Boolean\(document\.getElementById\('nl-badge-frame'\)\)\)/);
+  });
 });
