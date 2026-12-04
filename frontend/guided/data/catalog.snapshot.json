@@ -1407,7 +1407,7 @@
     {
       "item_name": "F/A",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "FIN180P",
@@ -1437,27 +1437,27 @@
     {
       "item_name": "LP Kit Goodman",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "LP Kit Lennox 1stg",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "LP Kit Lennox 2stg",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "Other",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "Out of town fee",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "RDS",
@@ -1477,7 +1477,7 @@
     {
       "item_name": "Weight-In-Data",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "eBypass",
