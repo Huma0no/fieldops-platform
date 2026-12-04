@@ -4,7 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f3f2ef" />
-  <title>FieldOps Guided</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Guided</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Guided" />
   <link rel="stylesheet" href="./shared/tokens.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,9 +22,6 @@
 </head>
 <body>
   <div id="guided"></div>
-  <script type="module">
-    import { mount } from './guided.js'
-    mount(document.getElementById('guided'), { standalone: true })
-  </script>
+  <script type="module" src="./standalone.js"></script>
 </body>
 </html>
