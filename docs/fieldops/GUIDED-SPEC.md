@@ -223,6 +223,10 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Closed (Kristo, 2026-12-03): charge items — `none` for Weight-In-Data, Out of town fee, Other, LP kits, F/A; RDS, Bypass and Trane Harness stay `NULL`. Accepted as built: one thermostat kind per system with mixed thermostats; SBD2 only with eBypass; device draft before server on open.
 - Closed (Phase 5): blank `/guided/index.html` on the PWA dev server — Vite could not resolve the page's inline module script through the `frontend/pwa/guided` link (500 "No matching HTML proxy module found"). The script moved to `standalone.js`; the page renders on both dev servers and in the build.
 - Second round: the picker footer summary ellipsizes ("+5 accessories") at 390 px.
+- Second round (Kristo's phone test, 2026-12-03): a SPECS button while an element is focused (opens its ficha).
+- Second round: remove the per-terminal info sheet in the field diagram (parked for Learning).
+- Second round: animated connections showing flow direction — power and 24 V calls one-way; communicating bus 1/2 bidirectional.
+- Second round: Spanish mode keeps equipment names as techs say them (Furnace, Coil).
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).
 - Coil manual lists BIAS 2.8 / 2.2 generically; the profile uses the UT3000 manual's 2.3 / 1.7 for CAPE + 2-stage.
