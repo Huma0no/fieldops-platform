@@ -2,7 +2,7 @@
 
 **Version:** 0.2
 **Date:** 2026-12-03
-**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) pending. v0.2: Phases 6–10 done on `feat/guided-ut3000`.
+**Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) built and deployed as a draft; done after Kristo's phone test. v0.2: Phases 6–10 done on `feat/guided-ut3000`.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
 ## Purpose
@@ -180,11 +180,19 @@ Unchanged from v0.1 except where composition replaces hand-written data:
 
 Guided icon in the bottom bar and floating button in Workspace; active call = last expanded My Calls card or open Workspace, stored on the device (`localStorage['guided:activeCall']`: the call's systems and items), cleared on sign-out; no active call → picker of open calls + "None"; module files and data (catalog snapshot included) precached by the service worker (a test fails if any is missing). `guided-context.mjs` stores and refreshes the call; the module builds the context (see Context).
 
+## Hosting (standalone page)
+
+- **Where:** a separate Netlify site, `fieldops-guided` — https://fieldops-guided.netlify.app. It hosts only the standalone Guided page; it never serves or calls the pilot or FieldOps.
+- **Access:** open by link, not indexed: `X-Robots-Tag: noindex, nofollow` on every path and `<meta name="robots" content="noindex, nofollow">` in the page.
+- **Deploys:** manual, from the Guided worktree; no GitHub auto-deploy, no Netlify build (`--no-build`). One command each: `npm run deploy:guided` (draft URL to review) and `npm run deploy:guided:prod` (the public URL). Netlify CLI login is per machine; the site link lives in the ignored `.netlify/state.json`.
+- **Build output** (`npm run build:guided` → `dist/guided`, `scripts/build-guided.mjs`): only listed files — page, `standalone.js`, module, `shared/i18n.js` + `tokens.css`, `src/*.mjs`, catalog snapshot, the profiles and rules named in their `index.json`, manifest ("Guided") and icons; plus a generated `sw.js` and `_headers`. Nothing from the FieldOps app or API, no `.env`, secrets, manuals, legacy fixtures or price fields (`tests/guided-build.test.js`).
+- **Offline:** its own service worker, registered only over HTTPS: cache `guided-<hash of the shipped files>` precaches every file (cache first); Google fonts are cached after the first online load. A deploy with changed files changes the cache name; the page, `sw.js` and manifest are served `no-cache` so the new version is found on the next load. The manifest is served as `application/manifest+json`.
+
 ## Build phases
 
 | Phase | Content | Done when |
 |---|---|---|
-| 5 | Public page hosting + offline test over HTTPS (carried over) | Standalone page installable and works offline on a phone |
+| 5 | Public page hosting + offline test over HTTPS (carried over) | Standalone page installable and works offline on a phone (built; draft deployed; done after Kristo's phone test) |
 | 6 | Catalog fields (control, stages, coil entries, item profile keys) + split library into per-profile files (UT3000, DAPC, SBD2, damper, Daikin One, DR96TC, CHPEA, DC6VSS, xfmr, SAS, taps) | Seed loads; every current component resolves from a catalog entry or is implied by one; the v0.1 UT3000 diagram renders unchanged |
 | 7 | Composer (rules → composed system) | UT3000 + Daikin communicating composes to the same nodes and wires as the legacy fixture (test) |
 | 8 | Hub layout without a zone board + base Daikin combo + FIN180P + float switch profiles and rules | Daikin One + DR96TC + CHPEA + DC6VSS + FIN180P + float switch draws, with and without UT3000/DAPC/SBD2 |
@@ -193,7 +201,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 
 ## Roadmap
 
-- **Next:** Phase 5 — public hosting + HTTPS offline test.
+- **Next:** Phase 5 close — production deploy after Kristo's OK on the draft, then his phone test.
 - **After the pilot:** merge Guided to `main`; FieldOps second-round items 22–23; the 11 Trane outdoor models.
 - **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Lennox, Goodman, Trane — float switch in series on R); Trane profiles (the 5TXC harness manual, `docs/Manuals/Indoor_Units/trane_5txc-installation.pdf`, is available); air handlers / heat pumps.
 - **Future:** "The Perfect Start Up Process"; Simulation; LP conversion visual guide (orifices and gas-valve spring, natural gas → LP).
@@ -212,7 +220,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 
 - Visit accessories are not assigned to a system; multi-system houses show all accessories on the selected system.
 - Closed (Kristo, 2026-12-03): charge items — `none` for Weight-In-Data, Out of town fee, Other, LP kits, F/A; RDS, Bypass and Trane Harness stay `NULL`. Accepted as built: one thermostat kind per system with mixed thermostats; SBD2 only with eBypass; device draft before server on open.
-- Phase 5: `/guided/index.html` renders blank when served from the PWA dev server (the `dev:guided` server works) — investigate in Phase 5.
+- Closed (Phase 5): blank `/guided/index.html` on the PWA dev server — Vite could not resolve the page's inline module script through the `frontend/pwa/guided` link (500 "No matching HTML proxy module found"). The script moved to `standalone.js`; the page renders on both dev servers and in the build.
 - Second round: the picker footer summary ellipsizes ("+5 accessories") at 390 px.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).
