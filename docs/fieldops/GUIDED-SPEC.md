@@ -120,7 +120,7 @@ Field practice (Kristo, 2026-12-03) is authoritative for how the crews wire. Whe
 | Connection | Drawn | Manual |
 |---|---|---|
 | Float switch, Daikin furnace | The two leads to the furnace's CONDENSATE IN and OUT, with or without UT3000 | DR96TC p36, p52: agrees. The manuals do not say which lead goes to IN or OUT. The UT3000 transformer R option (UT3000 p10) is not drawn. |
-| Fresh air (FIN180P, FIN6-MD, Aprilaire 8145), communicating Daikin (Kristo, 2026-12-04; Broan and Daikin recommendation) | By function: 24 V hot → furnace R, common → furnace C, fan call → furnace G (FIN180P / FIN6-MD GF, FIN180P gray lead; 8145 GH). Y and W not connected; FIN6-MD G and 8145 GS (thermostat fan inputs) empty: a communicating thermostat has no G | FIN180P p12 and FIN6-MD p2: R, C, GF → AHU G is the **mandatory** wiring; Y, W, G are optional thermostat sync; no jumper or setting needed. 8145 p6 fig. 10: GH = fan output → furnace G, GS = fan input from thermostat G (silent on communicating thermostats). |
+| Fresh air (FIN180P, FIN6-MD, Aprilaire 8145), communicating Daikin (Kristo, 2026-12-04; Broan and Daikin recommendation) | By function: 24 V hot → furnace R, common → furnace C, fan call → furnace G (FIN180P / FIN6-MD GF; 8145 GH). All three have screw terminals (Kristo, 2026-12-05): field wires, the fan call drawn green. Y and W not connected; FIN6-MD G and 8145 GS (thermostat fan inputs) empty: a communicating thermostat has no G | FIN180P p12 and FIN6-MD p2: R, C, GF → AHU G is the **mandatory** wiring; Y, W, G are optional thermostat sync; no jumper or setting needed. 8145 p6 fig. 10: GH = fan output → furnace G, GS = fan input from thermostat G (silent on communicating thermostats). |
 | Furnace Y, W and G in communicating mode | Y and W not used; G takes the fresh air fan call | Y–C and W–C **measured 0 V during calls** (DR96TC + Daikin One, Kristo 2026-12-04): dead in communicating mode. DR96TC p36: G at the indoor unit runs the blower for an accessory (with a 24 VAC thermostat); the manual is silent on a communicating thermostat. |
 | Bus without a zone board | Thermostat R, C, 1, 2 → coil board; coil four-wire harness → furnace; outdoor 1 and 2 → furnace | CHPEA p21 fig. 30: agrees. |
 | Bus with UT3000 | v0.1 order: UT3000 → furnace → coil → outdoor | UT3000 manual. |
@@ -228,7 +228,6 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Second round: remove the per-terminal info sheet in the field diagram (parked for Learning).
 - Second round: animated connections showing flow direction — power and 24 V calls one-way; communicating bus 1/2 bidirectional.
 - Second round: Spanish mode keeps equipment names as techs say them (Furnace, Coil).
-- Second round (planner, 2026-12-05): per-profile factory lead colors for accessories (e.g. FIN180P gray fan-call lead) — pending Kristo's answer on which models have factory leads. Until then the fan call is drawn green.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).
 - Coil manual lists BIAS 2.8 / 2.2 generically; the profile uses the UT3000 manual's 2.3 / 1.7 for CAPE + 2-stage.

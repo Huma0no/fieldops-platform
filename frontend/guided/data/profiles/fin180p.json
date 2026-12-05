@@ -40,7 +40,7 @@
     },
     "GF": {
       "fn": "Fan call",
-      "desc": "Relay output (K2) that starts the furnace blower while the unit ventilates; mandatory wiring in the manual. Gray lead in the field.",
+      "desc": "Relay output (K2) that starts the furnace blower while the unit ventilates; mandatory wiring in the manual.",
       "exp": "24 VAC to C while ventilating",
       "src": "FIN-180P manual p11, p12",
       "function": "fan-call"
