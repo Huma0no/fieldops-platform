@@ -1,12 +1,14 @@
 # Report Text
 
-**Version:** 1.1
-**Date:** 2026-11-19
+**Version:** 1.2
+**Date:** 2026-12-05
 **Status:** Approved design (originally approved April 2026 for the legacy ACstartup app; carried forward and cross-checked against fieldops-platform's current catalog seed). Implemented by the canonical report generator. This document remains the target behavior for report-text composition.
 
 ## Purpose
 
 How a technician's selections (Service, Accessories, Fixes) turn into the prose that appears in the Completion Report — as opposed to the short label shown on the button/tile itself. Item pricing and combination rules live in `/docs/shared/CATALOG.md`; this document owns only the text.
+
+**Where the line is used:** the server generates it from the canonical Report (`generateReportText`, `GET /api/visits/:id/report-preview`). The technician gets it from FieldOps Reports → Share on a Sent Report (`/docs/fieldops/REPORTS-SPEC.md`), to paste it where the legacy line was pasted.
 
 ## The label / report distinction
 

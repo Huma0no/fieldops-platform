@@ -26,6 +26,7 @@ import {
 import { startSync }            from '../lib/sync.js'
 import { buildReportDownload }  from '../lib/report-download.mjs'
 import { companyFormLinks }     from '../lib/company-form.mjs'
+import { shareReportText }      from '../lib/report-share.mjs'
 import { receiptModel }         from '../lib/receipt.mjs'
 import { REFRESH_CALL_DATA_KEY } from '../lib/workspace-visit.mjs'
 import { Receipt, receiptStyles } from '../components/receipt.js'
@@ -52,6 +53,7 @@ let retryErrors  = new Map()
 let isLoading    = true
 let openReceiptIds = new Set()
 let serverReports = new Map()
+let reportLines = new Map()
 let receiptCatalog = { services: [], items: [] }
 
 export default async function mount (appEl) {
@@ -465,6 +467,12 @@ function buildReportCard (visit) {
     actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--ghost' }))
     actions.appendChild(buildDownloadButton(visit, { delivered: false }))
 
+    const shareBtn = document.createElement('button')
+    shareBtn.className   = 'rc-btn rc-btn--neutral'
+    shareBtn.disabled    = true
+    shareBtn.textContent = 'Share — available once sent'
+    actions.appendChild(shareBtn)
+
     card.appendChild(actions)
     return card
   }
@@ -473,9 +481,35 @@ function buildReportCard (visit) {
 
   actions.appendChild(buildDownloadButton(visit, { delivered: true }))
   actions.appendChild(buildCompanyFormButton(visit))
+  actions.appendChild(buildShareButton(visit))
 
   card.appendChild(actions)
   return card
+}
+
+// Share: the Report's text line from the server (shared/REPORT-TEXT.md),
+// never shown on the card. Fetched once per card, kept for "Tap again".
+function buildShareButton (visit) {
+  const btn = document.createElement('button')
+  btn.className   = 'rc-btn rc-btn--neutral'
+  btn.textContent = 'Share'
+  const flash = text => {
+    btn.textContent = text
+    setTimeout(() => { btn.textContent = 'Share' }, 2000)
+  }
+  btn.addEventListener('click', async e => {
+    e.stopPropagation()
+    if (!reportLines.has(visit.id)) {
+      try {
+        const { reportText } = await api.get(`/visits/${visit.id}/report-preview`)
+        reportLines.set(visit.id, reportText)
+      } catch (_) { flash('Needs connection'); return }
+    }
+    try {
+      if (await shareReportText(reportLines.get(visit.id)) === 'copied') flash('Copied')
+    } catch (_) { flash('Tap again') }
+  })
+  return btn
 }
 
 // PP-03: the Company's Google Form, prefilled per system, from the server's
@@ -739,12 +773,13 @@ const screenStyles = `
   .rc-status--pending { color: var(--fo-accent); }
   .rc-status--sent { color: var(--fo-ok); }
   .rc-card-right { display:flex; align-items:center; gap:8px; }
-  .rc-actions { display:flex; gap:var(--space-2); margin-top:var(--space-1); }
+  .rc-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-1); }
   .rc-btn { border-radius:var(--fo-radius-sm); font-family:var(--fo-font-body); font-size:var(--text-sm); font-weight:700; padding:var(--space-2) var(--space-3); cursor:pointer; border:none; -webkit-tap-highlight-color:transparent; }
   .rc-btn--secondary { background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); color:var(--fo-accent-deep); }
   .rc-btn--ghost { background:var(--fo-well); box-shadow:var(--fo-shadow-well); color:var(--fo-ink-soft); }
   /* Download and Company form: a normal raised button, neutral text (FT-06). Inset reads as pressed/on. */
   .rc-btn--neutral { background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); color:var(--fo-ink); }
+  .rc-btn:disabled { opacity:.5; cursor:default; }
   .rc-btn:focus:not(:focus-visible) { outline:none; }
   .rc-btn:focus-visible { outline:2px solid var(--fo-accent); outline-offset:2px; }
 
