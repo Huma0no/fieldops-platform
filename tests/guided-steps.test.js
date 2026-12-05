@@ -115,6 +115,12 @@ describe('Guided steps generated from rules', () => {
     for (const key of FRESH_AIR) {
       const step = setup([key], { zones: 1, dapc: false }).steps.find(s => s.id === 'freshAir');
       expect(step.facts.find(f => f.label.en === 'Power').value).toBe(profiles[key].spec.power);
+      expect(step.facts.find(f => f.label.en === 'Furnace G').value).toMatch(/fan/i);
+      const notes = step.notes.map(n => `${n.en} | ${n.es}`).join(' ');
+      expect(step.cable.en).toBe('18 AWG solid · 3 conductors (R, C, fan call)');
+      expect(notes).toMatch(/fan call.*furnace G/i);
+      expect(notes).toMatch(/Y and W.*0 V/);
+      expect(notes).not.toMatch(/not verified/);
     }
     const steps = setup(zonedItems(false), { zones: 1, dapc: false }).steps;
     const text = id => steps.find(s => s.id === id).notes.map(n => n.en).join(' ');

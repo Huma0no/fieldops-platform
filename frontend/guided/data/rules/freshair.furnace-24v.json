@@ -7,10 +7,9 @@
       { "id": "freshAir", "order": 102, "component": { "accessory": { "kind": "fresh-air" } }, "column": "outer", "anchor": "furnace.lv" }
     ],
     "wires": [
-      { "order": 230, "from": "freshAir.Y", "to": "furnace.lv.Y", "color": "yellow" },
-      { "order": 231, "from": "freshAir.W", "to": "furnace.lv.W", "color": "white" },
-      { "order": 232, "from": "freshAir.R", "to": "furnace.lv.R", "color": "red" },
-      { "order": 233, "from": "freshAir.C", "to": "furnace.lv.C", "color": "blue" }
+      { "order": 230, "from": "freshAir.@24v-hot", "to": "furnace.lv.R", "color": "red" },
+      { "order": 231, "from": "freshAir.@common", "to": "furnace.lv.C", "color": "blue" },
+      { "order": 232, "from": "freshAir.@fan-call", "to": "furnace.lv.G", "color": "green" }
     ]
   },
   "step": {
@@ -20,18 +19,21 @@
       "es": "Unidad de aire fresco → 24 V del furnace"
     },
     "cable": {
-      "en": "18 AWG solid · 4 conductors (Y, W, R, C)",
-      "es": "18 AWG sólido · 4 conductores (Y, W, R, C)"
+      "en": "18 AWG solid · 3 conductors (R, C, fan call)",
+      "es": "18 AWG sólido · 3 conductores (R, C, llamada de ventilador)"
     },
     "notes": [
       {
-        "en": "Y, W, R and C only, to the furnace 24 V terminals.",
-        "es": "Solo Y, W, R y C, a las terminales de 24 V del furnace."
+        "en": "R and C to the furnace 24 V R and C: power for the controller.",
+        "es": "R y C a R y C de 24 V del furnace: alimentación del controlador."
       },
       {
-        "warn": true,
-        "en": "Furnace Y and W output in communicating mode is not in the manual and not verified: measure Y–C on a cooling call and W–C on a heat call.",
-        "es": "La salida de Y y W del furnace en modo comunicante no está en el manual ni verificada: mide Y–C en llamada de frío y W–C en llamada de calor."
+        "en": "The controller's fan call to furnace G: it starts the blower while the unit ventilates.",
+        "es": "La llamada de ventilador del controlador a G del furnace: enciende el blower mientras la unidad ventila."
+      },
+      {
+        "en": "Y and W stay unconnected: the furnace Y and W are 0 V in communicating mode.",
+        "es": "Y y W quedan sin conectar: Y y W del furnace dan 0 V en modo comunicante."
       }
     ],
     "facts": [
@@ -43,10 +45,10 @@
         }
       },
       {
-        "ref": "furnace.blocks.lv.terminals.Y.exp",
+        "ref": "furnace.blocks.lv.terminals.G.exp",
         "label": {
-          "en": "Furnace Y",
-          "es": "Y del furnace"
+          "en": "Furnace G",
+          "es": "G del furnace"
         }
       }
     ]

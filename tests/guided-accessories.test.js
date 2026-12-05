@@ -182,37 +182,50 @@ describe('Guided diagrams without a zone board and with accessories', () => {
   const ZONED = { zones: 3, dapc: true };
   const ZONED_ITEMS = ['ewc-ut3000', 'ewc-dapc', 'ewc-sbd2'];
 
-  it.each(FRESH_AIR)('wires only Y, W, R and C of %s to the furnace 24 V terminals', key => {
-    const hub = modelOf([key]);
-    expect(hub.wires.filter(w => w.from.node === 'freshAir').map(w => w.id).sort()).toEqual(
-      ['C', 'R', 'W', 'Y'].map(id => `freshAir.${id}>lv.${id}`));
-    const zoned = modelOf(['ewc-ut3000', key], { zones: 2 });
-    expect(zoned.wires.filter(w => w.from.node === 'freshAir').map(w => w.id).sort()).toEqual(
-      ['C', 'R', 'W', 'Y'].map(id => `freshAir.${id}>furnace.lv.${id}`));
+  // Kristo, 2026-12-04: furnace Y/W measured 0 V in communicating mode. Fresh air takes
+  // controller power from R/C and calls the blower on furnace G; written by terminal function.
+  const FAN_CALL = { 'fin180p': 'GF', 'fin6-md': 'GF', 'aprilaire-8145': 'GH' };
+
+  it.each(FRESH_AIR)('wires R, C and the fan call of %s to furnace R, C and G, by function', key => {
+    const ids = lv => [`freshAir.R>${lv}.R red`, `freshAir.C>${lv}.C blue`, `freshAir.${FAN_CALL[key]}>${lv}.G green`].sort();
+    const wired = model => model.wires.filter(w => w.from.node === 'freshAir').map(w => `${w.id} ${w.color}`).sort();
+    expect(wired(modelOf([key]))).toEqual(ids('lv'));
+    expect(wired(modelOf(['ewc-ut3000', key], { zones: 2 }))).toEqual(ids('furnace.lv'));
   });
 
-  it.each([['fin6-md', ['G', 'GF'], /p2/], ['aprilaire-8145', ['GS', 'GH'], /p6/]])(
-    'shows the fan terminals of %s unwired, with the manual difference and its source', (key, ids, page) => {
-      const model = modelOf([key]);
-      for (const id of ids) {
-        const terminal = terminalOf(model, 'freshAir', id);
-        expect(terminal.unused).toBe(true);
-        expect(terminal.fact.desc).toMatch(/Manual also shows .* not connected in field practice/);
-        expect(terminal.fact.src).toMatch(page);
-        expect(model.wires.some(w => w.id.startsWith(`freshAir.${id}>`))).toBe(false);
-      }
-    });
-
-  it('draws no fan terminals on FIN180P, whose manual has the four-wire option', () => {
-    expect(modelOf(['fin180p']).nodes.get('freshAir').terminals.map(t => t.id)).toEqual(['Y', 'W', 'R', 'C']);
-  });
-
-  it('marks the furnace Y and W as not in manual and not verified', () => {
+  it.each(FRESH_AIR)('shows Y and W of %s unwired, with the measured reason', key => {
+    const model = modelOf([key]);
     for (const id of ['Y', 'W']) {
-      const { fact } = terminalOf(modelOf(['fin180p']), 'lv', id);
-      expect(fact.src).toBe('Not in manual · not verified');
-      expect(isFieldMeasureSource(fact.src)).toBe(true);
+      const terminal = terminalOf(model, 'freshAir', id);
+      expect(terminal.unused).toBe(true);
+      expect(terminal.fact.desc).toMatch(/furnace Y and W are 0 V in communicating mode/);
+      expect(model.wires.some(w => w.id.startsWith(`freshAir.${id}>`))).toBe(false);
     }
+    expect(JSON.stringify(profiles[key])).not.toMatch(/not connected in field practice/);
+  });
+
+  it.each([['G', 'fin6-md'], ['GS', 'aprilaire-8145']])('leaves the thermostat fan input %s of %s empty: no thermostat G', (id, key) => {
+    const terminal = terminalOf(modelOf([key]), 'freshAir', id);
+    expect(terminal.unused).toBe(true);
+    expect(terminal.fact.desc).toMatch(/communicating thermostat has no G/);
+  });
+
+  it('throws when a rule names a function no terminal of the device has', () => {
+    const broken = rules.map(rule => rule.id !== 'freshair.furnace-24v' ? rule : {
+      ...rule, contributes: { ...rule.contributes, wires: [...rule.contributes.wires, { order: 299, from: 'freshAir.@dehumidify', to: 'lv.DH/Y2', color: 'white' }] },
+    });
+    expect(() => composeSystem({ ...DAIKIN, accessories: ['fin180p'], zones: 1, options: {} }, profiles, broken))
+      .toThrow(/freshAir has no terminal with function "dehumidify"/);
+  });
+
+  it('marks the furnace Y and W as measured 0 V in communicating mode, and G as the fan call', () => {
+    const model = modelOf(['fin180p']);
+    for (const id of ['Y', 'W']) {
+      const { fact } = terminalOf(model, 'lv', id);
+      expect(fact.src).toBe('Measured 0 V in communicating mode (field, Kristo 2026-12-04)');
+      expect(isFieldMeasureSource(fact.src)).toBe(false);
+    }
+    expect(terminalOf(model, 'lv', 'G').fact.desc).toMatch(/fresh air/i);
   });
 
   it('wires the float switch leads to CONDENSATE IN and OUT and nothing else, with or without UT3000', () => {
@@ -234,7 +247,7 @@ describe('Guided diagrams without a zone board and with accessories', () => {
     expect(terminals([]).map(t => [t.id, t.label])).toEqual([['C', 'C'], ['2', '2'], ['1', '1'], ['R', 'R'], ...line]);
     expect(terminals(['float-switch', 'fin180p']).map(t => [t.id, t.label])).toEqual([
       ['C', 'C'], ['2', '2'], ['1', '1'], ['R', 'R'], ...line,
-      ['lv.R', '24V R'], ['lv.C', '24V C'], ['lv.W', '24V W'], ['lv.Y', '24V Y'],
+      ['lv.R', '24V R'], ['lv.C', '24V C'], ['lv.G', '24V G'],
       ['cond.IN', 'COND IN'], ['cond.OUT', 'COND OUT'],
     ]);
   });

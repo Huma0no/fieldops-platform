@@ -7,32 +7,43 @@
   "spec": {
     "power": "120 VAC plug for the fan; 24 VAC from the furnace for the control",
     "airflow": "Speed switch: 130 or 180 CFM (factory 130)",
-    "wiring": "Y, W, R, C: option \"AHU blower not activated when supply fan is running\" (p12)"
+    "wiring": "R, C and GF (fan call) to the furnace: \"Start AHU blower when supply fan is running\", mandatory wiring (p12). Y, W, G are optional thermostat sync."
   },
   "terminals": {
     "Y": {
       "fn": "Cooling call",
-      "desc": "Synchronizes ventilation with cooling.",
-      "exp": "24 VAC to C on a cooling call",
-      "src": "FIN-180P manual p12"
+      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
+      "exp": "Not connected",
+      "src": "FIN-180P manual p12",
+      "shown": true
     },
     "W": {
       "fn": "Heat call",
-      "desc": "Synchronizes ventilation with heating.",
-      "exp": "24 VAC to C on a heat call",
-      "src": "FIN-180P manual p12"
+      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
+      "exp": "Not connected",
+      "src": "FIN-180P manual p12",
+      "shown": true
     },
     "R": {
       "fn": "24 VAC",
       "desc": "24 VAC for the control and the damper.",
       "exp": "24 VAC (to C)",
-      "src": "FIN-180P manual p12"
+      "src": "FIN-180P manual p12",
+      "function": "24v-hot"
     },
     "C": {
       "fn": "Common",
       "desc": "24 V common. Respect the polarity.",
       "exp": "0 V reference",
-      "src": "FIN-180P manual p12"
+      "src": "FIN-180P manual p12",
+      "function": "common"
+    },
+    "GF": {
+      "fn": "Fan call",
+      "desc": "Relay output (K2) that starts the furnace blower while the unit ventilates; mandatory wiring in the manual. Gray lead in the field.",
+      "exp": "24 VAC to C while ventilating",
+      "src": "FIN-180P manual p11, p12",
+      "function": "fan-call"
     }
   },
   "parts": [

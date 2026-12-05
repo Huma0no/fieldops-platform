@@ -13,39 +13,43 @@
       "fn": "24 VAC",
       "desc": "24 VAC from the furnace.",
       "exp": "24 VAC (to C)",
-      "src": "Aprilaire 8145 manual p6"
+      "src": "Aprilaire 8145 manual p6",
+      "function": "24v-hot"
     },
     "C": {
       "fn": "Common",
       "desc": "24 V common.",
       "exp": "0 V reference",
-      "src": "Aprilaire 8145 manual p6"
+      "src": "Aprilaire 8145 manual p6",
+      "function": "common"
     },
     "Y": {
       "fn": "Cooling call",
-      "desc": "Cooling input.",
-      "exp": "24 VAC to C on a cooling call",
-      "src": "Aprilaire 8145 manual p6"
+      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
+      "exp": "Not connected",
+      "src": "Aprilaire 8145 manual p6",
+      "shown": true
     },
     "W": {
       "fn": "Heat call",
-      "desc": "Heat input.",
-      "exp": "24 VAC to C on a heat call",
-      "src": "Aprilaire 8145 manual p6"
+      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
+      "exp": "Not connected",
+      "src": "Aprilaire 8145 manual p6",
+      "shown": true
     },
     "GS": {
       "fn": "Fan input",
-      "desc": "Manual also shows GS/GH for fan control — not connected in field practice.",
-      "exp": "Not connected in field practice",
+      "desc": "Input from thermostat G. Empty: a communicating thermostat has no G.",
+      "exp": "Not connected",
       "src": "Aprilaire 8145 manual p6",
       "shown": true
     },
     "GH": {
       "fn": "Fan output",
-      "desc": "Manual also shows GS/GH for fan control — not connected in field practice.",
-      "exp": "Not connected in field practice",
-      "src": "Aprilaire 8145 manual p6",
-      "shown": true
+      "desc": "Fan output to furnace G: starts the blower while the unit ventilates.",
+      "exp": "24 VAC to C while ventilating",
+      "src": "Aprilaire 8145 manual p6, p7",
+      "function": "fan-call"
     }
   },
   "parts": [

@@ -15,6 +15,9 @@
 //                or a profile key. `board.node` is the device the hub board stands for:
 //                `node.block.terminal` then means that board block.
 //                `order` on devices and wires is the drawing order across rules.
+//                A wire end "device.@function" names a terminal by its function (the
+//                profile terminal whose `function` matches, e.g. 24v-hot, common,
+//                fan-call), so one rule fits every model of an accessory kind.
 //                `map` is the guide's system map (step 0).
 //   voltage      "line" for 120 V rules: their steps come after every low-voltage step.
 //   step/steps   guide step(s) for the wires the rule draws (docs/fieldops/GUIDED-SPEC.md,
@@ -101,6 +104,14 @@ export function composeSystem (selection, profiles, rules) {
   const atZone = (wire, n) => ({ ...wire, from: wire.from.replaceAll('{n}', n), to: wire.to.replaceAll('{n}', n) })
   const hubPrefix = `${system.board?.node}.`
   const onHub = ref => ref.startsWith(hubPrefix) ? ref.slice(hubPrefix.length) : ref
+  const byFunction = ref => {
+    const [node, name] = ref.split('.@')
+    if (name === undefined) return ref
+    const terminals = profiles[system.devices.find(device => device.id === node)?.component]?.terminals ?? {}
+    const id = Object.keys(terminals).find(key => terminals[key].function === name)
+    if (!id) throw new Error(`Guided rules: ${node} has no terminal with function "${name}"`)
+    return `${node}.${id}`
+  }
   const drawn = []
   const drawnBy = new Map() // rule → its wires, zone templates unexpanded
   for (const rule of applied) {
@@ -113,7 +124,7 @@ export function composeSystem (selection, profiles, rules) {
       own.push(wire)
     }
     for (const raw of rule.contributes.wires ?? []) {
-      const wire = { ...raw, from: onHub(raw.from), to: onHub(raw.to) }
+      const wire = { ...raw, from: onHub(byFunction(raw.from)), to: onHub(byFunction(raw.to)) }
       if (!matches(wire.when, context) || !claimWire(wire, rule)) continue
       system.wires.push(wire)
       drawn.push(wire)

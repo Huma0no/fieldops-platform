@@ -84,21 +84,21 @@
         },
         "G": {
           "fn": "Fan",
-          "desc": "Thermostat fan input.",
-          "exp": "24 VAC to C on a fan call from a 24 V thermostat",
-          "src": "DR96TC/DD96TC manual p32"
+          "desc": "Fan input: 24 V on G runs the blower (manual p36, accessories). In communicating systems the fresh air controller's fan call lands here (field practice, Kristo 2026-12-04; the manual does not cover a communicating thermostat).",
+          "exp": "24 VAC to C on a fan call",
+          "src": "DR96TC/DD96TC manual p32, p36"
         },
         "W": {
           "fn": "Heat call",
-          "desc": "The manual describes W as a thermostat input. Its output in communicating mode is not verified: measure W to C on a heat call.",
-          "exp": "Not verified in communicating mode",
-          "src": "Not in manual · not verified"
+          "desc": "Thermostat input. Dead in communicating mode: 0 V to C during a heat call, so it cannot drive an accessory.",
+          "exp": "0 V in communicating mode",
+          "src": "Measured 0 V in communicating mode (field, Kristo 2026-12-04)"
         },
         "Y": {
           "fn": "Cooling call",
-          "desc": "The manual describes Y as a thermostat input. Its output in communicating mode is not verified: measure Y to C on a cooling call.",
-          "exp": "Not verified in communicating mode",
-          "src": "Not in manual · not verified"
+          "desc": "Thermostat input. Dead in communicating mode: 0 V to C during a cooling call, so it cannot drive an accessory.",
+          "exp": "0 V in communicating mode",
+          "src": "Measured 0 V in communicating mode (field, Kristo 2026-12-04)"
         },
         "DH/Y2": {
           "fn": "Dehumidify / 2nd stage",
