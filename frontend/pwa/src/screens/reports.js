@@ -26,7 +26,7 @@ import {
 import { startSync }            from '../lib/sync.js'
 import { buildReportDownload }  from '../lib/report-download.mjs'
 import { companyFormLinks }     from '../lib/company-form.mjs'
-import { shareReportText }      from '../lib/report-share.mjs'
+import { buildDayText, shareReportText } from '../lib/report-share.mjs'
 import { receiptModel }         from '../lib/receipt.mjs'
 import { REFRESH_CALL_DATA_KEY } from '../lib/workspace-visit.mjs'
 import { Receipt, receiptStyles } from '../components/receipt.js'
@@ -53,7 +53,7 @@ let retryErrors  = new Map()
 let isLoading    = true
 let openReceiptIds = new Set()
 let serverReports = new Map()
-let reportLines = new Map()
+let dayTexts = new Map()
 let receiptCatalog = { services: [], items: [] }
 
 export default async function mount (appEl) {
@@ -285,7 +285,80 @@ function renderList () {
     return
   }
 
-  ;[...pendingCards, ...sorted].forEach(visit => listEl.appendChild(buildReportEntry(visit)))
+  const days = new Map()
+  for (const visit of [...pendingCards, ...sorted]) {
+    const day = reportDay(visit)
+    if (!days.has(day)) days.set(day, [])
+    days.get(day).push(visit)
+  }
+  ;[...days.keys()].sort().reverse().forEach(day => {
+    listEl.appendChild(buildDayHeader(day, days.get(day)))
+    days.get(day).forEach(visit => listEl.appendChild(buildReportEntry(visit)))
+  })
+}
+
+// A Report's day (YYYY-MM-DD): the server's, in the company time zone, for a
+// Sent Report; otherwise the phone's date of its generation.
+function reportDay (visit) {
+  if (visit.reportDate) return visit.reportDate
+  const at = new Date(visit.snapshot?.createdAt ?? visit.completed_at ?? Date.now())
+  return at.toLocaleDateString('en-CA')
+}
+
+// Day header: date, count, and the day share (every Sent line of the day).
+function buildDayHeader (day, visits) {
+  const sentCount = visits.filter(isDelivered).length
+  const excluded = visits.length - sentCount
+  const header = document.createElement('div')
+  header.className = 'rc-day'
+
+  const left = document.createElement('div')
+  const date = document.createElement('p')
+  date.className = 'rc-day-date'
+  const [y, m, d] = day.split('-').map(Number)
+  date.textContent = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  const meta = document.createElement('p')
+  meta.className = 'rc-day-meta'
+  meta.textContent = [
+    `${visits.length} ${visits.length === 1 ? 'report' : 'reports'}`,
+    excluded ? `${excluded} not included (pending/correction)` : null,
+  ].filter(Boolean).join(' · ')
+  left.append(date, meta)
+
+  const flashEl = document.createElement('span')
+  flashEl.className = 'rc-day-flash'
+  const flash = text => {
+    flashEl.textContent = text
+    setTimeout(() => { flashEl.textContent = '' }, 2000)
+  }
+  const btn = document.createElement('button')
+  btn.className = 'rc-day-share'
+  btn.disabled = sentCount === 0
+  btn.setAttribute('aria-label', 'Share day')
+  btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+    <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>`
+  btn.addEventListener('click', async () => {
+    // Fetched per tap; kept only after a refused share, for "Tap again".
+    if (!dayTexts.has(day)) {
+      try {
+        dayTexts.set(day, buildDayText(await api.get(`/visits/mine/report-lines?date=${day}`)))
+      } catch (_) { flash('Needs connection'); return }
+    }
+    const text = dayTexts.get(day)
+    if (!text) { dayTexts.delete(day); flash('Nothing sent yet'); return }
+    try {
+      const result = await shareReportText(text)
+      dayTexts.delete(day)
+      if (result === 'copied') flash('Copied')
+    } catch (_) { flash('Tap again') }
+  })
+
+  const right = document.createElement('div')
+  right.className = 'rc-day-right'
+  right.append(flashEl, btn)
+  header.append(left, right)
+  return header
 }
 
 // W4: the receipt slides out from behind its card; cards below move down.
@@ -467,12 +540,6 @@ function buildReportCard (visit) {
     actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--ghost' }))
     actions.appendChild(buildDownloadButton(visit, { delivered: false }))
 
-    const shareBtn = document.createElement('button')
-    shareBtn.className   = 'rc-btn rc-btn--neutral'
-    shareBtn.disabled    = true
-    shareBtn.textContent = 'Share — available once sent'
-    actions.appendChild(shareBtn)
-
     card.appendChild(actions)
     return card
   }
@@ -481,35 +548,9 @@ function buildReportCard (visit) {
 
   actions.appendChild(buildDownloadButton(visit, { delivered: true }))
   actions.appendChild(buildCompanyFormButton(visit))
-  actions.appendChild(buildShareButton(visit))
 
   card.appendChild(actions)
   return card
-}
-
-// Share: the Report's text line from the server (shared/REPORT-TEXT.md),
-// never shown on the card. Fetched once per card, kept for "Tap again".
-function buildShareButton (visit) {
-  const btn = document.createElement('button')
-  btn.className   = 'rc-btn rc-btn--neutral'
-  btn.textContent = 'Share'
-  const flash = text => {
-    btn.textContent = text
-    setTimeout(() => { btn.textContent = 'Share' }, 2000)
-  }
-  btn.addEventListener('click', async e => {
-    e.stopPropagation()
-    if (!reportLines.has(visit.id)) {
-      try {
-        const { reportText } = await api.get(`/visits/${visit.id}/report-preview`)
-        reportLines.set(visit.id, reportText)
-      } catch (_) { flash('Needs connection'); return }
-    }
-    try {
-      if (await shareReportText(reportLines.get(visit.id)) === 'copied') flash('Copied')
-    } catch (_) { flash('Tap again') }
-  })
-  return btn
 }
 
 // PP-03: the Company's Google Form, prefilled per system, from the server's
@@ -754,6 +795,15 @@ const screenStyles = `
   .scroll-area { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
   .visit-list { display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-3) var(--space-4) var(--space-6); }
   .rc-wrap .report-card { position:relative; z-index:2; }
+  .rc-day { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); padding:var(--space-3) var(--space-1) 0; }
+  .rc-day-date { font-size:var(--text-sm); font-weight:800; color:var(--fo-ink); }
+  .rc-day-meta { font-size:var(--text-xs); font-family:var(--fo-font-mono); color:var(--fo-ink-soft); }
+  .rc-day-right { display:flex; align-items:center; gap:var(--space-2); }
+  .rc-day-flash { font-size:var(--text-xs); font-family:var(--fo-font-mono); color:var(--fo-ok); }
+  .rc-day-share { display:flex; align-items:center; justify-content:center; width:40px; height:40px; border:none; border-radius:var(--fo-radius-sm); background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); color:var(--fo-accent-deep); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .rc-day-share:disabled { color:var(--fo-ink-soft); opacity:.5; cursor:default; }
+  .rc-day-share:focus:not(:focus-visible) { outline:none; }
+  .rc-day-share:focus-visible { outline:2px solid var(--fo-accent); outline-offset:2px; }
   .rc-receipt-note { margin:0; padding:26px 18px 18px; background:var(--fo-paper); color:var(--fo-ink-soft); font-size:var(--text-sm); text-align:center; }
   .rc-slot { display:grid; grid-template-rows:0fr; transition:grid-template-rows .55s cubic-bezier(.3,.7,.2,1), margin .55s cubic-bezier(.3,.7,.2,1); margin:0 10px; }
   .rc-slot.open { grid-template-rows:1fr; margin:-14px 10px var(--space-2); }
@@ -773,13 +823,12 @@ const screenStyles = `
   .rc-status--pending { color: var(--fo-accent); }
   .rc-status--sent { color: var(--fo-ok); }
   .rc-card-right { display:flex; align-items:center; gap:8px; }
-  .rc-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-1); }
+  .rc-actions { display:flex; gap:var(--space-2); margin-top:var(--space-1); }
   .rc-btn { border-radius:var(--fo-radius-sm); font-family:var(--fo-font-body); font-size:var(--text-sm); font-weight:700; padding:var(--space-2) var(--space-3); cursor:pointer; border:none; -webkit-tap-highlight-color:transparent; }
   .rc-btn--secondary { background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); color:var(--fo-accent-deep); }
   .rc-btn--ghost { background:var(--fo-well); box-shadow:var(--fo-shadow-well); color:var(--fo-ink-soft); }
   /* Download and Company form: a normal raised button, neutral text (FT-06). Inset reads as pressed/on. */
   .rc-btn--neutral { background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); color:var(--fo-ink); }
-  .rc-btn:disabled { opacity:.5; cursor:default; }
   .rc-btn:focus:not(:focus-visible) { outline:none; }
   .rc-btn:focus-visible { outline:2px solid var(--fo-accent); outline-offset:2px; }
 

@@ -576,6 +576,28 @@ function reportTextFromSnapshot(snapshot) {
   return parts.filter(Boolean).join(', ');
 }
 
+// A Report's day: its generation date in the company time zone.
+const REPORT_DAY_SQL = `to_char(COALESCE(cs.snapshot->>'generatedAt', cs.accepted_at)::timestamptz AT TIME ZONE $3, 'YYYY-MM-DD')`;
+
+// Reports day share: the text line of every accepted Report of the
+// technician's day (YYYY-MM-DD), in generation order.
+async function reportLinesForDay(db, technicianId, date, timeZone) {
+  const result = await db.query(
+    `SELECT cs.visit_id, cs.snapshot, COALESCE(cs.snapshot->>'generatedAt', cs.accepted_at) AS generated_at
+     FROM completion_submissions cs
+     JOIN visits v ON v.id = cs.visit_id
+     WHERE v.technician_id = $1 AND ${REPORT_DAY_SQL} = $2
+     ORDER BY COALESCE(cs.snapshot->>'generatedAt', cs.accepted_at)::timestamptz, cs.visit_id`,
+    [technicianId, date, timeZone]
+  );
+  return result.rows.map(row => ({
+    visitId: row.visit_id,
+    text: reportTextFromSnapshot(row.snapshot),
+    totalPrice: Number(row.snapshot.totalPrice ?? 0),
+    generatedAt: row.generated_at,
+  }));
+}
+
 async function generateReportJSON(db, visitId) {
   const accepted = await findAcceptedSubmission(db, visitId);
   if (!accepted) return generateLiveReportJSON(db, visitId);
@@ -595,4 +617,5 @@ module.exports = {
   reportContentMatchesSubmission,
   generateReportText,
   generateReportJSON,
+  reportLinesForDay,
 };

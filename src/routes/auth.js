@@ -308,3 +308,4 @@ module.exports.validPassword = validPassword;
 module.exports.publicRole = publicRole;
 module.exports.bootstrapInitialOwner = bootstrapInitialOwner;
 module.exports.sessionExpiry = sessionExpiry;
+module.exports.COMPANY_TIME_ZONE = COMPANY_TIME_ZONE;

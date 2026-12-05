@@ -8,7 +8,15 @@
 
 How a technician's selections (Service, Accessories, Fixes) turn into the prose that appears in the Completion Report — as opposed to the short label shown on the button/tile itself. Item pricing and combination rules live in `/docs/shared/CATALOG.md`; this document owns only the text.
 
-**Where the line is used:** the server generates it from the canonical Report (`generateReportText`, `GET /api/visits/:id/report-preview`). The technician gets it from FieldOps Reports → Share on a Sent Report (`/docs/fieldops/REPORTS-SPEC.md`), to paste it where the legacy line was pasted.
+**Where the line is used:** the server generates it from the canonical Report (`generateReportText`). The technician shares a whole day from FieldOps Reports (`/docs/fieldops/REPORTS-SPEC.md`, Day share), to paste it where the legacy lines were pasted.
+
+**Day text:** every Sent Report of the technician's day (by generation date, company time zone), one line each, in the order they were generated (cancelled calls included, with their $0 line), then a last line with the sum of the lines' totals:
+
+```
+4910 LITTLE METALMARK DRIVE, Finish/ AC & Heat started $20, weigh-in data $20, Pressure Test $10, total $50
+8007 …, service canceled $0, total $0
+Day total $50
+```
 
 ## The label / report distinction
 

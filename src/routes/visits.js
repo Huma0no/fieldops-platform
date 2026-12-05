@@ -4,6 +4,8 @@ const { requireRole } = require('../middleware/auth');
 const { createNotification } = require('../helpers/notify');
 const { photoStorage } = require('../services/photos');
 const { systemChangesForVisit } = require('../services/visitSystems');
+const reportService = require('../services/report');
+const { COMPANY_TIME_ZONE } = require('./auth');
 
 const visitsRouter = express.Router();
 const dispatchVisitsRouter = express.Router();
@@ -129,6 +131,19 @@ visitsRouter.post('/:id/claim', requireRole('technician'), async (req, res, next
   }
 });
 
+// GET /api/visits/mine/report-lines?date=YYYY-MM-DD — Reports day share
+visitsRouter.get('/mine/report-lines', requireRole('technician'), async (req, res, next) => {
+  const { date } = req.query;
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
+  }
+  try {
+    res.json(await reportService.reportLinesForDay(pool, req.technician.id, date, COMPANY_TIME_ZONE));
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/visits/mine — declared before /:id to prevent param capture
 visitsRouter.get('/mine', requireRole('technician'), async (req, res, next) => {
   try {
@@ -137,13 +152,16 @@ visitsRouter.get('/mine', requireRole('technician'), async (req, res, next) => {
         `SELECT v.id, v.order_number, v.scheduled_time, v.has_multiple_systems,
                 v.is_deferred, v.status, v.technician_id,
                 v.work_type, v.total_price, v.completed_at,
-                a.street, a.city, a.subdivision, a.builder
+                a.street, a.city, a.subdivision, a.builder,
+                to_char(COALESCE(cs.snapshot->>'generatedAt', cs.accepted_at, v.completed_at)::timestamptz
+                        AT TIME ZONE $2, 'YYYY-MM-DD') AS report_date
          FROM visits v
          JOIN addresses a ON a.id = v.address_id
+         LEFT JOIN completion_submissions cs ON cs.visit_id = v.id
          WHERE v.technician_id = $1
            AND v.status IN ('completed', 'temporarily', 'cancelled')
          ORDER BY v.completed_at DESC NULLS LAST, v.updated_at DESC NULLS LAST`,
-        [req.technician.id]
+        [req.technician.id, COMPANY_TIME_ZONE]
       );
 
       return res.json(result.rows.map((r) => ({
@@ -158,6 +176,7 @@ visitsRouter.get('/mine', requireRole('technician'), async (req, res, next) => {
         total_price: r.total_price ?? 0,
         completedAt: r.completed_at,
         completed_at: r.completed_at,
+        reportDate: r.report_date,
         address: { street: r.street, city: r.city, subdivision: r.subdivision, builder: r.builder },
         hasMultipleSystems: r.has_multiple_systems,
         isDeferred: r.is_deferred,
