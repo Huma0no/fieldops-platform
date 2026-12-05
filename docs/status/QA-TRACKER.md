@@ -266,6 +266,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 21. Dispatch global search bar — decided pattern: a header search in the masthead row, separate from each screen's local filters.
 22. Dispatch (Guided handoff, 2026-12-03): edit an equipment's control type, stages and wiring profile. Not specified yet.
 23. PDF Intake (Guided handoff, 2026-12-03): match coils against the CHPEA catalog rows. After Guided merges into `main`. Not specified yet.
+24. Vendor manuals (planner, 2026-12-05): move `docs/Manuals/` to a folder outside both repos, and have Guided read it through a configurable path. Coordinate with the Guided session when Guided merges into `main`.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
