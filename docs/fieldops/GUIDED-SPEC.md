@@ -228,6 +228,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Second round: remove the per-terminal info sheet in the field diagram (parked for Learning).
 - Second round: animated connections showing flow direction — power and 24 V calls one-way; communicating bus 1/2 bidirectional.
 - Second round: Spanish mode keeps equipment names as techs say them (Furnace, Coil).
+- Second round (planner, 2026-12-05): per-profile factory lead colors for accessories (e.g. FIN180P gray fan-call lead) — pending Kristo's answer on which models have factory leads. Until then the fan call is drawn green.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).
 - Coil manual lists BIAS 2.8 / 2.2 generically; the profile uses the UT3000 manual's 2.3 / 1.7 for CAPE + 2-stage.
