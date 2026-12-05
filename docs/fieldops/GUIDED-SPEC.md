@@ -73,7 +73,7 @@ Rules:
 
 1. **Collect profiles** — from the call or the manual picker (see Context).
 2. **Check support** — every selected entry must resolve to an existing profile. Missing profiles are listed by name ("No diagram yet for: …"); available fichas stay open.
-3. **Apply rules** — each rule declares `requires` (profiles/roles present), optional `when` (zones, options) and the wires it produces (`from`, `to`, `color` or `type: tube`). Rules for a connection type are ordered by precedence (e.g. with a zone board present, thermostats connect to the board instead of to the indoor unit).
+3. **Apply rules** — each rule declares `requires` (profiles/roles present), optional `when` (zones, options) and the wires it produces (`from`, `to`, `color` or `type: tube`). **Rules are written by function** (Kristo, 2026-12-04; all future rules): a wire end `device.@function` names the profile terminal whose `function` matches (`24v-hot`, `common`, `fan-call`, …), so one rule fits every model of a kind whatever its terminal letters; an unknown function is a data error. Rules for a connection type are ordered by precedence (e.g. with a zone board present, thermostats connect to the board instead of to the indoor unit).
 4. **Expand zones** — per-zone rules repeat for zones 1..N; zones beyond the call's count are dimmed and not tappable.
 5. **Layout** — the **hub** sits in the center column: the zone board when present, otherwise the indoor unit's control board. Other components go to mid/outer columns anchored to the hub terminal they connect to. Order comes from the rules' layout hints, never from JSON key order.
 6. **Steps** — built from the rules that produced wires, in rule order; step 0 is the system map.
@@ -120,8 +120,8 @@ Field practice (Kristo, 2026-12-03) is authoritative for how the crews wire. Whe
 | Connection | Drawn | Manual |
 |---|---|---|
 | Float switch, Daikin furnace | The two leads to the furnace's CONDENSATE IN and OUT, with or without UT3000 | DR96TC p36, p52: agrees. The manuals do not say which lead goes to IN or OUT. The UT3000 transformer R option (UT3000 p10) is not drawn. |
-| Fresh air (FIN180P, FIN6-MD, Aprilaire 8145) | Y, W, R, C to the furnace's 24 V terminals | FIN180P p12 has this four-wire option. FIN6-MD p2 also wires G/GF and 8145 p6 also wires GS/GH, for fan control: shown on the device, not connected in field practice. |
-| Furnace Y and W in communicating mode | Feed the fresh air unit | DR96TC p32 describes them as thermostat inputs; their output in communicating mode is **not in manual, not verified**. Kristo measures Y–C and W–C. |
+| Fresh air (FIN180P, FIN6-MD, Aprilaire 8145), communicating Daikin (Kristo, 2026-12-04; Broan and Daikin recommendation) | By function: 24 V hot → furnace R, common → furnace C, fan call → furnace G (FIN180P / FIN6-MD GF, FIN180P gray lead; 8145 GH). Y and W not connected; FIN6-MD G and 8145 GS (thermostat fan inputs) empty: a communicating thermostat has no G | FIN180P p12 and FIN6-MD p2: R, C, GF → AHU G is the **mandatory** wiring; Y, W, G are optional thermostat sync; no jumper or setting needed. 8145 p6 fig. 10: GH = fan output → furnace G, GS = fan input from thermostat G (silent on communicating thermostats). |
+| Furnace Y, W and G in communicating mode | Y and W not used; G takes the fresh air fan call | Y–C and W–C **measured 0 V during calls** (DR96TC + Daikin One, Kristo 2026-12-04): dead in communicating mode. DR96TC p36: G at the indoor unit runs the blower for an accessory (with a 24 VAC thermostat); the manual is silent on a communicating thermostat. |
 | Bus without a zone board | Thermostat R, C, 1, 2 → coil board; coil four-wire harness → furnace; outdoor 1 and 2 → furnace | CHPEA p21 fig. 30: agrees. |
 | Bus with UT3000 | v0.1 order: UT3000 → furnace → coil → outdoor | UT3000 manual. |
 | Coil communications harness | 1 black, 2 gray, R red, C blue | CHPEA p19, p29: agrees. |
@@ -208,7 +208,6 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - **After the pilot:** merge Guided to `main`; FieldOps second-round items 22–23; the 11 Trane outdoor models.
 - **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Lennox, Goodman, Trane — float switch in series on R); Trane profiles (the 5TXC harness manual, `docs/Manuals/Indoor_Units/trane_5txc-installation.pdf`, is available); air handlers / heat pumps.
 - **Future:** "The Perfect Start Up Process"; Simulation; LP conversion visual guide (orifices and gas-valve spring, natural gas → LP).
-- **Pending field check:** DR96TC Y–C / W–C in communicating mode.
 
 ## Open items
 
@@ -216,7 +215,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Closed (Kristo, 2026-12-03): **FIN6-MD** — Y, W, R, C only, confirmed; the manual-difference note on G/GF stays.
 - Closed (Kristo, 2026-12-03): **EEV Wire** — charge only (`wiring_profile = 'none'`); the CHPEA harnesses it pays for are already drawn.
 - Closed (Phase 10): assumed equipment — the diagram comes only from the call or the picker; the context is recomputed each time Guided opens and counts every thermostat item.
-- DR96TC Y–C / W–C in communicating mode: still to be measured; facts stay "Not in manual · not verified".
+- Closed (Kristo, 2026-12-04): **DR96TC Y–C / W–C in communicating mode** — measured 0 V during calls; facts say "Measured 0 V in communicating mode (field, Kristo 2026-12-04)". Fresh air now uses R, C and the fan call to G.
 - The 24 V accessory wires use drawing-convention colors; the coil harness colors come from a manual and the field communicating cable colors from Kristo's crews (see Accessory wiring).
 
 - Resolved (Kristo, 2026-12-03): not a failure — the v0.1 availability gate worked as designed; the call had no UT3000, and Change → None → Choose Setup opened the guide. v0.2 removes the fixed gate (Phases 7 and 10).
