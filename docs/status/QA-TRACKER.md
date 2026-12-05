@@ -223,13 +223,18 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 **Catalog data gap (Kristo adds through Dispatch Catalog when ready):** 11 Trane outdoor models are not in the catalog: 4TTR5042, 4TTR5048, 4TTR5060, 4TTR6024, 5TTR6018, 5TTR6024, 5TTR6030, 5TTR6036, 5TTR6042, 5TTR6048, 5TTR6060.
 
+## Field test findings — Day 7 (2026-12-04)
+
+**No new failures** (Kristo's field report). **Pilot count: 2 of 5.**
+
 ## Field test findings — 2026-12-05
 
-**Not a pilot failure. Pilot count: 2 of 5** (planner; the day that raised it from 1 is not recorded here).
+**Not pilot failures. Pilot count: 2 of 5.**
 
 | ID | Finding | Priority | Status | Reference |
 |---|---|---|---|---|
-| R-SH-01 | Reports gave no way to get the Report's text line (the server already generates it). Kristo runs the legacy app in parallel and pastes its line. **Added:** Share on Sent cards (share sheet on the phone, copy elsewhere; disabled on pending cards). **Compared** 4910 Little Metalmark (Dec 3) with the legacy line: same order, prices, total and punctuation; differs in the street suffix ("DRIVE" vs "DR"), the checklist finding "Disconnect box missing" (FieldOps only) and the case of the Other Fix text ("Missing" vs "missing", as typed). REPORT-TEXT rules unchanged; decisions open with the planner. | Medium | 🟢 Implemented 2026-12-05, deployed to the pilot; device QA pending | `fieldops/REPORTS-SPEC.md` (Share), `shared/REPORT-TEXT.md` |
+| R-SH-01 | Reports gave no way to get the Report's text line (the server already generates it). Kristo runs the legacy app in parallel and pastes its line. **Compared** 4910 Little Metalmark (Dec 3) with the legacy line: same order, prices, total and punctuation; differs in the street suffix ("DRIVE" vs "DR"), the checklist finding "Disconnect box missing" (FieldOps only) and the case of the Other Fix text ("Missing" vs "missing"). **Decided (planner, 2026-12-05):** street and Other Fix text unchanged; checklist findings stay, separated by ", " like notes (" | " was the legacy CSV's; fixed `a29ac22`). The per-card Share (`dcc89ce`) is superseded by R-SH-02. | Medium | ✅ Closed 2026-12-05 (superseded by R-SH-02) | `shared/REPORT-TEXT.md` (Full sentence format) |
+| R-SH-02 | Design change (Kristo shares the whole day, not single Reports). Reports grouped by day (generation date, company time zone); each day header has the date, the count and one share icon. Day share: every Sent line of the day, one per line in generation order, cancelled calls included, then "Day total $X" (one request). Pending and correction-required Reports are not included and counted in the header. Per-card Share removed. | Medium | 🟢 Implemented 2026-12-05, deployed to the pilot; device QA pending | `fieldops/REPORTS-SPEC.md` (Days, Day share), `shared/REPORT-TEXT.md` (Day text) |
 
 ## Future features (out of current scope)
 
