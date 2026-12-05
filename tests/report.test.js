@@ -91,10 +91,11 @@ describe('generateReportText', () => {
         { answer: 'no', reportText: 'No/Incomplete pdrain' },
         { answer: 'no', reportText: null },
         { answer: 'yes', reportText: 'Media filter missing' },
+        { answer: 'no', reportText: 'Disconnect box missing' },
       ],
     });
     await expect(generateReportText(pool, visitId)).resolves.toBe(
-      `${street}, Ready for inspection | No/Incomplete pdrain, AC started $30, total $30`
+      `${street}, Ready for inspection, No/Incomplete pdrain, Disconnect box missing, AC started $30, total $30`
     );
   });
 
@@ -164,7 +165,7 @@ describe('generateReportText', () => {
     );
 
     await expect(generateReportText(pool, visitId)).resolves.toBe(
-      `${street}, Customer requested cancellation | No/Incomplete pdrain, service canceled $0, total $0`
+      `${street}, Customer requested cancellation, No/Incomplete pdrain, service canceled $0, total $0`
     );
     const report = await generateReportJSON(pool, visitId);
     expect(report.services).toEqual([]);
@@ -245,7 +246,7 @@ describe('generateReportJSON', () => {
       checklistAnswers: [{ answer: 'no', reportText: 'Check the drain' }],
     });
     await expect(generateReportText(pool, visitId)).resolves.toBe(
-      `${report.address.street}, Frozen note | Check the drain, AC started $30, 2 TEST-ITEM $25, total $30`
+      `${report.address.street}, Frozen note, Check the drain, AC started $30, 2 TEST-ITEM $25, total $30`
     );
   });
 

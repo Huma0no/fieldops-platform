@@ -184,7 +184,7 @@ async function generateLiveReportText(db, visitId) {
   const fixItems = reportItems.filter(item => item.category === 'fix');
   const parts = [visit.street?.trim()];
 
-  if (noteParts.length) parts.push(noteParts.join(' | '));
+  parts.push(...noteParts);
   parts.push(...serviceParts(serviceRows.rows, systemCount, thermostatText, isCancelled));
   parts.push(...accessoryItems.map(formatItem).filter(Boolean));
   parts.push(...fixItems.map(formatItem).filter(Boolean));
@@ -568,7 +568,7 @@ function reportTextFromSnapshot(snapshot) {
   const fixItems = items.filter(item => item.category === 'fix');
   const parts = [snapshot.address?.street?.trim()];
 
-  if (noteParts.length) parts.push(noteParts.join(' | '));
+  parts.push(...noteParts);
   parts.push(...serviceParts(services, systemCount, thermostatText, isCancelled));
   parts.push(...accessoryItems.map(formatItem).filter(Boolean));
   parts.push(...fixItems.map(formatItem).filter(Boolean));

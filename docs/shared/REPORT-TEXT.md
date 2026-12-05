@@ -117,11 +117,13 @@ The only case where context changes an item's price is **Weight-In-Data + Finish
 
 ## Full sentence format
 
-The report line for a visit joins address, notes, service, and every priced item into one sentence:
+The report line for a visit joins address, notes, checklist findings, service, and every priced item into one sentence:
 
 ```
-[Address], [Notes if any], [Service] [equipment details] $[price], [Accessory 1] $[price], [Accessory 2] $[price], [Fix 1] $[price], total $[total]
+[Address], [Notes if any], [Finding 1], [Finding 2], [Service] [equipment details] $[price], [Accessory 1] $[price], [Accessory 2] $[price], [Fix 1] $[price], total $[total]
 ```
+
+Checklist findings are the `reportText` of each checklist item answered "No" (items without a report text print nothing), in checklist order, after the notes. Notes and findings are separated like every other part, by ", " (2026-12-05, Kristo: as in the legacy line; " | " belonged to the legacy CSV only). Example: "8007 …, house is ready, cond breakers missing, AC started $30, total $30". The line is rendered when read, so Reports accepted earlier also print ", ".
 
 **Examples:**
 
