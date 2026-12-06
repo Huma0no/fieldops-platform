@@ -18,4 +18,4 @@ Features deliberately not built for the current version — so they don't get si
 
 ## Dispatch
 
-- (none recorded yet)
+- **Charge rule editing** — Quick Charge Calc v2 charge rules, rates and the Daikin table (`/docs/shared/CATALOG.md`, Charge rules) are seeded only; Dispatch → Catalog has no editor for them yet (2026-12-06).

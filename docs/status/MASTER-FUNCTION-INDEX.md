@@ -52,7 +52,7 @@ A `CLOSED` section is a finished product area: its code, UX, and specifications 
 | My Calls | `docs/fieldops/MY-CALLS-SPEC.md` | SPEC CLOSED | Implemented; QA verification tracked globally | Assigned visits; entry point to Workspace. |
 | Reports | `docs/fieldops/REPORTS-SPEC.md` | SPEC CLOSED | QA VERIFIED | Daily completions, share/export, correction request entry. |
 | Chat | Dispatch/FieldOps Chat docs | SPEC REVIEW REQUIRED | PARTIAL | Dispatch passive sync remains a design decision; PWA polling exists. |
-| Quick Charge Calc | `docs/fieldops/CALC-SPEC.md` | SPEC CLOSED | IMPLEMENTED (automated verification) | Standalone tool. W3 (2026-11-19): FT1/FT2 or Total (mutually exclusive), Manufacturer + Factory length, breakdown with refrigerant badge. |
+| Quick Charge Calc | `docs/fieldops/CALC-SPEC.md` | SPEC CLOSED (v3) | v2.0 IMPLEMENTED (automated verification); v3 NOT IMPLEMENTED | Standalone tool. W3 (2026-11-19): FT1/FT2 or Total (mutually exclusive), Manufacturer + Factory length, breakdown with refrigerant badge. v3 (2026-12-06): charge rules per manufacturer by line size (`docs/shared/CATALOG.md`, Charge rules); Weigh-In unchanged. |
 | Menu / Settings | `docs/fieldops/SETTINGS-SPEC.md` | SPEC CLOSED | QA pending | Menu also owns Transfers entry/badge behavior. |
 | Transfers | `docs/fieldops/TRANSFER-SPEC.md` | SPEC CLOSED | QA VERIFIED | Incoming transfer flow implemented. |
 

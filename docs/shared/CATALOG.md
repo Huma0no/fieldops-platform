@@ -1,7 +1,7 @@
 # Catalog
 
-**Version:** 1.1
-**Date:** 2026-11-19
+**Version:** 1.2
+**Date:** 2026-12-06
 **Status:** Live — seed data executed and verified against these rules
 
 ## Purpose
@@ -40,7 +40,7 @@ Combination rules with modifiers (Finish, etc.) are resolved by the pricing engi
 
 ## Manufacturers
 
-`catalog_manufacturers` (per `/docs/shared/DATA_MODEL.md`): name, **oz/ft** and **default factory length**. They drive Weigh-In's **Approx Adjust oz** and the standalone **Quick Charge Calc** (`/docs/fieldops/CALC-SPEC.md`), and the default Factory length of both.
+`catalog_manufacturers` (per `/docs/shared/DATA_MODEL.md`): name, **oz/ft** and **default factory length**. They drive Weigh-In's **Approx Adjust oz** and the standalone **Quick Charge Calc** (`/docs/fieldops/CALC-SPEC.md`), and the default Factory length of both. Calc v3 uses Charge rules instead.
 
 **Formula:** `(actual lineset ft − factory length ft) × oz/ft`
 
@@ -52,6 +52,44 @@ Combination rules with modifiers (Finish, etc.) are resolved by the pricing engi
 | Daikin | 0.6 | 15 ft |
 
 Dispatch → Catalog → Manufacturers adds and edits them. The legacy `catalog_lineset_configs` table stays only for Weigh-In rows recorded before W3; it has no date windows and is no longer edited or used for new readings.
+
+## Charge rules (Quick Charge Calc v2)
+
+Approved 2026-12-06; not yet seeded or implemented.
+
+The standalone Quick Charge Calc (`/docs/fieldops/CALC-SPEC.md` v3) uses a charge rule per manufacturer, by line diameter. Weigh-In does not use them: it keeps the Manufacturers oz/ft above. Rules, their rates and the Daikin table are catalog data, seeded (`/docs/shared/DATA_MODEL.md`: `catalog_charge_rules`, `catalog_charge_rule_series`, `catalog_charge_rates`, `catalog_charge_table_rows`), never hardcoded. There is one rule per manufacturer for now; each rule lists the series it covers.
+
+`L` = lineset ft. Rates are oz/ft. Line sizes are outside diameters in inches.
+
+| Manufacturer | Series (refrigerant) | Method | Formula | Factory length | Long-line warning | Source |
+|---|---|---|---|---|---|---|
+| Lennox | ML14KC1, ML17KC2 (R-454B) | ABSOLUTE | `rate(liquid) × L − 0.60 × factory length` | default 30 ft, selectable | > 50 ft | ML14KC1 Service Literature, Corp. 100119, p. 39 |
+| Trane | 5TTR5 (R-454B) | INCREMENTAL | `(L − factory length) × rate(liquid)` | default 15 ft, selectable | > 150 ft | 5TTR5 Installation and Operation Manual 18-AC129D1-1C-EN, Section 14 |
+| Goodman | GLXS4B, GLXS5B, GLZS4B (R-32) | INCREMENTAL | `(L − 15) × rate(liquid × suction)` | 15 ft, fixed | > 79 ft | IOG-4048D, p. 8 |
+| Daikin | DC6VS (R-32, AC only) | TABLE | `additional_oz` by tonnage × liquid × suction × length | 15 ft, fixed | beyond the table | 3P761829-1B, pp. 27–29 |
+
+**Rates**
+
+| Manufacturer | Liquid | Suction | oz/ft |
+|---|---|---|---|
+| Lennox | 5/16 | any | 0.40 |
+| Lennox | 3/8 | any | 0.60 |
+| Lennox | 1/2 | any | 1.00 |
+| Trane | 5/16 | any | 0.30 |
+| Trane | 3/8 | any | 0.47 |
+| Goodman | 1/4 | 5/8 | 0.23 |
+| Goodman | 3/8 | 5/8 | 0.53 |
+| Goodman | 3/8 | 3/4 | 0.55 |
+| Goodman | 3/8 | 7/8 | 0.58 |
+| Goodman | 3/8 | 1-1/8 | 0.64 |
+
+**Rules by method**
+
+- **ABSOLUTE (Lennox).** The 0.60 oz/ft factory credit is part of the rule's data (the factory charge assumes a 3/8 line at the factory length). A negative result means refrigerant to remove.
+- **INCREMENTAL (Trane, Goodman).** `L` at or below the factory length → 0: no removal rule is published.
+- **TABLE (Daikin).** Seeded from `/docs/reference/daikin-dc6vs-charge-table.csv` (UTF-8 with BOM, CRLF; header `tonnage,liquid_od,suction_od,length_ft,total_oz,additional_oz,hp_only`). Rows with `hp_only = true` are not seeded (DC6VS is AC), and neither is `total_oz`. `L` ≤ 15 → 0. Above 15 ft: linear interpolation between the combination's AC rows, with 0 oz at 15 ft as the first point when the combination has no AC row at 15 ft (14 of the 24 combinations start at 20 or 25 ft; 1.5 ton 1/4 × 5/8 starts at 40 ft). A combination not in the table → no value, "Line size not in Daikin table". `L` past the combination's last AC row → no value, "Beyond manufacturer table". The AC rows reach 100 ft, except the 2–3 ton 5/16 combinations (70 ft).
+- **+ New** (no rule): INCREMENTAL with one typed oz/ft and typed factory length, diameter-agnostic (unchanged).
+- **No rate for the chosen line size** (any rule) → no value, "No manufacturer rate for this line size". Nothing blocks.
 
 ## Fixes
 
