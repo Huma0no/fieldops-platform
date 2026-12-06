@@ -1,7 +1,7 @@
 # Guided
 
 **Version:** 0.2
-**Date:** 2026-12-03
+**Date:** 2026-12-06
 **Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) done: https://fieldops-diagrams.netlify.app, confirmed on Kristo's phone (2026-12-03). v0.2: Phases 6–10 done on `feat/guided-ut3000`.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
@@ -43,7 +43,7 @@ Accessories, thermostats and zone boards don't fit the four values; their catalo
 
 ### Catalog changes (on the feature branch only)
 
-- Equipment gains **control** and **stages**, filled per series in the seed.
+- Equipment gains **control** and **stages**, filled per series in the seed (Daikin); Goodman rows per model (Phase 11, migration 050).
 - **Coils** become catalog entries (unit type `coil`, indoor). First entries: Daikin CHPEA (9 models). Call intake, Workspace systems and My Calls keep listing only furnaces and air handlers as indoor units. Coils are selectable in the existing Coil field of Corrections and visible in the Dispatch catalog editor.
 - Accessory / thermostat / zone-board items gain an optional **wiring profile** key. An item without one (e.g. charge-only items) adds nothing to the diagram.
 - `wiring_profile = 'none'` marks a **charge-only** item: never drawn and never reported as missing. `none` items (Kristo, 2026-12-03; migration 039 and the seed): `EEV Wire` (the charge for the two CHPEA harnesses, which are already drawn), Weight-In-Data, Out of town fee, Other, the three LP kits and F/A (obsolete fresh-air damper). `NULL` means no diagram yet; RDS (refrigerant detection), Bypass (HZ322 barometric) and Trane Harness stay `NULL`: wired devices for later.
@@ -87,10 +87,10 @@ One JSON file per rule in `frontend/guided/data/rules/`, one connection type per
 | Field | Meaning |
 |---|---|
 | `id`, `order` | Identity; rules apply in ascending `order`. |
-| `requires` | `{ role: { attribute: value } }`. Roles: `indoor`, `coil`, `outdoor`, `thermostat`, `zoneBoard` (the accessory of kind `zone-control`). Attributes: `key`, `kind`, `control`, `maker`. `null` instead of conditions means the role must be empty. `accessory` is a list: each entry must be met by one selected accessory. |
+| `requires` | `{ role: { attribute: value } }`. Roles: `indoor`, `coil`, `outdoor`, `thermostat`, `zoneBoard` (the accessory of kind `zone-control`). Attributes: `key`, `kind`, `control`, `maker`, `stages`, `function` (the profile has a terminal of that function). `null` instead of conditions means the role must be empty. `accessory` is a list: each entry must be met by one selected accessory; `noAccessory` likewise, each entry met by none. |
 | `when` | Context condition (`zones`, `dapc`). Also allowed on one wire. |
 | `implies` | Profile keys drawn without being selected. |
-| `contributes` | Fragments of the composed system: `title`, `setup`, `maxZones`, `map` (the guide's step 0 warning), `colors`, `board`, `boardItems`, `blocks`, `devices`, `wireTemplates.perZone`, `wires`. |
+| `contributes` | Fragments of the composed system: `title`, `setup`, `maxZones`, `map` (the guide's step 0 warning), `colors`, `board`, `boardItems`, `blocks`, `devices`, `wireTemplates.perZone`, `wires` (`type`: `wire`, `line`, `tube`, `cable`, `jumper`, `open`; see Conventional systems → Wire types). |
 | `voltage` | `"line"` for a 120 V rule; its steps come after every low-voltage step. A rule never mixes 120 V and low-voltage wires. |
 | `step` / `steps` | The guide step(s) for the wires the rule draws: `id`, `title`, `cable`, `notes[]`, `facts[]`, optional `frame`, `wires`, `contextWires`, `when`, `phase`. See Guided steps. |
 
@@ -110,7 +110,7 @@ The guide is generated from the composed system; there is no guide file per syst
 - An `id` containing `{n}` is one step per zone; zones 1..N of one step come consecutively (all thermostats, then all dampers). This replaces v0.1's per-zone interleaving.
 - Order: low-voltage steps in rule order (by connection type: communicating bus → thermostats → dampers → DAPC chain → SBD2 / tubes → coil 24 V → fresh air → float switch → SAS → UT3000 transformer secondary); then every `voltage: "line"` step (CHPEA transformer primary, UT3000 transformer primary); then `phase: "power-on"` steps (DAPC commissioning, SBD2 Auto Setup), which have no wires.
 - Step 0 (system map) shows the `map` warning: "Wire everything with power OFF. Connect the transformer last." — consistent with the 120 V steps coming last.
-- Facts are `ref`s into profiles, never retyped; `@device.path` reads the profile of that device (e.g. the selected fresh air unit).
+- Facts are `ref`s into profiles, never retyped; `@device.path` reads the profile of that device (e.g. the selected fresh air unit); `@furnace` is the hub board's profile.
 - Guided is offered when the composition is supported and gives at least one step.
 
 ## Accessory wiring
@@ -133,7 +133,90 @@ Field practice (Kristo, 2026-12-03) is authoritative for how the crews wire. Whe
 
 **120 V sources (Kristo, 2026-12-03).** Transformer primaries take line voltage only from the furnace board's LINE / NEUTRAL quick-connects (field line voltage, after the door switch): the CHPEA transformer on the spare spades, the UT3000 transformer on piggyback adapters on the same terminals. Never from EAC: it is switched with the blower (DR96TC p38, 1.0 A max), so a transformer fed there loses power when the blower stops. EAC is drawn, dimmed, labeled "switched". 120 V runs are drawn with an orange outline and a dashed core; the terminal sheet of any 120 V connection warns "Line voltage — power off before connecting". Wire colors of the UT3000 transformer primary (black / white) are drawing convention.
 
-**Float switch, non-Daikin (not built).** One lead to the thermostat's R wire, the other to furnace board R: in series on R.
+**Float switch, conventional (Phase 11).** In series on 24 V hot: thermostat R → float switch → furnace board R (see Conventional systems).
+
+## Conventional systems
+
+Phase 11 (Kristo, 2026-12-05). From now on new systems are **conventional (24 V)**; Daikin communicating is done and stays as built.
+
+### Decisions
+
+- Diagrams are **composed from the call's items** (profiles + rules); never one diagram per builder.
+- **Rules are written by function**, never by terminal name. Each profile maps its printed labels to functions; thermostats are handled by terminal function, not by brand.
+- Field practice: the outdoor unit's **Y and C land on the furnace board**. The coil's **R-32 sensor cable always plugs into the furnace board**. The Honeywell thermostats the crews use (S1200, S900B, T6) **share the same wall plate and terminals** (one profile, `honeywell-pro-wallplate`).
+- **Company wiring requirement** (Kristo, 2026-12-05), Goodman conventional:
+  - Thermostat cable carries R, C, W, Y and G. **G is connected at the thermostat but not landed at the furnace** (drawn as an open end, with a note); thermostat → furnace R, C, W, Y.
+  - **Single-stage outdoor:** furnace jumpers **Y/Y1 → G** and **Y/Y1 → Y2**. **Two-stage outdoor:** jumper **Y/Y1 → G** only; thermostat Y2 and outdoor Y2 land on furnace Y2.
+  - Outdoor Y (or Y1 / Y2) and C land on the furnace board.
+  - Step note: the thermostat's "Fan On" does not run the blower (G is not landed).
+  - With the Y/Y1 → Y2 jumper the blower runs at the Y2 cooling tap (F05 default): set the cooling speed on AC2 (GR9S80 p26 note 4; GR9S96 p50 note 4).
+- **Fresh air on conventional furnaces:** Y, W, R, C by function (`cool-1`, `heat-1`, `24v-hot`, `common`); no G / GF / GS / GH. Profile terminal text stays neutral (it serves both setups); the setup-specific "differs from manual" notes are in each rule's step notes.
+
+### Function vocabulary (24 V and sensors)
+
+| Function | Printed labels (examples) |
+|---|---|
+| `24v-hot` | R, Rc, Rh |
+| `common` | C |
+| `heat-1` / `heat-2` | W, W1 / W2 |
+| `cool-1` / `cool-2` | Y, Y1, Y/Y1 / Y2 |
+| `fan-call` | G, GF, GH |
+| `rev-valve` | O/B |
+| `acc-contact` | dry pair: ACC+ / ACC−, U / U, R / DHUM |
+| `r32-sensor` | coil R-32 sensor connector |
+| `line` / `neutral` | 120 V LINE / NEUTRAL |
+
+A profile terminal may also carry `direction: "out"`: it drives 24 V out (thermostat W, Y, G, Y2; fresh air fan call GF / GH). A rule wire end `device.@function` resolves to the first terminal of that function; `device.@function#2` to the second (a dry pair).
+
+### Wire types
+
+| Type | Drawn | Step |
+|---|---|---|
+| `wire` (default) | Field wire in its color | Cable line |
+| `cable` | Factory sensor cable (R-32 sensor): thick dark cable | Cable line names the factory cable |
+| `jumper` | Short link between two terminals of the same strip, hugging the pins | No cable line |
+| `open` | `from` only: a stub from the device terminal toward the board, ending in an open cap (not landed) | Note explains why it is not landed |
+
+**Back-feed check.** The composer rejects a selection (conflict `back-feed`) when a wire from a terminal with `direction: "out"` lands on a terminal that a jumper joins to the furnace `cool-1` terminal: "would back-feed Y1 through the G jumper". With the company wiring the thermostat G is never landed, so the check guards future rules.
+
+### Rules (hub = furnace board)
+
+| Rule | Wires |
+|---|---|
+| `hub.goodman-furnace` | Board blocks: 120 V (LINE, NEUTRAL, EAC-H, HUM-H), R-32 SENSOR, 24 V accessories (24V HUM, VT IN, VT OUT, A2L ALARM), 24 V strip (R, C, W, G, Y/Y1, Y2) |
+| `thermostat.conventional` | `24v-hot` (unless a float switch is in series), `common`, `heat-1`, `cool-1` → furnace; `fan-call` open at the furnace |
+| `thermostat.conventional.stage2` | `cool-2` → furnace `cool-2`, only with a two-stage outdoor unit and a thermostat that has `cool-2` |
+| `outdoor.conventional` | Outdoor `cool-1`, `common` → furnace; `cool-2` → furnace `cool-2` when two-stage |
+| `jumper.goodman.single-stage` / `.two-stage` | Y/Y1 → G and Y/Y1 → Y2 / Y/Y1 → G |
+| `coil.r32-sensor` | Coil sensor cable → furnace R-32 SENSOR (`cable`) |
+| `float-switch.conventional` | Thermostat R → float switch NC (non-ribbed); COM (ribbed) → furnace R |
+| `dehum.thermostat-acc` | Thermostat `acc-contact` pair ↔ dehumidifier control pair (R / DHUM), spliced with wirenuts on the thermostat cable's brown and orange conductors |
+| `freshair.conventional` | Fresh air `24v-hot`, `common`, `cool-1`, `heat-1` → furnace |
+
+Field cable colors (Kristo's crews; 18 AWG thermostat cable): R red, C blue, W white, Y yellow, G green, **Y2 black** (the remaining conductor of an 8-conductor cable once brown and orange carry the dehumidifier), dehumidifier brown / orange. Outdoor run: Y yellow, C blue, Y2 black. Jumpers are drawn yellow (they carry the Y call).
+
+### Manual check
+
+Field practice is authoritative; the drawing follows it unless a manual contradicts it on safety.
+
+| Field practice | Verdict | Evidence |
+|---|---|---|
+| Thermostat → furnace R, C, W, Y | Agree | GR9S80 fig. 6–7 p17; GR9S96 fig. 34–35 p27 |
+| Outdoor Y (Y1 / Y2) and C on the furnace board | Agree | Same figures (remote cooling unit C, Y → furnace); SS-GLXS4B-R32 p21–22 and SS-GLXS5B-R32 p20–21: low voltage "to indoor unit low voltage terminal block" |
+| Two-stage: thermostat Y2 and outdoor Y2 on furnace Y2 | Agree | GR9S80 fig. 7 p17; GR9S96 fig. 35 p27 |
+| Single-stage outdoor on furnace Y/Y1 | Agree (either allowed) | GR9S80 p26 and GR9S96 p50 note 4: Y/Y1 or Y2, the cooling speed follows the terminal used. The figures differ: GR9S80 fig. 6 draws single-stage Y on Y2, GR9S96 fig. 34 on Y/Y1 |
+| G not landed at the furnace | Contradicts the figures (thermostat G → furnace G); not a safety issue | The board runs the blower on "Y/Y1 or Y/Y1 and G" (GR9S80 p20; GR9S96 p37) and on W after 30 s (GR9S80 p19; GR9S96 p36). Only Fan On and the circulation speed (G, F01) are lost |
+| Jumper Y/Y1 → G | Silent | "Y/Y1 and G" is a documented cooling call. Landing thermostat G as well would tie it to Y1 (Fan On would start the compressor): the back-feed check |
+| Jumper Y/Y1 → Y2, single-stage | Silent; not a safety issue | Both inputs energized: the blower runs at the Y2 cooling tap (F05 default) |
+| R-32 sensor cable on the furnace board | Agree | GR9S80 p22; GR9S96 p32: route with the thermostat wires; green LED blinking = communicating, off = no signal. A2L function ON by default (menu A2E) |
+| Float switch in series on R | Agree | AquaGuard AG-1100+ sheet p1: non-ribbed NC to the thermostat side of R, ribbed COM to the unit side |
+| Dehumidifier on the thermostat dry pair | Agree | ecobee Premium manual p12, p140 (diagram 12, ACC+ / ACC−); Honeywell ElitePRO installer setup ISU 9000 (whole-house dehumidifier on the U contacts); DR90/DR120A3000 manual p8 (terminal description: dry contact R → DHUM) |
+| Fresh air Y, W, R, C | Differs from the fresh air manuals (they wire R, C and the fan call; Y and W are optional sync) | FIN-6MD p2; Aprilaire 8145 p6 fig. 10; FIN-180P p12 |
+| GLXS5BA6010 two-stage | Agree with the wiring diagram | SS-GLXS5B-R32 p21: Y1, Y2, C at the junction box; compressor solenoid on Y2. The nomenclature (p2) reads position 4 "S" as single-stage for every model |
+
+### Catalog (pending)
+
+Migration **050** (with its seed) sets `control = 'conventional'` and `stages` **per model** (not per series) for the Goodman rows, adds GR9S96 upflow furnaces and CHPTA coils, the S900B thermostat item, and the thermostat / dehumidifier profile keys. It waits until the 050–059 reservation for Guided is recorded in FIRST-LAUNCH-RUNBOOK §1 on `main`; until then the catalog tests for Phase 11 are pending and Goodman families show "No diagram yet" in the picker.
 
 ## Context
 
@@ -201,6 +284,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 | 8 | Hub layout without a zone board + base Daikin combo + FIN180P + float switch profiles and rules | Daikin One + DR96TC + CHPEA + DC6VSS + FIN180P + float switch draws, with and without UT3000/DAPC/SBD2 |
 | 9 | Steps generated from rules | Step counts for the UT3000 cases match v0.1 (3 zones: 9 / 17 with DAPC) |
 | 10 | Context from call (recomputed on open, system selector) + equipment picker + catalog snapshot for standalone | Both entry paths produce the same diagram for the same selection (done) |
+| 11 | Conventional systems (Goodman GR9S80 / GR9S96, CHPTA, GLXS4B / GLXS5B, Honeywell wall plate, ecobee, DH90, float switch, fresh air) by function + company wiring (jumpers, G not landed, back-feed check) | Every supported conventional composition draws with valid steps; catalog migration 050 after the reservation (see Conventional systems) |
 
 ## Roadmap
 
