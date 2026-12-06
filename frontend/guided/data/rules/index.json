@@ -11,6 +11,7 @@
   "bypass.ewc-sbd2.json",
   "power.chpea-xfmr.json",
   "freshair.furnace-24v.json",
+  "freshair.conventional.json",
   "float-switch.daikin-condensate.json",
   "zoning.ewc-sas.json",
   "zoning.xfmr-dedicated.json",

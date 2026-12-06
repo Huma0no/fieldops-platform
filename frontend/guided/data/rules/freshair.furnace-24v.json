@@ -34,6 +34,10 @@
       {
         "en": "Y and W stay unconnected: the furnace Y and W are 0 V in communicating mode.",
         "es": "Y y W quedan sin conectar: Y y W del furnace dan 0 V en modo comunicante."
+      },
+      {
+        "en": "The thermostat fan inputs (FIN-6MD G, Aprilaire GS) stay empty: a communicating thermostat has no G. R, C and the fan call to G is the manuals' wiring (FIN-180P p12; FIN-6MD p2; Aprilaire 8145 p6).",
+        "es": "Las entradas de ventilador del termostato (FIN-6MD G, Aprilaire GS) quedan vacías: un termostato comunicante no tiene G. R, C y la llamada de ventilador a G es el cableado de los manuales (FIN-180P p12; FIN-6MD p2; Aprilaire 8145 p6)."
       }
     ],
     "facts": [

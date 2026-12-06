@@ -193,21 +193,26 @@ describe('Guided diagrams without a zone board and with accessories', () => {
     expect(wired(modelOf(['ewc-ut3000', key], { zones: 2 }))).toEqual(ids('furnace.lv'));
   });
 
-  it.each(FRESH_AIR)('shows Y and W of %s unwired, with the measured reason', key => {
+  // Profile text is shared by both setups (neutral); the communicating reasons are step notes.
+  const freshAirNotes = key => compose([key]).system.guide.steps.find(step => step.id === 'freshAir').notes.map(note => note.en).join(' ');
+
+  it.each(FRESH_AIR)('shows Y and W of %s unwired, with the measured reason in the step', key => {
     const model = modelOf([key]);
     for (const id of ['Y', 'W']) {
       const terminal = terminalOf(model, 'freshAir', id);
       expect(terminal.unused).toBe(true);
-      expect(terminal.fact.desc).toMatch(/furnace Y and W are 0 V in communicating mode/);
+      expect(terminal.fact.desc).not.toMatch(/communicating/);
       expect(model.wires.some(w => w.id.startsWith(`freshAir.${id}>`))).toBe(false);
     }
+    expect(freshAirNotes(key)).toMatch(/furnace Y and W are 0 V in communicating mode/);
     expect(JSON.stringify(profiles[key])).not.toMatch(/not connected in field practice/);
   });
 
   it.each([['G', 'fin6-md'], ['GS', 'aprilaire-8145']])('leaves the thermostat fan input %s of %s empty: no thermostat G', (id, key) => {
     const terminal = terminalOf(modelOf([key]), 'freshAir', id);
     expect(terminal.unused).toBe(true);
-    expect(terminal.fact.desc).toMatch(/communicating thermostat has no G/);
+    expect(terminal.fact.desc).not.toMatch(/communicating/);
+    expect(freshAirNotes(key)).toMatch(/communicating thermostat has no G/);
   });
 
   it('throws when a rule names a function no terminal of the device has', () => {

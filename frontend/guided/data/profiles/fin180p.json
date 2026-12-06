@@ -12,15 +12,17 @@
   "terminals": {
     "Y": {
       "fn": "Cooling call",
-      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
-      "exp": "Not connected",
+      "function": "cool-1",
+      "desc": "Cooling call input: sync with a 24 V thermostat.",
+      "exp": "24 VAC to C during a cooling call, when wired",
       "src": "FIN-180P manual p12",
       "shown": true
     },
     "W": {
       "fn": "Heat call",
-      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
-      "exp": "Not connected",
+      "function": "heat-1",
+      "desc": "Heat call input: sync with a 24 V thermostat.",
+      "exp": "24 VAC to C during a heat call, when wired",
       "src": "FIN-180P manual p12",
       "shown": true
     },
@@ -43,7 +45,8 @@
       "desc": "Relay output (K2) that starts the furnace blower while the unit ventilates; mandatory wiring in the manual.",
       "exp": "24 VAC to C while ventilating",
       "src": "FIN-180P manual p11, p12",
-      "function": "fan-call"
+      "function": "fan-call",
+      "direction": "out"
     }
   },
   "parts": [

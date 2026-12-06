@@ -134,6 +134,15 @@ export function buildModel (library, system, rawContext) {
     })
   }
 
+  // A `shown` terminal is drawn dimmed only where no wire reaches it (fresh air Y and W
+  // are wired on a conventional furnace).
+  for (const wire of wires) {
+    for (const end of [wire.from, wire.to].filter(Boolean)) {
+      const terminal = nodes.get(end.node).terminals.find(t => t.id === end.terminal)
+      if (terminal.fact.shown) terminal.unused = false
+    }
+  }
+
   for (const node of nodes.values()) {
     // A hub block no wire reaches is drawn, dimmed.
     node.idle = Boolean(system.board.node) && node.kind === 'block' && !wires.some(w => w.from.node === node.id || w.to?.node === node.id)

@@ -10,15 +10,17 @@
   "terminals": {
     "Y": {
       "fn": "Cooling call",
-      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
-      "exp": "Not connected",
+      "function": "cool-1",
+      "desc": "Cooling call input: sync with a 24 V thermostat.",
+      "exp": "24 VAC to C during a cooling call, when wired",
       "src": "FIN-6MD manual p2",
       "shown": true
     },
     "W": {
       "fn": "Heat call",
-      "desc": "Optional sync with a 24 V thermostat. Not connected: the furnace Y and W are 0 V in communicating mode.",
-      "exp": "Not connected",
+      "function": "heat-1",
+      "desc": "Heat call input: sync with a 24 V thermostat.",
+      "exp": "24 VAC to C during a heat call, when wired",
       "src": "FIN-6MD manual p2",
       "shown": true
     },
@@ -27,12 +29,13 @@
       "desc": "Relay output that starts the furnace blower while the unit ventilates; mandatory wiring in the manual.",
       "exp": "24 VAC to C while ventilating",
       "src": "FIN-6MD manual p2",
-      "function": "fan-call"
+      "function": "fan-call",
+      "direction": "out"
     },
     "G": {
       "fn": "Thermostat fan input",
-      "desc": "Optional sync input from thermostat G. Empty: a communicating thermostat has no G.",
-      "exp": "Not connected",
+      "desc": "Fan call input from thermostat G (sync).",
+      "exp": "24 VAC to C on a thermostat fan call, when wired",
       "src": "FIN-6MD manual p2",
       "shown": true
     },

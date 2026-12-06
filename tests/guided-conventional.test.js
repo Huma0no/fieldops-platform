@@ -47,7 +47,7 @@ describe('Guided conventional systems', () => {
   const combos = [];
   for (const outdoor of [SINGLE, TWO]) {
     for (const thermostat of [HONEYWELL, ECOBEE]) {
-      for (const accessories of [[], [FLOAT], [DEHUM], [FLOAT, DEHUM]]) combos.push({ outdoor, thermostat, accessories });
+      for (const accessories of [[], [FLOAT], [DEHUM], [FLOAT, DEHUM], ['fin180p', FLOAT, DEHUM]]) combos.push({ outdoor, thermostat, accessories });
     }
   }
 
@@ -187,6 +187,27 @@ describe('Guided conventional systems', () => {
     expect(compose().supported).toBe(true);
     const landY2 = { ...landG, contributes: { wires: [{ from: 'tstat1.@cool-2', to: 'furnace.@cool-2', color: 'black' }] } };
     expect(compose({}, [...rules, landY2]).conflicts).toEqual([expect.objectContaining({ id: 'lv.Y2', message: 'Y2 would back-feed Y/Y1 through the Y2 jumper' })]);
+  });
+
+  const FRESH_AIR = ['fin180p', 'fin6-md', 'aprilaire-8145'];
+
+  it.each(FRESH_AIR)('wires fresh air %s by function to furnace R, C, Y/Y1, W, with no fan call', key => {
+    for (const outdoor of [SINGLE, TWO]) {
+      const model = modelOf({ outdoor, accessories: [key, FLOAT, DEHUM] });
+      const wires = wiresOf(model, /^freshAir/);
+      expect(wires.map(w => w.replace(/^freshAir\.[^>]+>/, ''))).toEqual(['lv.R red', 'lv.C blue', 'lv.Y/Y1 yellow', 'lv.W white']);
+      const { from } = model.wires.find(w => w.id.startsWith('freshAir.') && w.to.terminal === 'Y/Y1');
+      expect(profiles[key].terminals[from.terminal].function).toBe('cool-1');
+      for (const id of ['Y', 'W']) expect(model.nodes.get('freshAir').terminals.find(t => t.id === id).unused).toBe(false);
+      expect(model.nodes.get('freshAir').terminals.map(t => t.id)).not.toEqual(expect.arrayContaining(['GF']));
+    }
+    const notes = compose({ accessories: [key] }).system.guide.steps.find(step => step.id === 'freshAir').notes.map(note => note.en).join(' ');
+    expect(notes).toMatch(/No G, GF, GS or GH/);
+    expect(notes).toMatch(/Differs from the manuals.*FIN-6MD p2; Aprilaire 8145 p6/);
+  });
+
+  it('marks the fresh air fan call as an output', () => {
+    expect([profiles['fin180p'].terminals.GF.direction, profiles['fin6-md'].terminals.GF.direction, profiles['aprilaire-8145'].terminals.GH.direction]).toEqual(['out', 'out', 'out']);
   });
 
   it('throws when a rule names a function the device does not have', () => {

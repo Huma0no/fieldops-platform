@@ -1,0 +1,30 @@
+{
+  "id": "freshair.conventional",
+  "order": 61,
+  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "conventional" }, "thermostat": { "control": "conventional" }, "accessory": [{ "kind": "fresh-air" }] },
+  "contributes": {
+    "devices": [
+      { "id": "freshAir", "order": 102, "component": { "accessory": { "kind": "fresh-air" } }, "column": "outer", "anchor": "furnace.lv" }
+    ],
+    "wires": [
+      { "order": 350, "from": "freshAir.@24v-hot", "to": "furnace.@24v-hot", "color": "red" },
+      { "order": 351, "from": "freshAir.@common", "to": "furnace.@common", "color": "blue" },
+      { "order": 352, "from": "freshAir.@cool-1", "to": "furnace.@cool-1", "color": "yellow" },
+      { "order": 353, "from": "freshAir.@heat-1", "to": "furnace.@heat-1", "color": "white" }
+    ]
+  },
+  "step": {
+    "id": "freshAir",
+    "title": { "en": "Fresh air unit → furnace 24 V", "es": "Unidad de aire fresco → 24 V del furnace" },
+    "cable": { "en": "18 AWG solid · 4 conductors: R red · C blue · Y yellow · W white", "es": "18 AWG sólido · 4 conductores: R rojo · C azul · Y amarillo · W blanco" },
+    "notes": [
+      { "en": "R and C power the controller; Y and W tell it when the system cools or heats.", "es": "R y C alimentan el controlador; Y y W le avisan cuándo el sistema enfría o calienta." },
+      { "en": "No G, GF, GS or GH: the fan call is not wired on conventional systems (company wiring).", "es": "Sin G, GF, GS ni GH: la llamada de ventilador no se cablea en sistemas convencionales (cableado de la empresa)." },
+      { "en": "Differs from the manuals: they wire R, C and the fan call to G, with Y and W as optional sync (FIN-6MD p2; Aprilaire 8145 p6; FIN-180P p12).", "es": "Distinto a los manuales: ellos cablean R, C y la llamada de ventilador a G, con Y y W como sincronía opcional (FIN-6MD p2; Aprilaire 8145 p6; FIN-180P p12)." }
+    ],
+    "facts": [
+      { "ref": "@freshAir.spec.power", "label": { "en": "Power", "es": "Alimentación" } },
+      { "ref": "@furnace.blocks.lv.terminals.Y/Y1.exp", "label": { "en": "Furnace Y/Y1", "es": "Y/Y1 del furnace" } }
+    ]
+  }
+}

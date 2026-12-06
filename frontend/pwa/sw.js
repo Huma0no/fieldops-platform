@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-ec17d01e7565'
+const SHELL_CACHE  = 'fieldops-shell-2dd3c30a1b0a'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -121,6 +121,7 @@ const SHELL_ASSETS = [
   '/guided/data/rules/zoning.xfmr-dedicated.json',
   '/guided/data/rules/power.chpea-xfmr-primary.json',
   '/guided/data/rules/power.xfmr-dedicated-piggyback.json',
+  '/guided/data/rules/freshair.conventional.json',
   '/guided/data/rules/jumper.goodman.single-stage.json',
   '/guided/data/rules/jumper.goodman.two-stage.json',
   '/guided/data/rules/hub.goodman-furnace.json',
