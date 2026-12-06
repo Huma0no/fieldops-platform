@@ -41,6 +41,10 @@ DROP TABLE IF EXISTS role_permissions CASCADE;
 DROP TABLE IF EXISTS catalog_item_relations CASCADE;
 DROP TABLE IF EXISTS catalog_services CASCADE;
 DROP TABLE IF EXISTS catalog_items CASCADE;
+DROP TABLE IF EXISTS catalog_charge_table_rows CASCADE;
+DROP TABLE IF EXISTS catalog_charge_rates CASCADE;
+DROP TABLE IF EXISTS catalog_charge_rule_series CASCADE;
+DROP TABLE IF EXISTS catalog_charge_rules CASCADE;
 DROP TABLE IF EXISTS catalog_equipment_charges CASCADE;
 DROP TABLE IF EXISTS catalog_manufacturers CASCADE;
 DROP TABLE IF EXISTS catalog_lineset_configs CASCADE;
@@ -87,6 +91,44 @@ CREATE TABLE catalog_equipment_charges (
   length_ft    real NOT NULL CHECK (length_ft > 0),
   charge_oz    real NOT NULL CHECK (charge_oz >= 0),
   PRIMARY KEY (model, manufacturer, length_ft)
+);
+
+-- 2d. Quick Charge Calc v3 charge rules (migration 040): rule per manufacturer,
+--     covered series, oz/ft by line size, Daikin table. Weigh-In does not use them.
+CREATE TABLE catalog_charge_rules (
+  rule_id                   text PRIMARY KEY,
+  manufacturer              text NOT NULL UNIQUE REFERENCES catalog_manufacturers(name) ON UPDATE CASCADE,
+  method                    text NOT NULL CHECK (method IN ('absolute', 'incremental', 'table')),
+  refrigerant               text,
+  default_factory_length_ft real NOT NULL CHECK (default_factory_length_ft > 0),
+  factory_length_selectable boolean NOT NULL,
+  factory_credit_oz_per_ft  real CHECK (factory_credit_oz_per_ft > 0),
+  long_line_warning_ft      real CHECK (long_line_warning_ft > 0),
+  source                    text,
+  CHECK ((method = 'absolute') = (factory_credit_oz_per_ft IS NOT NULL))
+);
+
+CREATE TABLE catalog_charge_rule_series (
+  series  text PRIMARY KEY,
+  rule_id text NOT NULL REFERENCES catalog_charge_rules(rule_id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE catalog_charge_rates (
+  rule_id    text NOT NULL REFERENCES catalog_charge_rules(rule_id) ON UPDATE CASCADE ON DELETE CASCADE,
+  liquid_od  text NOT NULL,
+  suction_od text,
+  oz_per_ft  real NOT NULL CHECK (oz_per_ft > 0)
+);
+CREATE UNIQUE INDEX catalog_charge_rates_size ON catalog_charge_rates (rule_id, liquid_od, (COALESCE(suction_od, '')));
+
+CREATE TABLE catalog_charge_table_rows (
+  rule_id       text NOT NULL REFERENCES catalog_charge_rules(rule_id) ON UPDATE CASCADE ON DELETE CASCADE,
+  tonnage       real NOT NULL CHECK (tonnage > 0),
+  liquid_od     text NOT NULL,
+  suction_od    text NOT NULL,
+  length_ft     real NOT NULL CHECK (length_ft > 0),
+  additional_oz real NOT NULL CHECK (additional_oz >= 0),
+  PRIMARY KEY (rule_id, tonnage, liquid_od, suction_od, length_ft)
 );
 
 -- 3. catalog_items

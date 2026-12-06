@@ -561,3 +561,60 @@ describe('GET /api/catalog/version', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('GET /api/catalog/charge-rules', () => {
+  // Own rule on its own manufacturer; the seeded rules may also be present.
+  async function seedRule () {
+    const suffix = crypto.randomBytes(4).toString('hex');
+    const [maker, ruleId, series] = [`Mfr-${suffix}`, `rule-${suffix}`, `SER${suffix}`.toUpperCase()];
+    await pool.query('INSERT INTO catalog_manufacturers (name, oz_per_ft, default_length_ft) VALUES ($1, 0.6, 15)', [maker]);
+    await pool.query(`INSERT INTO catalog_charge_rules (rule_id, manufacturer, method, refrigerant, default_factory_length_ft, factory_length_selectable)
+                      VALUES ($1, $2, 'table', 'R-32', 15, false)`, [ruleId, maker]);
+    await pool.query('INSERT INTO catalog_charge_rule_series (series, rule_id) VALUES ($1, $2)', [series, ruleId]);
+    await pool.query("INSERT INTO catalog_charge_rates (rule_id, liquid_od, suction_od, oz_per_ft) VALUES ($1, '3/8', NULL, 0.47)", [ruleId]);
+    await pool.query(`INSERT INTO catalog_charge_table_rows (rule_id, tonnage, liquid_od, suction_od, length_ft, additional_oz)
+                      VALUES ($1, 2, '3/8', '3/4', 55, 26), ($1, 2, '3/8', '3/4', 50, 24)`, [ruleId]);
+    return { maker, ruleId, series };
+  }
+
+  afterEach(() => pool.query("DELETE FROM catalog_charge_rules WHERE rule_id LIKE 'rule-%'"));
+
+  it('returns each rule with its series, rates and table rows to a technician', async () => {
+    const { token } = await seedTechnicianWithToken();
+    const { maker, ruleId, series } = await seedRule();
+
+    const res = await request(app).get('/api/catalog/charge-rules').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    const rule = res.body.find(row => row.rule_id === ruleId);
+    expect(rule).toMatchObject({
+      manufacturer: maker, method: 'table', refrigerant: 'R-32', default_factory_length_ft: 15, factory_length_selectable: false,
+      factory_credit_oz_per_ft: null, long_line_warning_ft: null, series: [series],
+      rates: [{ liquid_od: '3/8', suction_od: null, oz_per_ft: 0.47 }],
+      table_rows: [
+        { tonnage: 2, liquid_od: '3/8', suction_od: '3/4', length_ft: 50, additional_oz: 24 },
+        { tonnage: 2, liquid_od: '3/8', suction_od: '3/4', length_ft: 55, additional_oz: 26 },
+      ],
+    });
+  });
+
+  it('changes the catalog version when a rate changes', async () => {
+    const { token } = await seedTechnicianWithToken();
+    const { ruleId } = await seedRule();
+    const version = async () => (await request(app).get('/api/catalog/version').set('Authorization', `Bearer ${token}`)).body.version;
+    const first = await version();
+    await pool.query('UPDATE catalog_charge_rates SET oz_per_ft = 0.5 WHERE rule_id = $1', [ruleId]);
+    expect(await version()).not.toBe(first);
+  });
+
+  it('refuses an ABSOLUTE rule without its factory credit', async () => {
+    const suffix = crypto.randomBytes(4).toString('hex');
+    await pool.query('INSERT INTO catalog_manufacturers (name, oz_per_ft, default_length_ft) VALUES ($1, 0.6, 30)', [`Mfr-${suffix}`]);
+    await expect(pool.query(`INSERT INTO catalog_charge_rules (rule_id, manufacturer, method, default_factory_length_ft, factory_length_selectable)
+                             VALUES ($1, $2, 'absolute', 30, true)`, [`rule-${suffix}`, `Mfr-${suffix}`])).rejects.toThrow(/check constraint/);
+  });
+
+  it('requires authentication', async () => {
+    const res = await request(app).get('/api/catalog/charge-rules');
+    expect(res.status).toBe(401);
+  });
+});

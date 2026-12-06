@@ -17,7 +17,11 @@ router.get('/version', async (req, res, next) => {
         (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_equipment_charges c),
         (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_manufacturers c),
         (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_item_relations c),
-        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_services c)
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_services c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_rules c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_rule_series c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_rates c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_table_rows c)
       )) AS version`);
     res.json({ version: result.rows[0].version });
   } catch (err) { next(err) }
@@ -40,6 +44,26 @@ router.get('/equipment', async (req, res, next) => {
 router.get('/manufacturers', async (req, res, next) => {
   try {
     const result = await pool.query('SELECT * FROM catalog_manufacturers ORDER BY name');
+    res.json(result.rows);
+  } catch (err) { next(err) }
+});
+
+// Quick Charge Calc v3 rules (CATALOG.md, Charge rules), each with its series,
+// oz/ft rates and table rows. Weigh-In keeps /manufacturers.
+router.get('/charge-rules', async (req, res, next) => {
+  try {
+    const result = await pool.query(`
+      SELECT r.*,
+        COALESCE((SELECT json_agg(s.series ORDER BY s.series)
+                  FROM catalog_charge_rule_series s WHERE s.rule_id = r.rule_id), '[]'::json) AS series,
+        COALESCE((SELECT json_agg(json_build_object('liquid_od', c.liquid_od, 'suction_od', c.suction_od, 'oz_per_ft', c.oz_per_ft)
+                           ORDER BY c.liquid_od, c.suction_od)
+                  FROM catalog_charge_rates c WHERE c.rule_id = r.rule_id), '[]'::json) AS rates,
+        COALESCE((SELECT json_agg(json_build_object('tonnage', t.tonnage, 'liquid_od', t.liquid_od, 'suction_od', t.suction_od,
+                                                    'length_ft', t.length_ft, 'additional_oz', t.additional_oz)
+                           ORDER BY t.tonnage, t.liquid_od, t.suction_od, t.length_ft)
+                  FROM catalog_charge_table_rows t WHERE t.rule_id = r.rule_id), '[]'::json) AS table_rows
+      FROM catalog_charge_rules r ORDER BY r.manufacturer`);
     res.json(result.rows);
   } catch (err) { next(err) }
 });
