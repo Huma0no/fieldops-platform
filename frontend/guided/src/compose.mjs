@@ -88,7 +88,7 @@ export function composeSystem (selection, profiles, rules) {
   }
   // Same terminals written from either end are the same pair.
   const claimWire = (wire, rule) =>
-    claim('wire', [wire.from, wire.to].sort().join('~'), rule, `${wire.type ?? 'wire'}/${wire.color ?? ''}`)
+    claim('wire', [wire.from, wire.to ?? 'open'].sort().join('~'), rule, `${wire.type ?? 'wire'}/${wire.color ?? ''}`)
 
   for (const rule of applied) {
     const part = rule.contributes
@@ -137,7 +137,8 @@ export function composeSystem (selection, profiles, rules) {
       own.push(wire)
     }
     for (const raw of rule.contributes.wires ?? []) {
-      const wire = { ...raw, from: onHub(byFunction(raw.from)), to: onHub(byFunction(raw.to)) }
+      // An `open` wire has no `to`: connected at its device, not landed at the other end.
+      const wire = { ...raw, from: onHub(byFunction(raw.from)), ...(raw.to && { to: onHub(byFunction(raw.to)) }) }
       if (!matches(wire.when, context) || !claimWire(wire, rule)) continue
       system.wires.push(wire)
       drawn.push(wire)
@@ -145,6 +146,7 @@ export function composeSystem (selection, profiles, rules) {
     }
     drawnBy.set(rule, own)
   }
+  conflicts.push(...backFeeds(system, drawnBy, profiles))
   if (conflicts.length) return { supported: false, missing: [], conflicts, unmatched: [] }
 
   // ── Every profile must be reached by a wire ────────────
@@ -155,7 +157,7 @@ export function composeSystem (selection, profiles, rules) {
   const connected = new Set()
   const dangling = []
   for (const wire of drawn) {
-    const ends = [wire.from, wire.to].map(ref => ref.split('.')[0])
+    const ends = [wire.from, wire.to].filter(Boolean).map(ref => ref.split('.')[0])
     const unknown = ends.find(id => !profileOf.has(id))
     if (unknown) dangling.push(unknown)
     else for (const id of ends) connected.add(profileOf.get(id))
@@ -186,7 +188,8 @@ function guideSteps (applied, drawnBy, devices, board) {
   for (const rule of applied) {
     const wires = drawnBy.get(rule)
     if (!wires.length) continue
-    const pairs = unique(wires.map(wire => `${wire.from.split('.')[0]}~${wire.to.split('.')[0]}`))
+    // An open wire is the pair of its own node.
+    const pairs = unique(wires.map(wire => `${wire.from.split('.')[0]}~${(wire.to ?? wire.from).split('.')[0]}`))
     const frame = unique(pairs.flatMap(pair => pair.split('~')))
     for (const raw of rule.steps ?? (rule.step ? [rule.step] : [])) {
       const step = { frame, wires: pairs, ...raw, ...(rule.voltage && { voltage: rule.voltage }) }
@@ -203,7 +206,7 @@ function guideSteps (applied, drawnBy, devices, board) {
 // a block's `shown` terminals only when another terminal of that block is wired.
 function withTerminals (device, profile, wires) {
   const listed = new Set([...(device.in ?? []), ...(device.out ?? [])])
-  const wired = new Set(wires.flatMap(wire => [wire.from, wire.to]))
+  const wired = new Set(wires.flatMap(wire => [wire.from, wire.to]).filter(Boolean))
   const isWired = id => wired.has(`${device.id}.${id}`)
   const extra = [
     ...Object.entries(profile.terminals ?? {}).filter(([id, fact]) => fact.shown || isWired(id)).map(([id]) => id),
@@ -213,6 +216,44 @@ function withTerminals (device, profile, wires) {
     }),
   ].filter(id => !listed.has(id))
   return extra.length ? { ...device, in: [...(device.in ?? []), ...extra] } : device
+}
+
+// A wire from a terminal with `direction: "out"` must not land on a terminal that a
+// jumper joins to the hub's cool-1 terminal: it would drive the cooling call
+// (e.g. thermostat G on a furnace with the Y/Y1 → G jumper: Fan On would start the
+// compressor). Jumpers join terminals transitively.
+function backFeeds (system, drawnBy, profiles) {
+  const factAt = ref => {
+    const dot = ref.indexOf('.')
+    const [node, id] = [ref.slice(0, dot), ref.slice(dot + 1)]
+    const block = system.blocks.find(entry => entry.id === node)
+    if (block) return profiles[system.board?.component]?.blocks?.[block.type]?.terminals?.[id]
+    const device = system.devices.find(entry => entry.id === node)
+    return device ? new Map(terminalsOf(profiles[device.component] ?? {})).get(id) : undefined
+  }
+  const owned = [...drawnBy].flatMap(([rule, wires]) => wires.map(wire => ({ rule, wire })))
+  const group = new Map() // terminal → its jumper group (a Set shared by its members)
+  for (const { wire } of owned.filter(({ wire }) => wire.type === 'jumper')) {
+    const joined = new Set([...(group.get(wire.from) ?? [wire.from]), ...(group.get(wire.to) ?? [wire.to])])
+    for (const ref of joined) group.set(ref, joined)
+  }
+  const conflicts = []
+  for (const { rule, wire } of owned.filter(({ wire }) => wire.to && wire.type !== 'jumper')) {
+    for (const [out, landing] of [[wire.from, wire.to], [wire.to, wire.from]]) {
+      if (factAt(out)?.direction !== 'out') continue
+      const cool = [...(group.get(landing) ?? [])].find(ref => ref !== landing && factAt(ref)?.function === 'cool-1')
+      if (!cool) continue
+      const label = ref => ref.slice(ref.indexOf('.') + 1)
+      const jumper = owned.find(({ wire: w }) => w.type === 'jumper' && [w.from, w.to].includes(landing))
+      conflicts.push({
+        type: 'back-feed',
+        id: landing,
+        rules: [jumper.rule.id, rule.id],
+        message: `${label(out)} would back-feed ${label(cool)} through the ${label(landing)} jumper`,
+      })
+    }
+  }
+  return conflicts
 }
 
 // Every terminal of a profile as [id, fact]; a block terminal's id is "block.terminal".

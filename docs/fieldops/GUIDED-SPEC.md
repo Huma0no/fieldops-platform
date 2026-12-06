@@ -165,6 +165,7 @@ Phase 11 (Kristo, 2026-12-05). From now on new systems are **conventional (24 V)
 | `acc-contact` | dry pair: ACC+ / ACC−, U / U, R / DHUM |
 | `r32-sensor` | coil R-32 sensor connector |
 | `line` / `neutral` | 120 V LINE / NEUTRAL |
+| `series-in` / `series-out` | A series device's lead toward the thermostat / toward the unit: float switch NC (non-ribbed) / COM (ribbed) (AquaGuard p1; added in Phase 11) |
 
 A profile terminal may also carry `direction: "out"`: it drives 24 V out (thermostat W, Y, G, Y2; fresh air fan call GF / GH). A rule wire end `device.@function` resolves to the first terminal of that function; `device.@function#2` to the second (a dry pair).
 
@@ -177,7 +178,7 @@ A profile terminal may also carry `direction: "out"`: it drives 24 V out (thermo
 | `jumper` | Short link between two terminals of the same strip, hugging the pins | No cable line |
 | `open` | `from` only: a stub from the device terminal toward the board, ending in an open cap (not landed) | Note explains why it is not landed |
 
-**Back-feed check.** The composer rejects a selection (conflict `back-feed`) when a wire from a terminal with `direction: "out"` lands on a terminal that a jumper joins to the furnace `cool-1` terminal: "would back-feed Y1 through the G jumper". With the company wiring the thermostat G is never landed, so the check guards future rules.
+**Back-feed check.** The composer rejects a selection (conflict `back-feed`, named in the picker by its message) when a wire from a terminal with `direction: "out"` lands on a terminal that a jumper joins to the furnace `cool-1` terminal: "would back-feed Y1 through the G jumper". With the company wiring the thermostat G is never landed, so the check guards future rules.
 
 ### Rules (hub = furnace board)
 

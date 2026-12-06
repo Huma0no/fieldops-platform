@@ -314,7 +314,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
       const nameOf = key => selectedName(key) ?? data.profiles[key]?.name ?? key
       if (composed.missing.length) lines.push(t('guided.missing', { items: composed.missing.map(nameOf).join(', ') }))
       if (composed.unmatched.length) lines.push(t('guided.unmatched', { items: composed.unmatched.map(nameOf).join(', ') }))
-      if (composed.conflicts.length) lines.push(t('guided.conflicts', { items: [...new Set(composed.conflicts.flatMap(c => c.rules))].join(', ') }))
+      if (composed.conflicts.length) lines.push(t('guided.conflicts', { items: [...new Set(composed.conflicts.flatMap(c => c.message ? [c.message] : c.rules))].join(', ') }))
       if (!composed.missing.length && !composed.unmatched.length && !composed.conflicts.length) lines.push(t('guided.unavailable'))
     }
     if (!lines.length) return null
@@ -438,7 +438,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
       if (focus.footer) return layout.footer
       const items = model.boardItems.filter(itemInFocus).map(item => layout.itemRects.get(item.key))
       const framed = model.wires.filter(w => focus.wires.has(w.id) &&
-        (w.type !== 'line' || (focus.nodes.has(w.from.node) && focus.nodes.has(w.to.node)))).map(w => w.id)
+        (w.type !== 'line' || (focus.nodes.has(w.from.node) && focus.nodes.has(w.to?.node)))).map(w => w.id)
       return boundsOf(layout, focus.nodes, framed, items)
     }
 
@@ -633,6 +633,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
       sheetBody.appendChild(h('p', 'gd-label', t('guided.fact.connects')))
       if (!connections.length) sheetBody.appendChild(h('p', 'gd-desc', t('guided.fact.noConnection')))
       for (const { wire, other } of connections) {
+        if (!other) { sheetBody.appendChild(h('p', 'gd-connection', t('guided.openEnd'))); continue }
         const otherNode = model.nodes.get(other.node)
         const otherTerminal = otherNode.terminals.find(term => term.id === other.terminal)
         const row = h('p', 'gd-connection')
@@ -836,6 +837,10 @@ const STYLES = `
 .gd-wire--line .gd-wire-outline{stroke:#c2410c;stroke-width:5;}
 .gd-wire--cable .gd-wire-outline{stroke-width:6;}
 .gd-wire--cable .gd-wire-core{stroke-width:3.6;}
+.gd-wire--jumper .gd-wire-halo{stroke-width:5;}
+.gd-wire--jumper .gd-wire-outline{stroke-width:3;}
+.gd-wire--jumper .gd-wire-core{stroke-width:1.6;}
+.gd-open-cap{stroke:#2a2c30;stroke-width:2.4;stroke-linecap:round;}
 .gd-wire--line .gd-wire-core{stroke-dasharray:6 3;}
 .gd-wire--line.gd-emph .gd-wire-outline,.gd-wire--line.gd-sel .gd-wire-outline{stroke-width:6.4;}
 .gd-piggyback{fill:#fff;stroke:#c2410c;stroke-width:1.2;}

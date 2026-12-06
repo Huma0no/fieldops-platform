@@ -114,8 +114,8 @@ export function buildModel (library, system, rawContext) {
   for (const raw of allWires) {
     if (!matches(raw.when, context)) continue
     const from = parseEndpoint(raw.from)
-    const to = parseEndpoint(raw.to)
-    for (const end of [from, to]) {
+    const to = raw.to ? parseEndpoint(raw.to) : null // an `open` wire: not landed
+    for (const end of [from, to].filter(Boolean)) {
       const node = nodes.get(end.node)
       if (!node) throw new Error(`Guided data: wire endpoint "${end.node}" is not drawn in this context`)
       if (!node.terminals.some(t => t.id === end.terminal)) {
@@ -123,20 +123,20 @@ export function buildModel (library, system, rawContext) {
       }
     }
     wires.push({
-      id: `${raw.from}>${raw.to}`,
+      id: `${raw.from}>${raw.to ?? 'open'}`,
       from,
       to,
       type: raw.type ?? 'wire',
       adapter: raw.adapter ?? null,
       // A color may name a role in system.colors (e.g. "damperCOM"), so a role is a one-line change.
       color: system.colors?.[raw.color] ?? raw.color ?? null,
-      inactive: nodes.get(from.node).inactive || nodes.get(to.node).inactive,
+      inactive: nodes.get(from.node).inactive || Boolean(to && nodes.get(to.node).inactive),
     })
   }
 
   for (const node of nodes.values()) {
     // A hub block no wire reaches is drawn, dimmed.
-    node.idle = Boolean(system.board.node) && node.kind === 'block' && !wires.some(w => w.from.node === node.id || w.to.node === node.id)
+    node.idle = Boolean(system.board.node) && node.kind === 'block' && !wires.some(w => w.from.node === node.id || w.to?.node === node.id)
   }
 
   const boardItems = (system.boardItems ?? []).map(item => {
@@ -173,8 +173,8 @@ function parseEndpoint (ref) {
 export function focusGroup (model, nodeId) {
   const start = model.nodes.get(nodeId)
   if (!start || start.inactive) return null
-  const attached = activeWires(model).filter(w => w.from.node === nodeId || w.to.node === nodeId)
-  const nodes = new Set([nodeId, ...attached.map(w => (w.from.node === nodeId ? w.to.node : w.from.node))])
+  const attached = activeWires(model).filter(w => w.from.node === nodeId || w.to?.node === nodeId)
+  const nodes = new Set([nodeId, ...attached.map(w => (w.from.node === nodeId ? w.to?.node ?? nodeId : w.from.node))])
   return { root: nodeId, nodes, wires: new Set(attached.map(w => w.id)) }
 }
 
@@ -185,8 +185,9 @@ function activeWires (model) {
 export function terminalConnections (model, nodeId, terminalId) {
   const result = []
   for (const wire of activeWires(model)) {
+    // `other` is null for an open wire (not landed).
     if (wire.from.node === nodeId && wire.from.terminal === terminalId) result.push({ wire, other: wire.to })
-    else if (wire.to.node === nodeId && wire.to.terminal === terminalId) result.push({ wire, other: wire.from })
+    else if (wire.to?.node === nodeId && wire.to.terminal === terminalId) result.push({ wire, other: wire.from })
   }
   return result
 }

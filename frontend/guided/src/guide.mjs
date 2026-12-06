@@ -26,11 +26,14 @@ function expandSteps (guide, model) {
   return raw.filter(step => matches(step.when, ctx))
 }
 
-// "a~b": every wire between nodes a and b, in either direction.
+// "a~b": every wire between nodes a and b, in either direction. "a~a": the jumpers on
+// a and the open wires of a.
 function wiresBetween (model, pair) {
   const [a, b] = pair.split('~')
-  return model.wires.filter(w =>
-    (w.from.node === a && w.to.node === b) || (w.from.node === b && w.to.node === a))
+  return model.wires.filter(w => {
+    const to = w.to?.node ?? w.from.node
+    return (w.from.node === a && to === b) || (w.from.node === b && to === a)
+  })
 }
 
 function resolveStep (step, model) {

@@ -1,0 +1,21 @@
+{
+  "id": "jumper.goodman.two-stage",
+  "order": 36,
+  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "conventional", "maker": "Goodman" }, "outdoor": { "control": "conventional", "stages": "2" }, "thermostat": { "control": "conventional" } },
+  "contributes": {
+    "wires": [
+      { "order": 315, "from": "furnace.@cool-1", "to": "furnace.@fan-call", "type": "jumper", "color": "yellow" }
+    ]
+  },
+  "step": {
+    "id": "jumperTwo",
+    "title": { "en": "Furnace jumper · Y/Y1 → G", "es": "Puente del furnace · Y/Y1 → G" },
+    "notes": [
+      { "en": "On the furnace 24 V strip, jumper Y/Y1 to G only (company wiring, two-stage outdoor unit). Y2 takes the thermostat and outdoor Y2.", "es": "En la regleta de 24 V del furnace, puentea solo Y/Y1 con G (cableado de la empresa, exterior de dos etapas). Y2 recibe Y2 del termostato y de la exterior." },
+      { "en": "Never land the thermostat G on a jumpered G: Fan On would energize Y1 and start the compressor.", "es": "Nunca conectes G del termostato a un G con puente: Fan On energizaría Y1 y arrancaría el compresor." }
+    ],
+    "facts": [
+      { "ref": "@furnace.spec.speeds", "label": { "en": "Blower speeds", "es": "Velocidades del blower" } }
+    ]
+  }
+}

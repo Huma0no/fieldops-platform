@@ -132,7 +132,7 @@ export function renderDrawing (model, layout, { t, metrics }) {
   const wiresLayer = el('g', { class: 'gd-wires' }, svg)
   for (const wire of model.wires) {
     const points = layout.wirePaths.get(wire.id).map(p => `${p.x},${p.y}`).join(' ')
-    const classes = ['gd-wire', ['tube', 'line', 'cable'].includes(wire.type) ? `gd-wire--${wire.type}` : '']
+    const classes = ['gd-wire', ['tube', 'line', 'cable', 'jumper'].includes(wire.type) ? `gd-wire--${wire.type}` : '', wire.to ? '' : 'gd-wire--open']
     if (wire.inactive) classes.push('gd-inactive')
     const g = el('g', { class: classes.join(' ').trim(), 'data-wire': wire.id }, wiresLayer)
     if (wire.type === 'tube') {
@@ -143,6 +143,12 @@ export function renderDrawing (model, layout, { t, metrics }) {
       el('polyline', { class: 'gd-wire-halo', points }, g)
       el('polyline', { class: 'gd-wire-outline', points }, g)
       el('polyline', { class: 'gd-wire-core', points, stroke: WIRE_COLORS[wire.color] ?? '#888' }, g)
+    }
+    // An open wire ends in a cap: connected at its device, not landed.
+    if (!wire.to) {
+      const path = layout.wirePaths.get(wire.id)
+      const end = path[path.length - 1]
+      el('line', { class: 'gd-open-cap', x1: end.x, y1: end.y - 5, x2: end.x, y2: end.y + 5 }, g)
     }
     // A piggyback (stacked) quick-connect adapter: two offset spades where the wire meets the terminal.
     if (wire.adapter === 'piggyback') {

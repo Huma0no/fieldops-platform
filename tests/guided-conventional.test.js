@@ -41,7 +41,8 @@ describe('Guided conventional systems', () => {
     expect(result).toMatchObject({ supported: true });
     return buildModel(library, systemWithComponentIds(result.system), { zones: 1, dapc: false });
   };
-  const wiresOf = (model, re = /./) => model.wires.filter(w => re.test(w.id)).map(w => `${w.id} ${w.type === 'wire' ? '' : `${w.type} `}${w.color}`);
+  const wiresOf = (model, re = /./) => model.wires.filter(w => re.test(w.id))
+    .map(w => `${w.id} ${w.type === 'wire' ? '' : `${w.type} `}${w.color}`);
 
   const combos = [];
   for (const outdoor of [SINGLE, TWO]) {
@@ -76,23 +77,26 @@ describe('Guided conventional systems', () => {
     expect(model.boardItems.map(item => item.key)).toEqual(['led:r32led', 'led:seg', 'part:btn']);
   });
 
-  it('wires a single-stage system by function: thermostat and outdoor to the furnace strip, coil sensor cable', () => {
+  it('wires a single-stage system by function, with the company jumpers and G not landed', () => {
     expect(wiresOf(modelOf())).toEqual([
       'tstat1.R>lv.R red',
       'tstat1.C>lv.C blue',
       'tstat1.W>lv.W white',
       'tstat1.Y>lv.Y/Y1 yellow',
-      'tstat1.G>lv.G green',
+      'tstat1.G>open open green',
       'outdoor.Y>lv.Y/Y1 yellow',
       'outdoor.C>lv.C blue',
+      'lv.Y/Y1>lv.G jumper yellow',
+      'lv.Y/Y1>lv.Y2 jumper yellow',
       'coil.R-32 SENSOR>r32.SENSOR cable black',
     ]);
   });
 
-  it('adds Y2 from the thermostat and the outdoor unit only with a two-stage outdoor unit', () => {
-    expect(wiresOf(modelOf({ outdoor: TWO }), /Y2/)).toEqual(['tstat1.Y2>lv.Y2 black', 'outdoor.Y2>lv.Y2 black']);
+  it('adds Y2 from the thermostat and the outdoor unit only with a two-stage outdoor unit, and only the G jumper', () => {
+    expect(wiresOf(modelOf({ outdoor: TWO }), /Y2|jumper/)).toEqual(['tstat1.Y2>lv.Y2 black', 'outdoor.Y2>lv.Y2 black']);
+    expect(wiresOf(modelOf({ outdoor: TWO }), /^lv/)).toEqual(['lv.Y/Y1>lv.G jumper yellow']);
     expect(wiresOf(modelOf({ outdoor: TWO }), /^outdoor/)).toEqual(['outdoor.Y1>lv.Y/Y1 yellow', 'outdoor.C>lv.C blue', 'outdoor.Y2>lv.Y2 black']);
-    expect(wiresOf(modelOf(), /Y2/)).toEqual([]);
+    expect(wiresOf(modelOf(), /^(tstat1|outdoor)\.Y2/)).toEqual([]);
   });
 
   it('maps the ecobee labels to the same functions', () => {
@@ -101,7 +105,7 @@ describe('Guided conventional systems', () => {
       'tstat1.C>lv.C blue',
       'tstat1.W1>lv.W white',
       'tstat1.Y1>lv.Y/Y1 yellow',
-      'tstat1.G>lv.G green',
+      'tstat1.G>open open green',
       'tstat1.Y2>lv.Y2 black',
     ]);
   });
@@ -129,7 +133,7 @@ describe('Guided conventional systems', () => {
     for (const options of combos) {
       const model = modelOf(options);
       for (const wire of model.wires) {
-        for (const end of [wire.from, wire.to]) {
+        for (const end of [wire.from, wire.to].filter(Boolean)) {
           const terminal = model.nodes.get(end.node).terminals.find(t => t.id === end.terminal);
           expect([end.node, end.terminal, terminal.fact.function ?? null]).toEqual([end.node, end.terminal, expect.any(String)]);
         }
@@ -139,6 +143,50 @@ describe('Guided conventional systems', () => {
     for (const rule of conventional) {
       for (const wire of rule.contributes.wires ?? []) expect([wire.from, wire.to].filter(end => end && !end.includes('.@'))).toEqual([]);
     }
+  });
+
+  it('notes the open G and Fan On in the thermostat step, and the jumpers in their own step without a cable', () => {
+    const model = modelOf();
+    const steps = buildSteps(compose().system.guide, model);
+    const tstat = steps.find(step => step.id === 'tstat');
+    expect(tstat.wires.has('tstat1.G>open')).toBe(true);
+    expect(tstat.notes.map(note => note.en).join(' ')).toMatch(/not landed at the furnace.*Fan On/s);
+    const jumpers = steps.find(step => step.id === 'jumpersSingle');
+    expect([...jumpers.nodes]).toEqual(['lv']);
+    expect([...jumpers.wires]).toEqual(['lv.Y/Y1>lv.G', 'lv.Y/Y1>lv.Y2']);
+    expect(jumpers.cable).toBeNull();
+    expect(jumpers.notes.map(note => note.en)).toContain(
+      'With the Y1→Y2 jumper the blower runs at the Y2 cooling tap (F05 default): set the cooling speed on AC2 (GR9S80 p26 note 4; GR9S96 p50 note 4).');
+    expect(steps.map(step => step.id)).toEqual(['tstat', 'outdoor', 'jumpersSingle', 'r32Sensor']);
+  });
+
+  it('draws a jumper beside its strip and an open G as a stub that stops short of the board', () => {
+    const model = modelOf();
+    const layout = computeLayout(model);
+    const pin = (node, id) => layout.pins.get(`${node}.${id}`);
+    const jumper = layout.wirePaths.get('lv.Y/Y1>lv.G');
+    expect(jumper.map(p => p.x)).toEqual([pin('lv', 'Y/Y1').x, pin('lv', 'Y/Y1').x + 7, pin('lv', 'Y/Y1').x + 7, pin('lv', 'G').x]);
+    expect([jumper[0].y, jumper[3].y]).toEqual([pin('lv', 'Y/Y1').y, pin('lv', 'G').y]);
+    const open = layout.wirePaths.get('tstat1.G>open');
+    expect(open).toHaveLength(2);
+    expect(open[0]).toEqual({ x: pin('tstat1', 'G').x, y: pin('tstat1', 'G').y });
+    expect(open[1].y).toBe(open[0].y);
+    expect(open[1].x).toBeGreaterThan(layout.board.x + layout.board.w);
+    expect(open[1].x).toBeLessThan(open[0].x);
+  });
+
+  it('rejects an output landed on a terminal jumpered to Y/Y1 (back-feed)', () => {
+    const landG = { id: 'test.land-g', order: 99, requires: {}, contributes: { wires: [{ from: 'tstat1.@fan-call', to: 'furnace.@fan-call', color: 'green' }] } };
+    for (const outdoor of [SINGLE, TWO]) {
+      expect(compose({ outdoor }, [...rules, landG])).toEqual({
+        supported: false, missing: [], unmatched: [],
+        conflicts: [{ type: 'back-feed', id: 'lv.G', rules: [outdoor === SINGLE ? 'jumper.goodman.single-stage' : 'jumper.goodman.two-stage', 'test.land-g'], message: 'G would back-feed Y/Y1 through the G jumper' }],
+      });
+    }
+    // An input on a jumpered terminal (outdoor Y on Y/Y1) and an output on Y/Y1 itself are fine.
+    expect(compose().supported).toBe(true);
+    const landY2 = { ...landG, contributes: { wires: [{ from: 'tstat1.@cool-2', to: 'furnace.@cool-2', color: 'black' }] } };
+    expect(compose({}, [...rules, landY2]).conflicts).toEqual([expect.objectContaining({ id: 'lv.Y2', message: 'Y2 would back-feed Y/Y1 through the Y2 jumper' })]);
   });
 
   it('throws when a rule names a function the device does not have', () => {

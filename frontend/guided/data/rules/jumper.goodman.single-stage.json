@@ -1,0 +1,23 @@
+{
+  "id": "jumper.goodman.single-stage",
+  "order": 35,
+  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "conventional", "maker": "Goodman" }, "outdoor": { "control": "conventional", "stages": "1" }, "thermostat": { "control": "conventional" } },
+  "contributes": {
+    "wires": [
+      { "order": 315, "from": "furnace.@cool-1", "to": "furnace.@fan-call", "type": "jumper", "color": "yellow" },
+      { "order": 316, "from": "furnace.@cool-1", "to": "furnace.@cool-2", "type": "jumper", "color": "yellow" }
+    ]
+  },
+  "step": {
+    "id": "jumpersSingle",
+    "title": { "en": "Furnace jumpers · Y/Y1 → G and Y/Y1 → Y2", "es": "Puentes del furnace · Y/Y1 → G y Y/Y1 → Y2" },
+    "notes": [
+      { "en": "On the furnace 24 V strip, jumper Y/Y1 to G and Y/Y1 to Y2 (company wiring, single-stage outdoor unit).", "es": "En la regleta de 24 V del furnace, puentea Y/Y1 con G y Y/Y1 con Y2 (cableado de la empresa, exterior de una etapa)." },
+      { "en": "With the Y1→Y2 jumper the blower runs at the Y2 cooling tap (F05 default): set the cooling speed on AC2 (GR9S80 p26 note 4; GR9S96 p50 note 4).", "es": "Con el puente Y1→Y2 el blower trabaja en la velocidad de frío de Y2 (F05 de fábrica): ajusta la velocidad de frío en AC2 (GR9S80 p26 nota 4; GR9S96 p50 nota 4)." },
+      { "en": "Never land the thermostat G on a jumpered G: Fan On would energize Y1 and start the compressor.", "es": "Nunca conectes G del termostato a un G con puente: Fan On energizaría Y1 y arrancaría el compresor." }
+    ],
+    "facts": [
+      { "ref": "@furnace.spec.speeds", "label": { "en": "Blower speeds", "es": "Velocidades del blower" } }
+    ]
+  }
+}

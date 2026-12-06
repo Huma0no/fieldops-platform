@@ -10,7 +10,7 @@
       { "order": 301, "from": "tstat1.@common", "to": "furnace.@common", "color": "blue" },
       { "order": 302, "from": "tstat1.@heat-1", "to": "furnace.@heat-1", "color": "white" },
       { "order": 303, "from": "tstat1.@cool-1", "to": "furnace.@cool-1", "color": "yellow" },
-      { "order": 304, "from": "tstat1.@fan-call", "to": "furnace.@fan-call", "color": "green" }
+      { "order": 304, "from": "tstat1.@fan-call", "type": "open", "color": "green" }
     ]
   },
   "step": {
@@ -21,7 +21,9 @@
       "es": "Cable de termostato 18 AWG: R rojo · C azul · W blanco · Y amarillo · G verde (Y2 negro si es de dos etapas)"
     },
     "notes": [
-      { "en": "Each thermostat terminal to the furnace terminal of the same function: R, C, W, Y, G.", "es": "Cada terminal del termostato al terminal del furnace con la misma función: R, C, W, Y, G." }
+      { "en": "Thermostat R, C, W, Y to the furnace terminals of the same function.", "es": "R, C, W, Y del termostato a los terminales del furnace con la misma función." },
+      { "en": "G is connected at the thermostat but not landed at the furnace: tape it off (company wiring). The furnace jumper Y/Y1 → G runs the blower on cooling.", "es": "G va conectado en el termostato pero no se conecta en el furnace: aíslalo con cinta (cableado de la empresa). El puente Y/Y1 → G del furnace enciende el blower en frío." },
+      { "en": "The thermostat's \"Fan On\" does not run the blower.", "es": "\"Fan On\" del termostato no enciende el blower." }
     ],
     "facts": [
       { "ref": "@tstat1.spec.wiring", "label": { "en": "Run", "es": "Tramo" } },

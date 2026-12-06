@@ -18,6 +18,8 @@ export const METRICS = {
   minGap: 28,
   itemRow: 16,
   footerCols: 4,
+  jumper: 7, // jumper offset from its strip's pins
+  openGap: 6, // an open wire stops this far from the board
 }
 
 const SIDES = ['left', 'right']
@@ -81,7 +83,9 @@ export function computeLayout (model, metrics = METRICS) {
   }
 
   // ── Routing: one gap per wire, lanes inside each gap ───
-  const routes = model.wires.map(wire => {
+  // Jumpers and open wires are not routed through a gap (see their paths below).
+  const isLocal = wire => !wire.to || wire.type === 'jumper'
+  const routes = model.wires.filter(wire => !isLocal(wire)).map(wire => {
     const a = endpoint(model, wire.from)
     const b = endpoint(model, wire.to)
     const [inner, outer] = a.col <= b.col ? [a, b] : [b, a]
@@ -182,6 +186,23 @@ export function computeLayout (model, metrics = METRICS) {
     ])
   }
 
+  // A jumper hugs its strip: out from both pins, joined just beside them. An open
+  // wire is a stub from its pin across the gap toward the board, stopping short of it.
+  for (const wire of model.wires.filter(isLocal)) {
+    const p1 = pins.get(pinKey(wire.from.node, wire.from.terminal))
+    const node = model.nodes.get(wire.from.node)
+    const outward = (node.side === 'left') === (node.kind === 'block') ? -1 : 1
+    if (wire.to) {
+      const p2 = pins.get(pinKey(wire.to.node, wire.to.terminal))
+      const x = p1.x + outward * m.jumper
+      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x, y: p1.y }, { x, y: p2.y }, { x: p2.x, y: p2.y }])
+    } else {
+      const gap = `${node.side}:1`
+      const end = node.side === 'left' ? gapX[gap] + gapWidth[gap] - m.openGap : gapX[gap] + m.openGap
+      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x: end, y: p1.y }])
+    }
+  }
+
   let height = board.h
   for (const rect of rects.values()) height = Math.max(height, rect.y + rect.h)
 
@@ -197,10 +218,10 @@ function countFace (node, face) {
 }
 
 function connectsToBoard (model, deviceId) {
-  return model.wires.some(w =>
+  return model.wires.some(w => w.to && (
     (w.from.node === deviceId && model.nodes.get(w.to.node).kind === 'block') ||
     (w.to.node === deviceId && model.nodes.get(w.from.node).kind === 'block')
-  )
+  ))
 }
 
 function clearOfMidBoxes (y, h, devices, boxes, side, gapY) {
