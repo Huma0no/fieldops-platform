@@ -150,6 +150,7 @@ Phase 11 (Kristo, 2026-12-05). From now on new systems are **conventional (24 V)
   - Outdoor Y (or Y1 / Y2) and C land on the furnace board.
   - Step note: the thermostat's "Fan On" does not run the blower (G is not landed).
   - With the Y/Y1 → Y2 jumper the blower runs at the Y2 cooling tap (F05 default): set the cooling speed on AC2 (GR9S80 p26 note 4; GR9S96 p50 note 4).
+- **Phase 11 close-out** (Kristo, 2026-12-06): float switch functions `series-in` / `series-out` approved; Y2 black and yellow jumpers confirmed. **Dehumidifier:** the DR90A3000 and the DHM090R4000 both use R and DEHUM (DHUM on the DR90) only, so one profile, `honeywell-dh90`, serves the `Dehum` item, mapped by function; the DHM090's FLOAT terminals are used only when the call requires it: noted in the profile, not wired. Honeywell wall plate source accepted as is (R / C field practice, U / U from ISU 9000).
 - **Fresh air on conventional furnaces:** Y, W, R, C by function (`cool-1`, `heat-1`, `24v-hot`, `common`); no G / GF / GS / GH. Profile terminal text stays neutral (it serves both setups); the setup-specific "differs from manual" notes are in each rule's step notes.
 
 ### Function vocabulary (24 V and sensors)
@@ -211,7 +212,7 @@ Field practice is authoritative; the drawing follows it unless a manual contradi
 | Jumper Y/Y1 → Y2, single-stage | Silent; not a safety issue | Both inputs energized: the blower runs at the Y2 cooling tap (F05 default) |
 | R-32 sensor cable on the furnace board | Agree | GR9S80 p22; GR9S96 p32: route with the thermostat wires; green LED blinking = communicating, off = no signal. A2L function ON by default (menu A2E) |
 | Float switch in series on R | Agree | AquaGuard AG-1100+ sheet p1: non-ribbed NC to the thermostat side of R, ribbed COM to the unit side |
-| Dehumidifier on the thermostat dry pair | Agree | ecobee Premium manual p12, p140 (diagram 12, ACC+ / ACC−); Honeywell ElitePRO installer setup ISU 9000 (whole-house dehumidifier on the U contacts); DR90/DR120A3000 manual p8 (terminal description: dry contact R → DHUM) |
+| Dehumidifier on the thermostat dry pair | Agree | ecobee Premium manual p12, p140 (diagram 12, ACC+ / ACC−); Honeywell ElitePRO installer setup ISU 9000 (whole-house dehumidifier on the U contacts); DR90/DR120A3000 manual p8 (terminal description: dry contact R → DHUM); DHM090R4000 installer guide (DEHUM; same pair, Kristo 2026-12-06) |
 | Fresh air Y, W, R, C | Differs from the fresh air manuals (they wire R, C and the fan call; Y and W are optional sync) | FIN-6MD p2; Aprilaire 8145 p6 fig. 10; FIN-180P p12 |
 | GLXS5BA6010 two-stage | Agree with the wiring diagram | SS-GLXS5B-R32 p21: Y1, Y2, C at the junction box; compressor solenoid on Y2. The nomenclature (p2) reads position 4 "S" as single-stage for every model |
 
@@ -313,6 +314,8 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Second round: remove the per-terminal info sheet in the field diagram (parked for Learning).
 - Second round: animated connections showing flow direction — power and 24 V calls one-way; communicating bus 1/2 bidirectional.
 - Second round: Spanish mode keeps equipment names as techs say them (Furnace, Coil).
+- Second round (Kristo, 2026-12-06): the open G stub at the thermostat reads as spliced to thermostat Y1 under the splice convention. Make its end unmistakable — preferred: a wirenut cap on the tip (alternatives: bend 90° or run away from the terminals).
+- Second round (Kristo, 2026-12-06): the picker header shows "No zoning" for conventional systems.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).
 - Coil manual lists BIAS 2.8 / 2.2 generically; the profile uses the UT3000 manual's 2.3 / 1.7 for CAPE + 2-stage.

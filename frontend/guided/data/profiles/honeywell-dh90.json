@@ -1,13 +1,14 @@
 {
-  "name": "Honeywell DR90 dehumidifier",
+  "name": "Honeywell DH90 dehumidifier (DR90A3000 / DHM090R4000)",
   "maker": "Honeywell",
   "kind": "dehumidifier",
   "status": "ok",
-  "src": "DR90/DR120A3000 dehumidification system manual",
+  "src": "DR90/DR120A3000 dehumidification system manual; DHM090R4000 installer guide",
   "spec": {
     "control": "External control: a dry contact from R to DHUM runs the compressor and fan (manual p8, p9)",
     "power": "120 VAC plug; R and C are its own 24 V output, 20 VA max (p8)",
-    "dhm090": "DHM090R4000 installer guide lists Gt, Rf, Gf, FLOAT, DEHUM and FAN: its control terminals are not confirmed equal to these"
+    "models": "One profile for both models (Kristo, 2026-12-06): the control pair is R and DHUM on the DR90A3000, R and DEHUM on the DHM090R4000",
+    "float": "FLOAT terminals on the DHM090R4000 are used only when the call requires it (Kristo, 2026-12-06). Not wired here"
   },
   "terminals": {
     "R": {
@@ -15,14 +16,14 @@
       "function": "acc-contact",
       "desc": "Dehumidifier 24 V output; the thermostat's dry contact closes it to DHUM.",
       "exp": "24 VAC to C",
-      "src": "DR90/DR120A3000 manual p8"
+      "src": "DR90/DR120A3000 manual p8; DHM090R4000 installer guide"
     },
     "DHUM": {
       "fn": "Dehumidify call · control pair",
       "function": "acc-contact",
-      "desc": "Compressor and fan operation for dehumidification when closed to R.",
+      "desc": "Compressor and fan operation for dehumidification when closed to R. Printed DEHUM on the DHM090R4000.",
       "exp": "24 VAC to C during a call",
-      "src": "DR90/DR120A3000 manual p8"
+      "src": "DR90/DR120A3000 manual p8; DHM090R4000 installer guide"
     },
     "FAN": {
       "fn": "Ventilation fan",
