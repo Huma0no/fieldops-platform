@@ -14,6 +14,8 @@ export const WIRE_COLORS = {
   blue: '#2f6bd6',
   gray: '#6b7178', // dark enough to read as gray, not white, beside black
   purple: '#7b4fb3',
+  brown: '#7a4a24',
+  orange: '#e07a1f',
 }
 
 function el (tag, attrs = {}, parent = null, text = null) {
@@ -130,7 +132,7 @@ export function renderDrawing (model, layout, { t, metrics }) {
   const wiresLayer = el('g', { class: 'gd-wires' }, svg)
   for (const wire of model.wires) {
     const points = layout.wirePaths.get(wire.id).map(p => `${p.x},${p.y}`).join(' ')
-    const classes = ['gd-wire', wire.type === 'tube' ? 'gd-wire--tube' : '', wire.type === 'line' ? 'gd-wire--line' : '']
+    const classes = ['gd-wire', ['tube', 'line', 'cable'].includes(wire.type) ? `gd-wire--${wire.type}` : '']
     if (wire.inactive) classes.push('gd-inactive')
     const g = el('g', { class: classes.join(' ').trim(), 'data-wire': wire.id }, wiresLayer)
     if (wire.type === 'tube') {

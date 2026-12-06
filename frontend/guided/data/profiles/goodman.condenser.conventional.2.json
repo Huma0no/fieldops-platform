@@ -1,0 +1,37 @@
+{
+  "name": "Goodman GLXS5BA6010 condenser · two-stage",
+  "maker": "Goodman",
+  "kind": "condenser",
+  "control": "conventional",
+  "status": "ok",
+  "src": "SS-GLXS5B-R32 sheet",
+  "spec": {
+    "refrigerant": "R-32 (A2L): keep the furnace A2L function ON (GR9S80 p22)",
+    "stages": "Two-stage by its wiring diagram: Y1, Y2 and C at the low voltage junction box, compressor solenoid on Y2 (p21). The nomenclature reads position 4 \"S\" as single-stage (p2)."
+  },
+  "terminals": {
+    "Y1": {
+      "fn": "Cooling call · stage 1",
+      "function": "cool-1",
+      "desc": "Contactor coil through the high pressure switch.",
+      "exp": "24 VAC to C on a cooling call",
+      "src": "SS-GLXS5B-R32 p21"
+    },
+    "Y2": {
+      "fn": "Cooling call · stage 2",
+      "function": "cool-2",
+      "desc": "Compressor solenoid (second stage).",
+      "exp": "24 VAC to C on a stage 2 call",
+      "src": "SS-GLXS5B-R32 p21"
+    },
+    "C": {
+      "fn": "Common",
+      "function": "common",
+      "desc": "24 V common.",
+      "exp": "0 V reference",
+      "src": "SS-GLXS5B-R32 p21"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

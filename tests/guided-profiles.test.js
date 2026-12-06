@@ -45,7 +45,9 @@ describe('Guided profile files', () => {
     const { components } = libraryFromProfiles(Object.fromEntries(index().map(file => [file, readProfile(file)])));
     expect(Object.keys(components)).toEqual(
       ['ut3000', 'dapc', 'sbd2', 'damper', 'tstat', 'furnace', 'coil', 'outdoor', 'sas', 'xfmr', 'taps',
-        'fin180p', 'fin6-md', 'aprilaire-8145', 'float-switch', 'chpea-xfmr']);
+        'fin180p', 'fin6-md', 'aprilaire-8145', 'float-switch', 'chpea-xfmr',
+        'goodman.furnace.conventional.1', 'daikin.coil.conventional', 'goodman.condenser.conventional.1',
+        'goodman.condenser.conventional.2', 'honeywell-pro-wallplate', 'ecobee', 'honeywell-dh90']);
     expect(Object.values(components).every(Boolean)).toBe(true);
   });
 });

@@ -1,0 +1,179 @@
+{
+  "name": "Goodman GR9S80 / GR9S96 furnace",
+  "maker": "Goodman",
+  "kind": "furnace",
+  "control": "conventional",
+  "status": "ok",
+  "src": "GR9S80/GD9S80 and GR9S96/GD9S96/GR9S92 install manuals",
+  "spec": {
+    "type": "Single-stage gas furnace (GR9S80 80%, GR9S96 96%); both share the integrated control board",
+    "transformer": "40 VA (GR9S80 p16; GR9S96 p27)",
+    "a2l": "R-32 (A2L) function ON by default; menu A2E on the 7-segment display. Keep it ON with an R-32 outdoor unit (GR9S80 p22; GR9S96 p32)",
+    "speeds": "Default blower speeds: Y/Y1 F04, Y2 F05, G F01 (GR9S80 p26; GR9S96 p50)"
+  },
+  "blocks": {
+    "line": {
+      "title": "120 V · POWER OFF",
+      "short": "120V",
+      "silk": { "EAC-H": "switched" },
+      "terminals": {
+        "LINE": {
+          "fn": "120 VAC line",
+          "function": "line",
+          "desc": "Line voltage — power off before connecting. Field line voltage to the control board.",
+          "exp": "120 VAC to NEUTRAL",
+          "src": "GR9S80 manual p17; GR9S96 manual p26"
+        },
+        "NEUTRAL": {
+          "fn": "Neutral",
+          "function": "neutral",
+          "desc": "Line voltage — power off before connecting. Neutral for the board and the 120 V accessories.",
+          "exp": "About 0 VAC to ground",
+          "src": "GR9S80 manual p17; GR9S96 manual p26"
+        },
+        "EAC-H": {
+          "fn": "Electronic air cleaner · switched",
+          "desc": "120 V accessory output, 1.0 A max, energized whenever the circulator blower runs. Ignition-source accessories must be powered through a Daikin accessory control board kit.",
+          "exp": "120 VAC only while the blower runs",
+          "src": "GR9S80 manual p17; GR9S96 manual p26",
+          "shown": true
+        },
+        "HUM-H": {
+          "fn": "Humidifier · switched",
+          "desc": "120 V accessory output, 1.0 A max, energized whenever the draft inducer runs.",
+          "exp": "120 VAC only while the inducer runs",
+          "src": "GR9S80 manual p17; GR9S96 manual p26",
+          "shown": true
+        }
+      }
+    },
+    "r32": {
+      "title": "R-32 SENSOR",
+      "short": "R-32",
+      "terminals": {
+        "SENSOR": {
+          "fn": "R-32 sensor connector",
+          "function": "r32-sensor",
+          "desc": "The coil's R-32 sensor cable plugs in here. Route it with the thermostat wires through the low-voltage opening, away from hot surfaces and the flue pipe. Check it is plugged in before start-up.",
+          "exp": "Green LED next to the connector blinking = communicating; off = no signal",
+          "src": "GR9S80 manual p18, p22; GR9S96 manual p32"
+        }
+      }
+    },
+    "acc": {
+      "title": "24 V ACCESSORIES",
+      "short": "ACC",
+      "terminals": {
+        "24V HUM": {
+          "fn": "24 V humidifier",
+          "direction": "out",
+          "desc": "24 VAC for a field humidifier, energized whenever the draft inducer runs. Its common goes to C on the 24 V strip, never to line neutral.",
+          "exp": "24 VAC to C while the inducer runs",
+          "src": "GR9S80 manual p18; GR9S96 manual p26",
+          "shown": true
+        },
+        "VT IN": {
+          "fn": "Ventilation dry contact",
+          "desc": "Normally open dry contact for a field ventilator; closes during an R-32 leak alarm.",
+          "exp": "Open; closed during an R-32 alarm",
+          "src": "GR9S80 manual p18; GR9S96 manual p26",
+          "shown": true
+        },
+        "VT OUT": {
+          "fn": "Ventilation dry contact",
+          "desc": "Normally open dry contact for a field ventilator; closes during an R-32 leak alarm.",
+          "exp": "Open; closed during an R-32 alarm",
+          "src": "GR9S80 manual p18; GR9S96 manual p26",
+          "shown": true
+        },
+        "A2L ALARM": {
+          "fn": "A2L alarm output",
+          "direction": "out",
+          "desc": "24 VAC for a field alarm during an R-32 leak alarm; normally off.",
+          "exp": "0 V; 24 VAC during an R-32 alarm",
+          "src": "GR9S80 manual p18; GR9S96 manual p26",
+          "shown": true
+        }
+      }
+    },
+    "lv": {
+      "title": "24 V TERMINALS",
+      "short": "24V",
+      "terminals": {
+        "R": {
+          "fn": "24 VAC",
+          "function": "24v-hot",
+          "desc": "24 V from the furnace transformer (40 VA).",
+          "exp": "24 VAC (to C)",
+          "src": "GR9S80 manual p16, p17; GR9S96 manual p27"
+        },
+        "C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": "24 V common: thermostat, outdoor unit and 24 V accessories.",
+          "exp": "0 V reference",
+          "src": "GR9S80 manual p17, p18; GR9S96 manual p27"
+        },
+        "W": {
+          "fn": "Heat call",
+          "function": "heat-1",
+          "desc": "Thermostat heat call. The board starts the inducer and ignition, and runs the blower on heating speed 30 s after the flame.",
+          "exp": "24 VAC to C on a heat call",
+          "src": "GR9S80 manual p19; GR9S96 manual p36"
+        },
+        "G": {
+          "fn": "Fan",
+          "function": "fan-call",
+          "desc": "Fan input: 24 V on G alone runs the blower at the circulation speed (F01 default).",
+          "exp": "24 VAC to C on a fan call",
+          "src": "GR9S80 manual p20, p26; GR9S96 manual p36, p50"
+        },
+        "Y/Y1": {
+          "fn": "Cooling call · stage 1",
+          "function": "cool-1",
+          "desc": "Low-stage cooling call. The board runs the blower at the Y/Y1 cooling speed (F04 default) on Y/Y1 alone or with G.",
+          "exp": "24 VAC to C on a cooling call",
+          "src": "GR9S80 manual p20, p26; GR9S96 manual p37, p50"
+        },
+        "Y2": {
+          "fn": "Cooling call · stage 2",
+          "function": "cool-2",
+          "desc": "Second-stage cooling call; blower at the Y2 cooling speed (F05 default). A single-stage outdoor unit may use Y/Y1 or Y2: the cooling speed follows the terminal used.",
+          "exp": "24 VAC to C on a stage 2 call",
+          "src": "GR9S80 manual p20, p26 note 4; GR9S96 manual p37, p50 note 4"
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "btn",
+      "type": "buttons",
+      "title": "Control board push buttons",
+      "desc": "Left / center / right buttons to browse and set options on the 7-segment display (blower speeds gA1, AC1, AC2, FSd; A2L menus A2E, A2u).",
+      "src": "GR9S80 manual p19, p20, p22; GR9S96 manual p32, p36, p37"
+    }
+  ],
+  "leds": [
+    {
+      "id": "seg",
+      "color": "7-segment",
+      "title": "7-segment display",
+      "states": {
+        "code": "Status, mode (1AC, 2AC) and fault codes; EAL = R-32 leak (see furnace manual)"
+      },
+      "src": "GR9S80 manual p20, p22; GR9S96 manual p32, p37"
+    },
+    {
+      "id": "r32led",
+      "color": "green",
+      "title": "R-32 sensor LED",
+      "states": {
+        "on": "Start-up",
+        "blinking": "Communicating with the R-32 sensor",
+        "off": "No signal from the sensor"
+      },
+      "src": "GR9S80 manual p22; GR9S96 manual p32"
+    }
+  ]
+}

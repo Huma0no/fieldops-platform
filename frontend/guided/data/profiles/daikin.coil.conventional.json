@@ -1,0 +1,25 @@
+{
+  "name": "Daikin CHPTA coil (TXV)",
+  "maker": "Daikin",
+  "kind": "coil",
+  "control": "conventional",
+  "status": "ok",
+  "src": "SS-FCoil-R32",
+  "spec": {
+    "metering": "Factory-installed TXV (SS-FCoil-R32 p1)",
+    "sensor": "R-32 sensor designed for the life span of the coil (SS-FCoil-R32 p1)",
+    "power": "No 24 V or 120 V field wiring: only the R-32 sensor cable to the furnace board (field, Kristo 2026-12-05)",
+    "nonA2L": "Furnace without an R-32 sensor input: accessory kit 0230K00044 (SS-FCoil-R32 p19)"
+  },
+  "terminals": {
+    "R-32 SENSOR": {
+      "fn": "R-32 sensor cable",
+      "function": "r32-sensor",
+      "desc": "Factory sensor cable. It plugs into the furnace board's R-32 SENSOR connector (field, Kristo 2026-12-05).",
+      "exp": "Furnace sensor LED blinking = communicating",
+      "src": "SS-FCoil-R32 p1; GR9S80 manual p22"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

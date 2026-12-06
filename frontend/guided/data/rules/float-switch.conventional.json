@@ -1,0 +1,27 @@
+{
+  "id": "float-switch.conventional",
+  "order": 72,
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "thermostat": { "control": "conventional" }, "accessory": [{ "kind": "float-switch" }] },
+  "contributes": {
+    "devices": [
+      { "id": "floatSwitch", "order": 85, "component": { "accessory": { "kind": "float-switch" } }, "column": "outer", "anchor": "furnace.lv" }
+    ],
+    "wires": [
+      { "order": 330, "from": "tstat1.@24v-hot", "to": "floatSwitch.@series-in", "color": "red" },
+      { "order": 331, "from": "floatSwitch.@series-out", "to": "furnace.@24v-hot", "color": "red" }
+    ]
+  },
+  "step": {
+    "id": "floatSwitch",
+    "title": { "en": "Float switch in series on R", "es": "Float switch en serie en R" },
+    "cable": { "en": "Float switch leads · 2 conductors, wirenuts on the red (R) wire", "es": "Cables del float switch · 2 conductores, con capuchones en el cable rojo (R)" },
+    "notes": [
+      { "en": "Cut the red R wire between thermostat and furnace. Non-ribbed lead (NC) to the thermostat side, ribbed lead (COM) to the furnace R side (AquaGuard p1).", "es": "Corta el cable rojo R entre el termostato y el furnace. Cable liso (NC) al lado del termostato, cable con relieve (COM) al lado de R del furnace (AquaGuard p1)." },
+      { "en": "When the switch opens on water, the thermostat loses power and the system stops.", "es": "Cuando el switch abre por agua, el termostato pierde energía y el sistema se detiene." }
+    ],
+    "facts": [
+      { "ref": "@floatSwitch.spec.thirdLead", "label": { "en": "Third lead", "es": "Tercer cable" } },
+      { "ref": "@floatSwitch.spec.test", "label": { "en": "Test", "es": "Prueba" } }
+    ]
+  }
+}

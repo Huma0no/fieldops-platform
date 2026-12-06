@@ -1,0 +1,92 @@
+{
+  "name": "Honeywell Pro wall plate (S1200, S900B, T6)",
+  "maker": "Honeywell",
+  "kind": "thermostat",
+  "control": "conventional",
+  "status": "ok",
+  "src": "Honeywell ElitePRO T1200/S1000W installer setup (web page); one wall plate for S1200, S900B and T6: field, Kristo 2026-12-05",
+  "spec": {
+    "wiring": "18 AWG thermostat cable to the furnace 24 V strip",
+    "dehumidifier": "Whole-house dehumidifier on the U dry contacts (installer setup ISU 9000)"
+  },
+  "terminals": {
+    "R": {
+      "fn": "24 VAC",
+      "function": "24v-hot",
+      "desc": "24 V from the furnace R.",
+      "exp": "24 VAC (to C)",
+      "src": "Honeywell ElitePRO installer setup, ISU 6010 (R); field, Kristo 2026-12-05"
+    },
+    "C": {
+      "fn": "Common",
+      "function": "common",
+      "desc": "24 V common from the furnace C.",
+      "exp": "0 V reference",
+      "src": "Field, Kristo 2026-12-05"
+    },
+    "W": {
+      "fn": "Heat call",
+      "function": "heat-1",
+      "direction": "out",
+      "desc": "Onboard relay output: heat stage 1.",
+      "exp": "24 VAC to C on a heat call",
+      "src": "Honeywell ElitePRO installer setup (onboard Y, Y2, G, W, W2 relays)"
+    },
+    "Y": {
+      "fn": "Cooling call",
+      "function": "cool-1",
+      "direction": "out",
+      "desc": "Onboard relay output: cool stage 1.",
+      "exp": "24 VAC to C on a cooling call",
+      "src": "Honeywell ElitePRO installer setup (onboard Y, Y2, G, W, W2 relays)"
+    },
+    "G": {
+      "fn": "Fan call",
+      "function": "fan-call",
+      "direction": "out",
+      "desc": "Onboard relay output: fan.",
+      "exp": "24 VAC to C on a fan call",
+      "src": "Honeywell ElitePRO installer setup (onboard Y, Y2, G, W, W2 relays)"
+    },
+    "Y2": {
+      "fn": "Cooling call · stage 2",
+      "function": "cool-2",
+      "direction": "out",
+      "desc": "Onboard relay output: cool stage 2.",
+      "exp": "24 VAC to C on a stage 2 call",
+      "src": "Honeywell ElitePRO installer setup (onboard Y, Y2, G, W, W2 relays)"
+    },
+    "W2": {
+      "fn": "Heat call · stage 2",
+      "function": "heat-2",
+      "direction": "out",
+      "desc": "Onboard relay output: heat stage 2.",
+      "exp": "24 VAC to C on a stage 2 heat call",
+      "src": "Honeywell ElitePRO installer setup (onboard Y, Y2, G, W, W2 relays)"
+    },
+    "O/B": {
+      "fn": "Reversing valve",
+      "function": "rev-valve",
+      "direction": "out",
+      "desc": "Heat pump reversing valve (O on cool or B on heat, ISU 2060).",
+      "exp": "24 VAC to C as set in ISU 2060",
+      "src": "Honeywell ElitePRO installer setup, ISU 2060"
+    },
+    "U (1)": {
+      "fn": "Dry contact U",
+      "function": "acc-contact",
+      "desc": "One side of the U dry contact pair: closes on a dehumidification call when ISU 9000 is set to a whole-house dehumidifier.",
+      "exp": "Closed to the other U on a dehumidification call",
+      "src": "Honeywell ElitePRO installer setup, ISU 9000"
+    },
+    "U (2)": {
+      "fn": "Dry contact U",
+      "function": "acc-contact",
+      "desc": "Other side of the U dry contact pair.",
+      "exp": "Closed to the other U on a dehumidification call",
+      "src": "Honeywell ElitePRO installer setup, ISU 9000"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

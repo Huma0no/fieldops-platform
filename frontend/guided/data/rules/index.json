@@ -1,6 +1,7 @@
 [
   "zoning.ewc-ut3000.json",
   "hub.daikin-furnace.json",
+  "hub.goodman-furnace.json",
   "bus.communicating.zoned.json",
   "bus.communicating.direct.json",
   "thermostat.communicating.zoned.json",
@@ -14,5 +15,13 @@
   "zoning.ewc-sas.json",
   "zoning.xfmr-dedicated.json",
   "power.chpea-xfmr-primary.json",
-  "power.xfmr-dedicated-piggyback.json"
+  "power.xfmr-dedicated-piggyback.json",
+  "thermostat.conventional.r.json",
+  "thermostat.conventional.json",
+  "thermostat.conventional.stage2.json",
+  "outdoor.conventional.json",
+  "outdoor.conventional.stage2.json",
+  "coil.r32-sensor.json",
+  "float-switch.conventional.json",
+  "dehum.thermostat-acc.json"
 ]

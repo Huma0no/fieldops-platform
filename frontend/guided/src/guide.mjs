@@ -64,11 +64,13 @@ function resolveStep (step, model) {
 }
 
 // "component.path.to.value" into library.components. Array segments match by `id`.
+// The component is the longest key the ref starts with (profile keys contain dots).
 // The source is the nearest `src` on the way down.
 export function resolveRef (library, ref) {
-  let value = library.components
-  let src = null
-  for (const key of ref.split('.')) {
+  const component = Object.keys(library.components).filter(key => ref.startsWith(`${key}.`)).sort((a, b) => b.length - a.length)[0]
+  let value = component ? library.components[component] : library.components
+  let src = value?.src ?? null
+  for (const key of (component ? ref.slice(component.length + 1) : ref).split('.')) {
     value = Array.isArray(value) && !/^\d+$/.test(key) ? value.find(item => item.id === key) : value?.[key]
     if (value === undefined) throw new Error(`Guided guide: reference "${ref}" not found in the library`)
     if (value && typeof value === 'object' && value.src) src = value.src

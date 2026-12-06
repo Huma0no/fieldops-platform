@@ -1,0 +1,23 @@
+{
+  "id": "hub.goodman-furnace",
+  "order": 6,
+  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "conventional", "maker": "Goodman" }, "thermostat": { "control": "conventional" } },
+  "contributes": {
+    "map": {"warning": {"en": "Wire everything with power OFF. Check the R-32 sensor cable is plugged in before power-up.", "es": "Cablea todo con la energía APAGADA. Verifica que el cable del sensor R-32 esté conectado antes de energizar."}},
+    "title": "Goodman · conventional",
+    "setup": "conventional",
+    "maxZones": 1,
+    "board": { "component": { "role": "indoor" }, "node": "furnace" },
+    "boardItems": [
+      { "kind": "led", "id": "r32led", "label": "R-32 LED", "at": "r32" },
+      { "kind": "led", "id": "seg", "label": "7-SEG" },
+      { "kind": "part", "id": "btn", "label": "Buttons" }
+    ],
+    "blocks": [
+      { "id": "line", "type": "line", "side": "left", "terminals": ["LINE", "NEUTRAL", "EAC-H", "HUM-H"] },
+      { "id": "r32", "type": "r32", "side": "left", "terminals": ["SENSOR"] },
+      { "id": "acc", "type": "acc", "side": "left", "terminals": ["24V HUM", "VT IN", "VT OUT", "A2L ALARM"] },
+      { "id": "lv", "type": "lv", "side": "right", "terminals": ["R", "C", "W", "G", "Y/Y1", "Y2"] }
+    ]
+  }
+}

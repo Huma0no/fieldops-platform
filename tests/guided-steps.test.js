@@ -99,7 +99,10 @@ describe('Guided steps generated from rules', () => {
     expect(ids(zonedItems(false), { zones: 1, dapc: false })).not.toContain('freshAir');
     for (const rule of rules) {
       const wired = (rule.contributes.wires ?? []).length + (rule.contributes.wireTemplates?.perZone ?? []).length;
-      expect([rule.id, wired > 0]).toEqual([rule.id, Boolean(rule.step || rule.steps)]);
+      // `stepWith`: the wires are drawn in that rule's step (same node pairs).
+      const own = Boolean(rule.step || rule.steps);
+      expect([rule.id, wired > 0]).toEqual([rule.id, own || Boolean(rule.stepWith)]);
+      if (rule.stepWith) expect([rule.id, own, rules.find(other => other.id === rule.stepWith)?.step?.id]).toEqual([rule.id, false, expect.any(String)]);
     }
   });
 

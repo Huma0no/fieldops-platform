@@ -1,0 +1,27 @@
+{
+  "id": "dehum.thermostat-acc",
+  "order": 75,
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "thermostat": { "control": "conventional", "function": "acc-contact" }, "accessory": [{ "kind": "dehumidifier" }] },
+  "contributes": {
+    "devices": [
+      { "id": "dehum", "order": 88, "component": { "accessory": { "kind": "dehumidifier" } }, "column": "outer", "anchor": "furnace.lv" }
+    ],
+    "wires": [
+      { "order": 340, "from": "tstat1.@acc-contact", "to": "dehum.@acc-contact", "color": "brown" },
+      { "order": 341, "from": "tstat1.@acc-contact#2", "to": "dehum.@acc-contact#2", "color": "orange" }
+    ]
+  },
+  "step": {
+    "id": "dehum",
+    "title": { "en": "Dehumidifier → thermostat dry contacts", "es": "Deshumidificador → contactos secos del termostato" },
+    "cable": { "en": "Thermostat cable brown and orange conductors, spliced with wirenuts to the dehumidifier control leads", "es": "Conductores café y naranja del cable del termostato, empalmados con capuchones a los cables de control del deshumidificador" },
+    "notes": [
+      { "en": "Thermostat dry pair (Honeywell U / U, ecobee ACC+ / ACC−) to the dehumidifier R and DHUM: the thermostat closes R to DHUM on a dehumidify call.", "es": "Par seco del termostato (Honeywell U / U, ecobee ACC+ / ACC−) a R y DHUM del deshumidificador: el termostato cierra R con DHUM al pedir deshumidificar." },
+      { "en": "Set the thermostat for a whole-house dehumidifier (Honeywell ISU 9000; ecobee accessory setup).", "es": "Configura el termostato para deshumidificador de toda la casa (Honeywell ISU 9000; ecobee, configuración de accesorio)." }
+    ],
+    "facts": [
+      { "ref": "@dehum.spec.control", "label": { "en": "Control", "es": "Control" } },
+      { "ref": "@tstat1.spec.dehumidifier", "label": { "en": "Thermostat", "es": "Termostato" } }
+    ]
+  }
+}

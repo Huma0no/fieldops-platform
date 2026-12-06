@@ -1,0 +1,11 @@
+{
+  "id": "thermostat.conventional.stage2",
+  "stepWith": "thermostat.conventional",
+  "order": 23,
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "outdoor": { "control": "conventional", "stages": "2" }, "thermostat": { "control": "conventional", "function": "cool-2" } },
+  "contributes": {
+    "wires": [
+      { "order": 305, "from": "tstat1.@cool-2", "to": "furnace.@cool-2", "color": "black" }
+    ]
+  }
+}

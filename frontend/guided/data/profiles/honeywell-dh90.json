@@ -1,0 +1,42 @@
+{
+  "name": "Honeywell DR90 dehumidifier",
+  "maker": "Honeywell",
+  "kind": "dehumidifier",
+  "status": "ok",
+  "src": "DR90/DR120A3000 dehumidification system manual",
+  "spec": {
+    "control": "External control: a dry contact from R to DHUM runs the compressor and fan (manual p8, p9)",
+    "power": "120 VAC plug; R and C are its own 24 V output, 20 VA max (p8)",
+    "dhm090": "DHM090R4000 installer guide lists Gt, Rf, Gf, FLOAT, DEHUM and FAN: its control terminals are not confirmed equal to these"
+  },
+  "terminals": {
+    "R": {
+      "fn": "24 V out · control pair",
+      "function": "acc-contact",
+      "desc": "Dehumidifier 24 V output; the thermostat's dry contact closes it to DHUM.",
+      "exp": "24 VAC to C",
+      "src": "DR90/DR120A3000 manual p8"
+    },
+    "DHUM": {
+      "fn": "Dehumidify call · control pair",
+      "function": "acc-contact",
+      "desc": "Compressor and fan operation for dehumidification when closed to R.",
+      "exp": "24 VAC to C during a call",
+      "src": "DR90/DR120A3000 manual p8"
+    },
+    "FAN": {
+      "fn": "Ventilation fan",
+      "desc": "Fan only, for ventilation. Not used here.",
+      "exp": "Open",
+      "src": "DR90/DR120A3000 manual p8"
+    },
+    "C": {
+      "fn": "Common",
+      "desc": "Dehumidifier 24 V common. Not used here.",
+      "exp": "0 V reference",
+      "src": "DR90/DR120A3000 manual p8"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

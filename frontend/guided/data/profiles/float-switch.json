@@ -13,12 +13,14 @@
   "terminals": {
     "COM": {
       "fn": "Common · ribbed lead",
+      "function": "series-out",
       "desc": "The sheets do not say which lead goes to CONDENSATE IN or OUT; the switch only opens the circuit.",
       "exp": "Closed to the other lead = normal; open = water",
       "src": "AquaGuard AG-1100+ sheet p1"
     },
     "NC": {
       "fn": "Normally closed · non-ribbed lead",
+      "function": "series-in",
       "desc": "The sheets do not say which lead goes to CONDENSATE IN or OUT; the switch only opens the circuit.",
       "exp": "Closed to the other lead = normal; open = water",
       "src": "AquaGuard AG-1100+ sheet p1"

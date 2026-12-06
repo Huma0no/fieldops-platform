@@ -1,0 +1,30 @@
+{
+  "name": "Goodman GLXS condenser · single-stage",
+  "maker": "Goodman",
+  "kind": "condenser",
+  "control": "conventional",
+  "status": "ok",
+  "src": "SS-GLXS4B-R32 and SS-GLXS5B-R32 sheets",
+  "spec": {
+    "refrigerant": "R-32 (A2L): keep the furnace A2L function ON (GR9S80 p22)",
+    "models": "GLXS4BA (all) and GLXS5BA1810–4810: Y and C at the low voltage junction box (SS-GLXS4B-R32 p21–22; SS-GLXS5B-R32 p20)"
+  },
+  "terminals": {
+    "Y": {
+      "fn": "Cooling call",
+      "function": "cool-1",
+      "desc": "Contactor coil (yellow lead at the low voltage junction box), through the high pressure switch.",
+      "exp": "24 VAC to C on a cooling call",
+      "src": "SS-GLXS5B-R32 p20; SS-GLXS4B-R32 p21"
+    },
+    "C": {
+      "fn": "Common",
+      "function": "common",
+      "desc": "24 V common (blue lead at the low voltage junction box).",
+      "exp": "0 V reference",
+      "src": "SS-GLXS5B-R32 p20; SS-GLXS4B-R32 p21"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

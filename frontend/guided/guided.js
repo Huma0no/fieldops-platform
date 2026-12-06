@@ -834,6 +834,8 @@ const STYLES = `
 .gd-wire.gd-sel .gd-wire-outline{stroke-width:5.6;}
 .gd-wire.gd-sel .gd-wire-core{stroke-width:3.6;}
 .gd-wire--line .gd-wire-outline{stroke:#c2410c;stroke-width:5;}
+.gd-wire--cable .gd-wire-outline{stroke-width:6;}
+.gd-wire--cable .gd-wire-core{stroke-width:3.6;}
 .gd-wire--line .gd-wire-core{stroke-dasharray:6 3;}
 .gd-wire--line.gd-emph .gd-wire-outline,.gd-wire--line.gd-sel .gd-wire-outline{stroke-width:6.4;}
 .gd-piggyback{fill:#fff;stroke:#c2410c;stroke-width:1.2;}

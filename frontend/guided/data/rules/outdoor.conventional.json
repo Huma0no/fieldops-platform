@@ -1,0 +1,30 @@
+{
+  "id": "outdoor.conventional",
+  "order": 30,
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "outdoor": { "control": "conventional" }, "thermostat": { "control": "conventional" } },
+  "contributes": {
+    "devices": [
+      { "id": "outdoor", "order": 100, "component": { "role": "outdoor" }, "column": "outer", "anchor": "furnace.lv" }
+    ],
+    "wires": [
+      { "order": 310, "from": "outdoor.@cool-1", "to": "furnace.@cool-1", "color": "yellow" },
+      { "order": 311, "from": "outdoor.@common", "to": "furnace.@common", "color": "blue" }
+    ]
+  },
+  "step": {
+    "id": "outdoor",
+    "title": { "en": "Outdoor unit → furnace board", "es": "Unidad exterior → board del furnace" },
+    "cable": {
+      "en": "18 AWG: Y yellow · C blue (Y2 black when two-stage)",
+      "es": "18 AWG: Y amarillo · C azul (Y2 negro si es de dos etapas)"
+    },
+    "notes": [
+      { "en": "The outdoor Y and C land on the furnace board, not on the thermostat.", "es": "Y y C de la unidad exterior van al board del furnace, no al termostato." },
+      { "en": "Single-stage: outdoor Y on furnace Y/Y1 (cooling speed F04). The manual also allows Y2, which selects the Y2 speed (GR9S80 p26 note 4).", "es": "Una etapa: Y de la exterior a Y/Y1 del furnace (velocidad de frío F04). El manual también permite Y2, que usa la velocidad de Y2 (GR9S80 p26 nota 4)." }
+    ],
+    "facts": [
+      { "ref": "@outdoor.spec.refrigerant", "label": { "en": "Refrigerant", "es": "Refrigerante" } },
+      { "ref": "@furnace.blocks.lv.terminals.Y/Y1.desc", "label": { "en": "Furnace Y/Y1", "es": "Y/Y1 del furnace" } }
+    ]
+  }
+}

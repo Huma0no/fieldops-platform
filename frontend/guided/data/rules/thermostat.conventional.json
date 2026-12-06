@@ -1,0 +1,31 @@
+{
+  "id": "thermostat.conventional",
+  "order": 22,
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "thermostat": { "control": "conventional" } },
+  "contributes": {
+    "devices": [
+      { "id": "tstat1", "order": 80, "component": { "role": "thermostat" }, "column": "outer", "anchor": "furnace.lv" }
+    ],
+    "wires": [
+      { "order": 301, "from": "tstat1.@common", "to": "furnace.@common", "color": "blue" },
+      { "order": 302, "from": "tstat1.@heat-1", "to": "furnace.@heat-1", "color": "white" },
+      { "order": 303, "from": "tstat1.@cool-1", "to": "furnace.@cool-1", "color": "yellow" },
+      { "order": 304, "from": "tstat1.@fan-call", "to": "furnace.@fan-call", "color": "green" }
+    ]
+  },
+  "step": {
+    "id": "tstat",
+    "title": { "en": "Thermostat → furnace 24 V", "es": "Termostato → 24 V del furnace" },
+    "cable": {
+      "en": "18 AWG thermostat cable: R red · C blue · W white · Y yellow · G green (Y2 black when two-stage)",
+      "es": "Cable de termostato 18 AWG: R rojo · C azul · W blanco · Y amarillo · G verde (Y2 negro si es de dos etapas)"
+    },
+    "notes": [
+      { "en": "Each thermostat terminal to the furnace terminal of the same function: R, C, W, Y, G.", "es": "Cada terminal del termostato al terminal del furnace con la misma función: R, C, W, Y, G." }
+    ],
+    "facts": [
+      { "ref": "@tstat1.spec.wiring", "label": { "en": "Run", "es": "Tramo" } },
+      { "ref": "@furnace.blocks.lv.terminals.R.exp", "label": { "en": "Furnace R", "es": "R del furnace" } }
+    ]
+  }
+}

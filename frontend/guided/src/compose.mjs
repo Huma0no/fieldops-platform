@@ -6,9 +6,11 @@
 //
 // A rule (data/rules/*.json):
 //   id, order    identity; rules apply in ascending order
-//   requires     { role: { attribute: value } }; attributes: key, kind, control, maker.
+//   requires     { role: { attribute: value } }; attributes: key, kind, control, maker,
+//                stages, function (the profile has a terminal of that function).
 //                `null` means the role must be empty.
-//                `accessory` is a list: each entry must be met by one selected accessory.
+//                `accessory` is a list: each entry must be met by one selected accessory;
+//                `noAccessory` a list of which no entry may be met.
 //   when         context condition, same semantics as in the system file
 //   implies      profile keys drawn without being selected
 //   contributes  fragments of the system; `component` is { role }, { accessory: conditions }
@@ -17,13 +19,17 @@
 //                `order` on devices and wires is the drawing order across rules.
 //                A wire end "device.@function" names a terminal by its function (the
 //                profile terminal whose `function` matches, e.g. 24v-hot, common,
-//                fan-call), so one rule fits every model of an accessory kind.
+//                fan-call), so one rule fits every model of a kind; "@function#2" is the
+//                second terminal of that function (a dry pair). The hub device's
+//                functions are found on the board blocks.
 //                `map` is the guide's system map (step 0).
 //   voltage      "line" for 120 V rules: their steps come after every low-voltage step.
 //   step/steps   guide step(s) for the wires the rule draws (docs/fieldops/GUIDED-SPEC.md,
 //                Guided mode). Default frame: the nodes those wires touch; default wires:
 //                all of them. An id with {n} is one step per zone. `phase: "power-on"`
-//                steps come last. A fact ref "@device.path" reads the device's profile.
+//                steps come last. `stepWith` (a rule id) instead of a step: the wires are
+//                drawn in that rule's step (same node pairs). A fact ref "@device.path"
+//                reads the device's profile ("@furnace" the hub board's).
 
 import { matches } from './model.mjs'
 import { parseProfileKey } from './profile-key.mjs'
@@ -45,16 +51,20 @@ export function composeSystem (selection, profiles, rules) {
   const meets = (key, conditions) => {
     if (conditions === null) return !key
     if (!key || !profiles[key]) return false
-    const { kind, maker, control = parseProfileKey(key)?.control } = profiles[key]
-    const attributes = { key, kind, control, maker }
-    return Object.entries(conditions).every(([name, value]) => attributes[name] === value)
+    const { kind, maker, control = parseProfileKey(key)?.control, stages = parseProfileKey(key)?.stages } = profiles[key]
+    const attributes = { key, kind, control, maker, stages }
+    return Object.entries(conditions).every(([name, value]) => name === 'function'
+      ? terminalsOf(profiles[key]).some(([, fact]) => fact.function === value)
+      : attributes[name] === value)
   }
   const applied = [...rules]
     .sort((a, b) => a.order - b.order)
     .filter(rule => matches(rule.when, context) && Object.entries(rule.requires).every(([role, conditions]) =>
       role === 'accessory'
         ? conditions.every(entry => accessories.some(key => meets(key, entry)))
-        : meets(roles[role], conditions)))
+        : role === 'noAccessory'
+          ? !conditions.some(entry => accessories.some(key => meets(key, entry)))
+          : meets(roles[role], conditions)))
 
   const used = new Set([...selected, ...applied.flatMap(rule => rule.implies ?? [])])
   const missing = [...used].filter(key => !profiles[key])
@@ -105,11 +115,14 @@ export function composeSystem (selection, profiles, rules) {
   const hubPrefix = `${system.board?.node}.`
   const onHub = ref => ref.startsWith(hubPrefix) ? ref.slice(hubPrefix.length) : ref
   const byFunction = ref => {
-    const [node, name] = ref.split('.@')
-    if (name === undefined) return ref
-    const terminals = profiles[system.devices.find(device => device.id === node)?.component]?.terminals ?? {}
-    const id = Object.keys(terminals).find(key => terminals[key].function === name)
-    if (!id) throw new Error(`Guided rules: ${node} has no terminal with function "${name}"`)
+    if (!ref) return ref
+    const [node, wanted] = ref.split('.@')
+    if (wanted === undefined) return ref
+    const [name, nth = 1] = wanted.split('#')
+    const component = node === system.board?.node ? system.board.component : system.devices.find(device => device.id === node)?.component
+    if (!component) return ref // not a node of this composition: unsupported (no hub) or a dangling end, reported below
+    const id = terminalsOf(profiles[component]).filter(([, fact]) => fact.function === name)[nth - 1]?.[0]
+    if (!id) throw new Error(`Guided rules: ${node} has no terminal with function "${wanted}"`)
     return `${node}.${id}`
   }
   const drawn = []
@@ -158,16 +171,16 @@ export function composeSystem (selection, profiles, rules) {
     return withTerminals(placed, profiles[device.component], drawn)
   }))
   system.wires = inDrawingOrder(system.wires)
-  system.guide = { map: system.map, steps: guideSteps(applied, drawnBy, system.devices) }
+  system.guide = { map: system.map, steps: guideSteps(applied, drawnBy, system.devices, system.board) }
   delete system.map
   return { supported: true, system }
 }
 
 // Low voltage in rule order, then 120 V, then power-on steps. A rule that draws no
 // wire in this composition gives no step.
-function guideSteps (applied, drawnBy, devices) {
+function guideSteps (applied, drawnBy, devices, board) {
   const unique = list => [...new Set(list)]
-  const componentOf = new Map(devices.map(device => [device.id, device.component]))
+  const componentOf = new Map([[board.node, board.component], ...devices.map(device => [device.id, device.component])])
   const withDevice = ref => ref.replace(/^@([^.]+)/, (_, id) => componentOf.get(id))
   const entries = []
   for (const rule of applied) {
@@ -200,6 +213,15 @@ function withTerminals (device, profile, wires) {
     }),
   ].filter(id => !listed.has(id))
   return extra.length ? { ...device, in: [...(device.in ?? []), ...extra] } : device
+}
+
+// Every terminal of a profile as [id, fact]; a block terminal's id is "block.terminal".
+function terminalsOf (profile) {
+  return [
+    ...Object.entries(profile.terminals ?? {}),
+    ...Object.entries(profile.blocks ?? {}).flatMap(([block, { terminals = {} }]) =>
+      Object.entries(terminals).map(([id, fact]) => [`${block}.${id}`, fact])),
+  ]
 }
 
 function inDrawingOrder (entries) {

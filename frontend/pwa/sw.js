@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-233070bf9de1'
+const SHELL_CACHE  = 'fieldops-shell-29e4560e6038'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -97,6 +97,13 @@ const SHELL_ASSETS = [
   '/guided/data/profiles/aprilaire-8145.json',
   '/guided/data/profiles/float-switch.json',
   '/guided/data/profiles/chpea-xfmr.json',
+  '/guided/data/profiles/goodman.furnace.conventional.1.json',
+  '/guided/data/profiles/daikin.coil.conventional.json',
+  '/guided/data/profiles/goodman.condenser.conventional.1.json',
+  '/guided/data/profiles/goodman.condenser.conventional.2.json',
+  '/guided/data/profiles/honeywell-pro-wallplate.json',
+  '/guided/data/profiles/ecobee.json',
+  '/guided/data/profiles/honeywell-dh90.json',
   '/guided/data/rules/index.json',
   '/guided/data/rules/zoning.ewc-ut3000.json',
   '/guided/data/rules/hub.daikin-furnace.json',
@@ -114,6 +121,15 @@ const SHELL_ASSETS = [
   '/guided/data/rules/zoning.xfmr-dedicated.json',
   '/guided/data/rules/power.chpea-xfmr-primary.json',
   '/guided/data/rules/power.xfmr-dedicated-piggyback.json',
+  '/guided/data/rules/hub.goodman-furnace.json',
+  '/guided/data/rules/thermostat.conventional.r.json',
+  '/guided/data/rules/thermostat.conventional.json',
+  '/guided/data/rules/thermostat.conventional.stage2.json',
+  '/guided/data/rules/outdoor.conventional.json',
+  '/guided/data/rules/outdoor.conventional.stage2.json',
+  '/guided/data/rules/coil.r32-sensor.json',
+  '/guided/data/rules/float-switch.conventional.json',
+  '/guided/data/rules/dehum.thermostat-acc.json',
 ]
 
 const CATALOG_PATHS = [

@@ -105,7 +105,7 @@ One JSON file per rule in `frontend/guided/data/rules/`, one connection type per
 
 The guide is generated from the composed system; there is no guide file per system (the v0.1 file is kept in `data/legacy/` as a test fixture only).
 
-- Each applied rule that draws at least one wire in the composition contributes its step(s). A rule with no wire gives no step.
+- Each applied rule that draws at least one wire in the composition contributes its step(s). A rule with no wire gives no step. A rule whose wires belong to another rule's step (same node pairs, e.g. thermostat R without a float switch, Y2 on two-stage) names it in `stepWith` and has no step of its own.
 - Defaults: `frame` = the nodes the rule's wires touch (including the hub block they land on); `wires` = every wire the rule drew, as node pairs. A step with its own `frame` / `wires` overrides them (needed when one rule has several steps, e.g. DAPC).
 - An `id` containing `{n}` is one step per zone; zones 1..N of one step come consecutively (all thermostats, then all dampers). This replaces v0.1's per-zone interleaving.
 - Order: low-voltage steps in rule order (by connection type: communicating bus → thermostats → dampers → DAPC chain → SBD2 / tubes → coil 24 V → fresh air → float switch → SAS → UT3000 transformer secondary); then every `voltage: "line"` step (CHPEA transformer primary, UT3000 transformer primary); then `phase: "power-on"` steps (DAPC commissioning, SBD2 Auto Setup), which have no wires.
