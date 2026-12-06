@@ -220,6 +220,33 @@ describe('Guided conventional systems', () => {
     expect(composeSystem({ ...selectionOf(), indoor: 'daikin.furnace.communicating.2' }, profiles, rules).supported).toBe(false);
   });
 
+  // Rows shaped as migration 050 will seed them (until then the snapshot has no Goodman profiles).
+  it('offers the conventional families, thermostats, dehumidifier and float switch as compatible in the picker', async () => {
+    const { guidedCatalog } = await import('../frontend/guided/src/catalog.mjs');
+    const { pickerLists } = await import('../frontend/guided/src/picker.mjs');
+    const row = (model, unitType, brand, series, stages) => ({ model, unit_type: unitType, brand, series, btu: 36000, control: 'conventional', stages });
+    const catalog = guidedCatalog({
+      equipment: [
+        row('GR9S800603AU', 'furnace', 'Goodman', 'GR9S80 SERIES', '1'),
+        row('CHPTA3630C3', 'coil', 'Daikin', 'CHPTA', null),
+        row('GLXS5BA3610AA', 'condenser', 'Goodman', 'GLXS5BA', '1'),
+        row('GLXS5BA6010AA', 'condenser', 'Goodman', 'GLXS5BA 2-STAGE', '2'),
+      ],
+      items: [
+        { item_name: 'S1200', category: 'thermostat', wiring_profile: HONEYWELL },
+        { item_name: 'Ecobee', category: 'thermostat', wiring_profile: ECOBEE },
+        { item_name: 'Dehum', category: 'accessory', wiring_profile: DEHUM },
+        { item_name: 'Float Switch', category: 'accessory', wiring_profile: FLOAT },
+        { item_name: 'FIN180P', category: 'accessory', wiring_profile: 'fin180p' },
+      ],
+    }, profiles, rules);
+    const selection = { indoor: 'Goodman GR9S80', coil: 'Daikin CHPTA', outdoor: 'Goodman GLXS5BA', accessories: ['S1200'], zones: 1 };
+    const names = list => list.map(r => r.entry.name);
+    expect(names(pickerLists('accessories', selection, catalog).compatible)).toEqual(['S1200', 'Ecobee', 'Dehum', 'Float Switch', 'FIN180P']);
+    expect(names(pickerLists('indoor', selection, catalog).compatible)).toEqual(['Daikin CHPTA', 'Goodman GR9S80']);
+    expect(names(pickerLists('outdoor', selection, catalog).compatible)).toEqual(['Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE']);
+  });
+
   describe('catalog (migration 050, pending the 050–059 reservation on main)', () => {
     it.todo('every Goodman GR9S80 / GR9S96 / GLXS and CHPTA row resolves to a profile');
     it.todo('stages per model match the sheets (GLXS5BA6010 two-stage, the other GLXS single-stage)');
