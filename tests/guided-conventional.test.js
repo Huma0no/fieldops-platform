@@ -160,7 +160,7 @@ describe('Guided conventional systems', () => {
     expect(steps.map(step => step.id)).toEqual(['tstat', 'outdoor', 'jumpersSingle', 'r32Sensor']);
   });
 
-  it('draws a jumper beside its strip and an open G as a stub that stops short of the board', () => {
+  it('draws a jumper beside its strip and an open G as a short stub off the thermostat', () => {
     const model = modelOf();
     const layout = computeLayout(model);
     const pin = (node, id) => layout.pins.get(`${node}.${id}`);
@@ -170,9 +170,9 @@ describe('Guided conventional systems', () => {
     const open = layout.wirePaths.get('tstat1.G>open');
     expect(open).toHaveLength(2);
     expect(open[0]).toEqual({ x: pin('tstat1', 'G').x, y: pin('tstat1', 'G').y });
-    expect(open[1].y).toBe(open[0].y);
-    expect(open[1].x).toBeGreaterThan(layout.board.x + layout.board.w);
-    expect(open[1].x).toBeLessThan(open[0].x);
+    expect(open[1]).toEqual({ x: open[0].x - 22, y: open[0].y });
+    // Clear of the jumpers beside the strip.
+    expect(open[1].x).toBeGreaterThan(pin('lv', 'G').x + 7 + 10);
   });
 
   it('rejects an output landed on a terminal jumpered to Y/Y1 (back-feed)', () => {

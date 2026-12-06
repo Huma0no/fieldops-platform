@@ -176,7 +176,7 @@ A profile terminal may also carry `direction: "out"`: it drives 24 V out (thermo
 | `wire` (default) | Field wire in its color | Cable line |
 | `cable` | Factory sensor cable (R-32 sensor): thick dark cable | Cable line names the factory cable |
 | `jumper` | Short link between two terminals of the same strip, hugging the pins | No cable line |
-| `open` | `from` only: a stub from the device terminal toward the board, ending in an open cap (not landed) | Note explains why it is not landed |
+| `open` | `from` only: a short stub off the device terminal toward the board, ending in a cap (not landed; kept clear of the board's strips and jumpers) | Note explains why it is not landed |
 
 **Back-feed check.** The composer rejects a selection (conflict `back-feed`, named in the picker by its message) when a wire from a terminal with `direction: "out"` lands on a terminal that a jumper joins to the furnace `cool-1` terminal: "would back-feed Y1 through the G jumper". With the company wiring the thermostat G is never landed, so the check guards future rules.
 

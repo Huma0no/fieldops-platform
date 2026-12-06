@@ -19,7 +19,7 @@ export const METRICS = {
   itemRow: 16,
   footerCols: 4,
   jumper: 7, // jumper offset from its strip's pins
-  openGap: 6, // an open wire stops this far from the board
+  openStub: 22, // length of an open wire's stub
 }
 
 const SIDES = ['left', 'right']
@@ -187,7 +187,8 @@ export function computeLayout (model, metrics = METRICS) {
   }
 
   // A jumper hugs its strip: out from both pins, joined just beside them. An open
-  // wire is a stub from its pin across the gap toward the board, stopping short of it.
+  // wire is a short stub from its pin toward the board, ending well clear of the
+  // board's strips so it never reads as landed on a terminal or jumper.
   for (const wire of model.wires.filter(isLocal)) {
     const p1 = pins.get(pinKey(wire.from.node, wire.from.terminal))
     const node = model.nodes.get(wire.from.node)
@@ -197,9 +198,8 @@ export function computeLayout (model, metrics = METRICS) {
       const x = p1.x + outward * m.jumper
       wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x, y: p1.y }, { x, y: p2.y }, { x: p2.x, y: p2.y }])
     } else {
-      const gap = `${node.side}:1`
-      const end = node.side === 'left' ? gapX[gap] + gapWidth[gap] - m.openGap : gapX[gap] + m.openGap
-      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x: end, y: p1.y }])
+      const towardBoard = node.side === 'left' ? 1 : -1
+      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x: p1.x + towardBoard * m.openStub, y: p1.y }])
     }
   }
 
