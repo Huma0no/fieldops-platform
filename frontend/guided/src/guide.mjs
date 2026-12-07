@@ -86,6 +86,8 @@ export function stepForNode (steps, nodeId) {
   return steps.findIndex(step => step.nodes.has(nodeId))
 }
 
+// Data text is a plain string (same in every language) or { en, es }.
 export function localized (text, language) {
+  if (typeof text === 'string') return text
   return text?.[language] ?? text?.en ?? ''
 }

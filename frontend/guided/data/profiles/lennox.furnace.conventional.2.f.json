@@ -7,10 +7,10 @@
   "status": "ok",
   "src": "ML296UHV install (04/2024)",
   "spec": {
-    "board": "Integrated control (two-stage heat, variable speed)",
-    "transformer": "40 VA; Lennox recommends kit 27J32 (75 VA) with zoning or other 24 V accessories",
-    "blower": "The board runs the blower on a Y or W call: no G and no jumpers on Lennox (company wiring)",
-    "outdoor": "Outdoor Y on the furnace Y, C on C"
+    "board": { "en": "Integrated control (two-stage heat, variable speed)", "es": "Control integrado (calefacción de dos etapas, velocidad variable)" },
+    "transformer": { "en": "40 VA; Lennox recommends kit 27J32 (75 VA) with zoning or other 24 V accessories", "es": "40 VA; Lennox recomienda el kit 27J32 (75 VA) con zonificación u otros accesorios de 24 V" },
+    "blower": { "en": "The board runs the blower on a Y or W call: no G and no jumpers on Lennox (company wiring)", "es": "El board enciende el blower con una llamada Y o W: sin G y sin puentes en Lennox (cableado de la empresa)" },
+    "outdoor": { "en": "Outdoor Y on the furnace Y, C on C", "es": "Y de la exterior a Y del furnace, C a C" }
   },
   "blocks": {
     "line": {
@@ -23,27 +23,27 @@
         "LINE": {
           "fn": "120 VAC line",
           "function": "line",
-          "desc": "Line voltage — power off before connecting. Field line voltage to the integrated control.",
+          "desc": { "en": "Line voltage — power off before connecting. Field line voltage to the integrated control.", "es": "Voltaje de línea: apaga la energía antes de conectar. Alimentación de línea de campo al control integrado." },
           "exp": "120 VAC to NEUTRALS",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52"
         },
         "NEUTRALS": {
           "fn": "Neutral",
           "function": "neutral",
-          "desc": "Line voltage — power off before connecting. Neutral terminals for the board and the 120 V accessories.",
+          "desc": { "en": "Line voltage — power off before connecting. Neutral terminals for the board and the 120 V accessories.", "es": "Voltaje de línea: apaga la energía antes de conectar. Terminales de neutro del board y de los accesorios de 120 V." },
           "exp": "About 0 VAC to ground",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52"
         },
         "EAC": {
           "fn": "120 V accessory · switched",
-          "desc": "120 V accessory output, 1 A max, energized whenever the indoor blower runs.",
+          "desc": { "en": "120 V accessory output, 1 A max, energized whenever the indoor blower runs.", "es": "Salida de accesorio de 120 V, 1 A máx., energizada siempre que el blower interior funciona." },
           "exp": "120 VAC only while the blower runs",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52",
           "shown": true
         },
         "HUM": {
           "fn": "Humidifier · switched",
-          "desc": "120 V humidifier output, 1 A max, energized in heating while the combustion air inducer runs.",
+          "desc": { "en": "120 V humidifier output, 1 A max, energized in heating while the combustion air inducer runs.", "es": "Salida de humidificador de 120 V, 1 A máx., energizada en calefacción mientras funciona el inductor de aire de combustión." },
           "exp": "120 VAC only while the inducer runs",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52",
           "shown": true
@@ -57,14 +57,14 @@
         "W1": {
           "fn": "Heat call · stage 1",
           "function": "heat-1",
-          "desc": "Low-stage heat call. With W1 only, the board stages heat by itself (see the heat staging setting).",
+          "desc": { "en": "Low-stage heat call. With W1 only, the board stages heat by itself (see the heat staging setting).", "es": "Llamada de calor de etapa baja. Solo con W1, el board activa las etapas de calor por sí solo (ver el ajuste de etapas de calefacción)." },
           "exp": "24 VAC to C on a heat call",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52"
         },
         "W2": {
           "fn": "Heat call · stage 2",
           "function": "heat-2",
-          "desc": "High-stage heat call. Not wired here: the board stages heat from W1.",
+          "desc": { "en": "High-stage heat call. Not wired here: the board stages heat from W1.", "es": "Llamada de calor de etapa alta. No se cablea aquí: el board activa las etapas desde W1." },
           "exp": "Open",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52",
           "shown": true
@@ -72,35 +72,35 @@
         "C": {
           "fn": "Common",
           "function": "common",
-          "desc": "24 V common: thermostat, outdoor unit and 24 V accessories.",
+          "desc": { "en": "24 V common: thermostat, outdoor unit and 24 V accessories.", "es": "Común de 24 V: termostato, unidad exterior y accesorios de 24 V." },
           "exp": "0 V reference",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52"
         },
         "R": {
           "fn": "24 VAC",
           "function": "24v-hot",
-          "desc": "24 V from the furnace transformer (40 VA).",
-          "exp": "24 VAC (to C)",
+          "desc": { "en": "24 V from the furnace transformer (40 VA).", "es": "24 V del transformador del furnace (40 VA)." },
+          "exp": { "en": "24 VAC (to C)", "es": "24 VAC (a C)" },
           "src": "ML296UHV install p39–41, p45 fig. 62, p52"
         },
         "G": {
           "fn": "Fan",
           "function": "fan-call",
-          "desc": "Fan input: 24 V on G alone runs the blower continuously. The board runs the blower on a Y or W call without G.",
+          "desc": { "en": "Fan input: 24 V on G alone runs the blower continuously. The board runs the blower on a Y or W call without G.", "es": "Entrada de ventilador: 24 V solo en G enciende el blower de forma continua. El board enciende el blower con una llamada Y o W sin G." },
           "exp": "24 VAC to C on a fan call",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52"
         },
         "Y": {
           "fn": "Cooling call · stage 1",
           "function": "cool-1",
-          "desc": "Low-stage cooling call; the outdoor unit Y lands here too. Leave the factory Y–Y2 link in place with a single-stage outdoor unit.",
+          "desc": { "en": "Low-stage cooling call; the outdoor unit Y lands here too. Leave the factory Y–Y2 link in place with a single-stage outdoor unit.", "es": "Llamada de frío de etapa baja; la Y de la unidad exterior también va aquí. Deja el puente de fábrica Y–Y2 con una unidad exterior de una etapa." },
           "exp": "24 VAC to C on a cooling call",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52"
         },
         "Y2": {
           "fn": "Cooling call · stage 2",
           "function": "cool-2",
-          "desc": "Second-stage cooling. Joined to Y by the factory link: cut it only for two-stage cooling.",
+          "desc": { "en": "Second-stage cooling. Joined to Y by the factory link: cut it only for two-stage cooling.", "es": "Frío de segunda etapa. Unido a Y por el puente de fábrica: córtalo solo para frío de dos etapas." },
           "exp": "Follows Y while the link is in place",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52",
           "shown": true
@@ -108,14 +108,14 @@
         "O": {
           "fn": "Reversing valve",
           "function": "rev-valve",
-          "desc": "Heat pump reversing valve input, active only when the R–O link is cut. Not used with an air conditioner.",
+          "desc": { "en": "Heat pump reversing valve input, active only when the R–O link is cut. Not used with an air conditioner.", "es": "Entrada de válvula reversible de bomba de calor, activa solo si se corta el puente R–O. No se usa con aire acondicionado." },
           "exp": "Open",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52",
           "shown": true
         },
         "DEHUM": {
           "fn": "Active dehumidification",
-          "desc": "Active dehumidification only when the factory R–DEHUM jumper is clipped. Leave it intact: the dehumidifier here runs from the thermostat dry contacts.",
+          "desc": { "en": "Active dehumidification only when the factory R–DEHUM jumper is clipped. Leave it intact: the dehumidifier here runs from the thermostat dry contacts.", "es": "Deshumidificación activa solo si se corta el puente de fábrica R–DEHUM. Déjalo intacto: aquí el deshumidificador funciona con los contactos secos del termostato." },
           "exp": "Jumped to R (factory)",
           "src": "ML296UHV install p39–41, p45 fig. 62, p52",
           "shown": true
@@ -127,9 +127,9 @@
     {
       "id": "heatStaging",
       "type": "info",
-      "title": "Heat staging",
-      "setting": "Automatic heat staging jumper: 10 min",
-      "desc": "Thermostat W1 only: the board brings on second-stage heat by itself.",
+      "title": { "en": "Heat staging", "es": "Etapas de calefacción" },
+      "setting": { "en": "Automatic heat staging jumper: 10 min", "es": "Puente de etapas automáticas de calefacción: 10 min" },
+      "desc": { "en": "Thermostat W1 only: the board brings on second-stage heat by itself.", "es": "Solo W1 del termostato: el board activa la segunda etapa de calor por sí solo." },
       "src": "ML296UHV install p40 fig. 60, p41 fig. 61"
     }
   ],

@@ -5,7 +5,7 @@
   "status": "ok",
   "src": "DR90/DR120A3000 dehumidification system manual; DHM090R4000 installer guide",
   "spec": {
-    "control": "External control: a dry contact from R to DHUM runs the compressor and fan (manual p8, p9)",
+    "control": { "en": "External control: a dry contact from R to DHUM runs the compressor and fan (manual p8, p9)", "es": "Control externo: un contacto seco de R a DHUM enciende el compresor y el ventilador (manual p8, p9)" },
     "power": "120 VAC plug; R and C are its own 24 V output, 20 VA max (p8)",
     "models": "One profile for both models (Kristo, 2026-12-06): the control pair is R and DHUM on the DR90A3000, R and DEHUM on the DHM090R4000",
     "float": "FLOAT terminals on the DHM090R4000 are used only when the call requires it (Kristo, 2026-12-06). Not wired here"

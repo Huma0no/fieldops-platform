@@ -6,15 +6,15 @@
   "status": "ok",
   "src": "Honeywell ElitePRO T1200/S1000W installer setup (web page); one wall plate for S1200, S900B and T6: field, Kristo 2026-12-05",
   "spec": {
-    "wiring": "18 AWG thermostat cable to the furnace 24 V strip",
-    "dehumidifier": "Whole-house dehumidifier on the U dry contacts (installer setup ISU 9000)"
+    "wiring": { "en": "18 AWG thermostat cable to the furnace 24 V strip", "es": "Cable de termostato 18 AWG a la regleta de 24 V del furnace" },
+    "dehumidifier": { "en": "Whole-house dehumidifier on the U dry contacts (installer setup ISU 9000)", "es": "Deshumidificador de toda la casa en los contactos secos U (configuración de instalador ISU 9000)" }
   },
   "terminals": {
     "R": {
       "fn": "24 VAC",
       "function": "24v-hot",
       "desc": "24 V from the furnace R.",
-      "exp": "24 VAC (to C)",
+      "exp": { "en": "24 VAC (to C)", "es": "24 VAC (a C)" },
       "src": "Honeywell ElitePRO installer setup, ISU 6010 (R); field, Kristo 2026-12-05"
     },
     "C": {

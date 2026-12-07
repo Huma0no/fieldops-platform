@@ -5,7 +5,7 @@
   "status": "ok",
   "src": "FIN-180P manual",
   "spec": {
-    "power": "120 VAC plug for the fan; 24 VAC from the furnace for the control",
+    "power": { "en": "120 VAC plug for the fan; 24 VAC from the furnace for the control", "es": "Enchufe de 120 VAC para el ventilador; 24 VAC del furnace para el control" },
     "airflow": "Speed switch: 130 or 180 CFM (factory 130)",
     "wiring": "R, C and GF (fan call) to the furnace: \"Start AHU blower when supply fan is running\", mandatory wiring (p12). Y, W, G are optional thermostat sync."
   },
@@ -29,7 +29,7 @@
     "R": {
       "fn": "24 VAC",
       "desc": "24 VAC for the control and the damper.",
-      "exp": "24 VAC (to C)",
+      "exp": { "en": "24 VAC (to C)", "es": "24 VAC (a C)" },
       "src": "FIN-180P manual p12",
       "function": "24v-hot"
     },

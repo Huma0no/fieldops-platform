@@ -2,6 +2,7 @@
 // Every value comes from the component library; only section labels go through `t`.
 
 import { isFieldMeasureSource } from './model.mjs'
+import { localized } from './guide.mjs'
 
 export function h (tag, className, text = null) {
   const node = document.createElement(tag)
@@ -32,10 +33,11 @@ function list (items) {
 }
 
 // A board part or LED: description, states (with default), spec, dip switches, source.
-export function renderItem (item, t) {
+// Data text may be { en, es } (see localized).
+export function renderItem (item, t, language = 'en') {
   const out = []
-  if (item.desc) out.push(h('p', 'gd-desc', item.desc))
-  if (item.setting) out.push(factRow(t('guided.ficha.setting'), item.setting))
+  if (item.desc) out.push(h('p', 'gd-desc', localized(item.desc, language)))
+  if (item.setting) out.push(factRow(t('guided.ficha.setting'), localized(item.setting, language)))
   if (item.spec) out.push(factRow(t('guided.ficha.rating'), item.spec))
   if (Array.isArray(item.states)) {
     out.push(factRow(t('guided.ficha.states'), item.states.join(' · ')))
@@ -56,31 +58,31 @@ function section (label, children) {
   return wrap
 }
 
-function terminalRows (terminals) {
-  return Object.entries(terminals).map(([id, fact]) => factRow(id, `${fact.fn} — ${fact.exp}`))
+function terminalRows (terminals, language) {
+  return Object.entries(terminals).map(([id, fact]) => factRow(id, `${fact.fn} — ${localized(fact.exp, language)}`))
 }
 
 // Full ficha of one component, as a list of elements for a sheet or an accordion body.
-export function renderFicha (component, t) {
+export function renderFicha (component, t, language = 'en') {
   const out = []
   if (component.status === 'pending' && component.pending) {
     out.push(h('p', 'gd-pending', `${t('guided.pending')}: ${component.pending}`))
   }
   if (component.spec) {
-    out.push(section(t('guided.ficha.spec'), Object.entries(component.spec).map(([key, value]) => factRow(humanize(key), value))))
+    out.push(section(t('guided.ficha.spec'), Object.entries(component.spec).map(([key, value]) => factRow(humanize(key), localized(value, language)))))
   }
-  if (component.terminals) out.push(section(t('guided.ficha.terminals'), terminalRows(component.terminals)))
+  if (component.terminals) out.push(section(t('guided.ficha.terminals'), terminalRows(component.terminals, language)))
   for (const block of Object.values(component.blocks ?? {})) {
-    if (block.terminals) out.push(section(block.title, terminalRows(block.terminals)))
+    if (block.terminals) out.push(section(block.title, terminalRows(block.terminals, language)))
   }
   if (component.parts?.length) {
-    out.push(section(t('guided.ficha.parts'), component.parts.flatMap(part => [h('p', 'gd-sheet-title', part.title), ...renderItem(part, t)])))
+    out.push(section(t('guided.ficha.parts'), component.parts.flatMap(part => [h('p', 'gd-sheet-title', localized(part.title, language)), ...renderItem(part, t, language)])))
   }
   if (component.leds?.length) {
     out.push(section(t('guided.ficha.leds'), component.leds.map(led => {
       const states = led.states ? led : { ...led, states: component.leds.find(other => other.id === led.ref)?.states }
       const wrap = h('div')
-      wrap.append(h('p', 'gd-sheet-title', `${led.title} · ${led.color}`), ...renderItem(states, t))
+      wrap.append(h('p', 'gd-sheet-title', `${led.title} · ${led.color}`), ...renderItem(states, t, language))
       return wrap
     })))
   }

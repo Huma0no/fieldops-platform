@@ -168,15 +168,15 @@ describe('Guided Lennox conventional systems', () => {
     const indoor = steps.find(step => step.id === 'rdsIndoor');
     expect(indoor.notes.map(note => note.en).join(' ')).toMatch(/G .*leak-purge blower call/);
     const sensor = steps.find(step => step.id === 'rdsSensor');
-    expect(sensor.facts.map(fact => fact.value).join(' ')).toMatch(/cuts R to the thermostat.*blower on high/);
-    expect(sensor.facts.map(fact => fact.value).join(' ')).toMatch(/press TEST/);
+    expect(sensor.facts.map(fact => fact.value.en).join(' ')).toMatch(/cuts R to the thermostat.*blower on high/);
+    expect(sensor.facts.map(fact => fact.value.en).join(' ')).toMatch(/press TEST/);
     const tstat = steps.find(step => step.id === 'tstatRds');
     expect(tstat.notes.map(note => note.en).join(' ')).toMatch(/not landed/);
   });
 
   it('notes on boards C–F that the factory dehumidification jumper stays intact', () => {
     for (const [letter, id] of [['c', 'DH/DS'], ['d', 'DH/DS'], ['e', 'DEHUM'], ['f', 'DEHUM']]) {
-      expect(profiles[BOARDS[letter]].blocks.lv.terminals[id].desc).toMatch(/Leave it intact/);
+      expect(profiles[BOARDS[letter]].blocks.lv.terminals[id].desc.en).toMatch(/Leave it intact/);
     }
   });
 
@@ -184,7 +184,7 @@ describe('Guided Lennox conventional systems', () => {
     const settings = Object.fromEntries(Object.keys(BOARDS).map(letter => {
       const model = modelOf({ board: letter });
       const info = model.boardItems.filter(item => item.data.type === 'info');
-      return [letter, info.map(item => item.data.setting)];
+      return [letter, info.map(item => item.data.setting.en)];
     }));
     expect(settings).toEqual({ a: [], b: [], c: [], d: ['SW1-1 ON'], e: [], f: ['Automatic heat staging jumper: 10 min'] });
     // Not in the step text.
@@ -231,6 +231,13 @@ describe('Guided Lennox conventional systems', () => {
       const selection = { indoor, coil: 'Lennox CK40HT', outdoor: 'Lennox ML14KC1', accessories: ['S1200'], zones: 1 };
       expect(names(pickerLists('accessories', selection, catalog).compatible)).toEqual(['S1200', 'Ecobee', 'Dehum', 'Float Switch']);
       expect(names(pickerLists('outdoor', selection, catalog).compatible)).toEqual(['Lennox ML14KC1']);
+    }
+  });
+
+  it('gives Spanish to every terminal note of the Lennox and RDS profiles', () => {
+    for (const key of [...Object.values(BOARDS), COIL, OUTDOOR, 'rds-27a02']) {
+      const groups = [profiles[key].terminals ?? {}, ...Object.values(profiles[key].blocks ?? {}).map(block => block.terminals ?? {})];
+      for (const terminal of groups.flatMap(Object.values)) expect(terminal.desc).toEqual({ en: expect.any(String), es: expect.any(String) });
     }
   });
 

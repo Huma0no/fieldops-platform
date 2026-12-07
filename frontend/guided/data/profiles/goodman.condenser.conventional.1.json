@@ -6,7 +6,7 @@
   "status": "ok",
   "src": "SS-GLXS4B-R32 and SS-GLXS5B-R32 sheets",
   "spec": {
-    "refrigerant": "R-32 (A2L): keep the furnace A2L function ON (GR9S80 p22)",
+    "refrigerant": { "en": "R-32 (A2L): keep the furnace A2L function ON (GR9S80 p22)", "es": "R-32 (A2L): deja en ON la función A2L del furnace (GR9S80 p22)" },
     "models": "GLXS4BA (all) and GLXS5BA1810–4810: Y and C at the low voltage junction box (SS-GLXS4B-R32 p21–22; SS-GLXS5B-R32 p20)"
   },
   "terminals": {

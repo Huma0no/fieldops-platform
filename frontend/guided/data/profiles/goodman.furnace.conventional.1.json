@@ -8,12 +8,12 @@
   "src": "GR9S80/GD9S80 and GR9S96/GD9S96/GR9S92 install manuals",
   "spec": {
     "type": "Single-stage gas furnace (GR9S80 80%, GR9S96 96%); both share the integrated control board",
-    "transformer": "40 VA (GR9S80 p16; GR9S96 p27)",
-    "a2l": "R-32 (A2L) function ON by default; menu A2E on the 7-segment display. Keep it ON with an R-32 outdoor unit (GR9S80 p22; GR9S96 p32)",
-    "speeds": "Default blower speeds: Y/Y1 F04, Y2 F05, G F01 (GR9S80 p26; GR9S96 p50)",
-    "sensorCheck": "Green LED next to the connector blinking = communicating; off = no signal",
-    "blower": "The furnace jumper Y/Y1 → G runs the blower on cooling (company wiring)",
-    "outdoor": "Single-stage: outdoor Y on furnace Y/Y1 (cooling speed F04). The manual also allows Y2, which selects the Y2 speed (GR9S80 p26 note 4)"
+    "transformer": { "en": "40 VA (GR9S80 p16; GR9S96 p27)", "es": "40 VA (GR9S80 p16; GR9S96 p27)" },
+    "a2l": { "en": "R-32 (A2L) function ON by default; menu A2E on the 7-segment display. Keep it ON with an R-32 outdoor unit (GR9S80 p22; GR9S96 p32)", "es": "Función R-32 (A2L) en ON de fábrica; menú A2E en el display de 7 segmentos. Déjala en ON con una unidad exterior R-32 (GR9S80 p22; GR9S96 p32)" },
+    "speeds": { "en": "Default blower speeds: Y/Y1 F04, Y2 F05, G F01 (GR9S80 p26; GR9S96 p50)", "es": "Velocidades del blower de fábrica: Y/Y1 F04, Y2 F05, G F01 (GR9S80 p26; GR9S96 p50)" },
+    "sensorCheck": { "en": "Green LED next to the connector blinking = communicating; off = no signal", "es": "LED verde junto al conector parpadeando = comunicando; apagado = sin señal" },
+    "blower": { "en": "The furnace jumper Y/Y1 → G runs the blower on cooling (company wiring)", "es": "El puente Y/Y1 → G del furnace enciende el blower en frío (cableado de la empresa)" },
+    "outdoor": { "en": "Single-stage: outdoor Y on furnace Y/Y1 (cooling speed F04). The manual also allows Y2, which selects the Y2 speed (GR9S80 p26 note 4)", "es": "Una etapa: Y de la exterior a Y/Y1 del furnace (velocidad de frío F04). El manual también permite Y2, que usa la velocidad de Y2 (GR9S80 p26 nota 4)" }
   },
   "blocks": {
     "line": {
@@ -108,7 +108,7 @@
           "fn": "24 VAC",
           "function": "24v-hot",
           "desc": "24 V from the furnace transformer (40 VA).",
-          "exp": "24 VAC (to C)",
+          "exp": { "en": "24 VAC (to C)", "es": "24 VAC (a C)" },
           "src": "GR9S80 manual p16, p17; GR9S96 manual p27"
         },
         "C": {

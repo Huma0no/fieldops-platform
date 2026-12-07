@@ -5,11 +5,11 @@
   "status": "ok",
   "src": "Lennox RDS Non-Communicating Control Board (24 Volt Only) install, 508426-01",
   "spec": {
-    "leak": "On a leak the RDS cuts R to the thermostat (compressor and burners off) and runs the blower on high; it keeps the blower on 7 min after the level is safe, then resumes (p13)",
-    "test": "Start-up test: with a cooling call press TEST: LED flashes blue, blower on, compressor off; press TEST to end. Repeat with a heat call: burners also off (p18)",
-    "dip": "One sensor on SENSOR 1: DIP 1 OFF, DIP 2 ON (p12)",
-    "mount": "Within 48 in of the coil sensor grommet; not in the secondary drain pan (p7)",
-    "load": "Adds 3 VA to the furnace transformer (CK40HT p1)"
+    "leak": { "en": "On a leak the RDS cuts R to the thermostat (compressor and burners off) and runs the blower on high; it keeps the blower on 7 min after the level is safe, then resumes (p13)", "es": "Ante una fuga el RDS corta R al termostato (compresor y quemadores apagados) y enciende el blower en alta; lo mantiene 7 min después de que el nivel es seguro y luego reanuda (p13)" },
+    "test": { "en": "Start-up test: with a cooling call press TEST: LED flashes blue, blower on, compressor off; press TEST to end. Repeat with a heat call: burners also off (p18)", "es": "Prueba de arranque: con llamada de frío presiona TEST: LED parpadea azul, blower encendido, compresor apagado; presiona TEST para terminar. Repite con llamada de calor: quemadores también apagados (p18)" },
+    "dip": { "en": "One sensor on SENSOR 1: DIP 1 OFF, DIP 2 ON (p12)", "es": "Un sensor en SENSOR 1: DIP 1 OFF, DIP 2 ON (p12)" },
+    "mount": { "en": "Within 48 in of the coil sensor grommet; not in the secondary drain pan (p7)", "es": "A no más de 48 in del pasacables del sensor del coil; nunca en la bandeja de drenaje secundaria (p7)" },
+    "load": { "en": "Adds 3 VA to the furnace transformer (CK40HT p1)", "es": "Suma 3 VA al transformador del furnace (CK40HT p1)" }
   },
   "blocks": {
     "tstat": {
@@ -20,28 +20,28 @@
           "fn": "24 VAC to the thermostat",
           "function": "24v-hot",
           "direction": "out",
-          "desc": "R to the thermostat; the RDS cuts it on a leak (p13). A float switch breaks this wire, between the thermostat and the RDS (p8).",
+          "desc": { "en": "R to the thermostat; the RDS cuts it on a leak (p13). A float switch breaks this wire, between the thermostat and the RDS (p8).", "es": "R al termostato; el RDS lo corta ante una fuga (p13). Un float switch interrumpe este cable, entre el termostato y el RDS (p8)." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21"
         },
         "C": {
           "fn": "Common",
           "function": "common",
-          "desc": "Common for the thermostat and the outdoor unit.",
+          "desc": { "en": "Common for the thermostat and the outdoor unit.", "es": "Común del termostato y de la unidad exterior." },
           "exp": "0 V reference",
           "src": "RDS 27A02 install p19–21"
         },
         "W1": {
           "fn": "Heat call in",
           "function": "heat-1",
-          "desc": "Thermostat heat call, passed to INDOOR W1.",
+          "desc": { "en": "Thermostat heat call, passed to INDOOR W1.", "es": "Llamada de calor del termostato, pasa a INDOOR W1." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21"
         },
         "G": {
           "fn": "Fan call in",
           "function": "fan-call",
-          "desc": "Thermostat fan call. Not landed (company wiring).",
+          "desc": { "en": "Thermostat fan call. Not landed (company wiring).", "es": "Llamada de ventilador del termostato. No se conecta (cableado de la empresa)." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21",
           "shown": true
@@ -49,20 +49,20 @@
         "Y1": {
           "fn": "Cooling call",
           "function": "cool-1",
-          "desc": "Thermostat cooling call; the outdoor unit Y1 lands here too.",
+          "desc": { "en": "Thermostat cooling call; the outdoor unit Y1 lands here too.", "es": "Llamada de frío del termostato; la Y1 de la unidad exterior también va aquí." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21"
         },
         "W2": {
           "fn": "Heat stage 2 in",
-          "desc": "Not used here.",
+          "desc": { "en": "Not used here.", "es": "No se usa aquí." },
           "exp": "Open",
           "src": "RDS 27A02 install p19–21",
           "shown": true
         },
         "Y2": {
           "fn": "Cooling stage 2",
-          "desc": "Not used here.",
+          "desc": { "en": "Not used here.", "es": "No se usa aquí." },
           "exp": "Open",
           "src": "RDS 27A02 install p19–21",
           "shown": true
@@ -76,14 +76,14 @@
         "R": {
           "fn": "24 VAC from the furnace",
           "function": "24v-hot",
-          "desc": "RDS power from the furnace transformer. Keep it powered at all times: no switch between the furnace transformer and the RDS (p8).",
+          "desc": { "en": "RDS power from the furnace transformer. Keep it powered at all times: no switch between the furnace transformer and the RDS (p8).", "es": "Alimentación del RDS desde el transformador del furnace. Debe estar siempre energizado: ningún interruptor entre el transformador del furnace y el RDS (p8)." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21"
         },
         "C": {
           "fn": "Common",
           "function": "common",
-          "desc": "Common from the furnace.",
+          "desc": { "en": "Common from the furnace.", "es": "Común del furnace." },
           "exp": "0 V reference",
           "src": "RDS 27A02 install p19–21"
         },
@@ -91,7 +91,7 @@
           "fn": "Heat call out",
           "function": "heat-1",
           "direction": "out",
-          "desc": "Heat call to the furnace W.",
+          "desc": { "en": "Heat call to the furnace W.", "es": "Llamada de calor a W del furnace." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21"
         },
@@ -99,7 +99,7 @@
           "fn": "Blower call out",
           "function": "fan-call",
           "direction": "out",
-          "desc": "Leak-purge blower call: on a leak the RDS energizes G to run the furnace blower on high (p13).",
+          "desc": { "en": "Leak-purge blower call: on a leak the RDS energizes G to run the furnace blower on high (p13).", "es": "Llamada de blower de purga por fuga: ante una fuga el RDS energiza G para encender el blower del furnace en alta (p13)." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21"
         },
@@ -107,7 +107,7 @@
           "fn": "Cooling call out",
           "function": "cool-1",
           "direction": "out",
-          "desc": "Cooling call to the furnace Y.",
+          "desc": { "en": "Cooling call to the furnace Y.", "es": "Llamada de frío a Y del furnace." },
           "exp": "24 VAC to C when called",
           "src": "RDS 27A02 install p19–21"
         }
@@ -120,13 +120,13 @@
         "1": {
           "fn": "Refrigerant sensor #1",
           "function": "refrigerant-sensor",
-          "desc": "Coil sensor cable; the Molex clip must lock (p10).",
+          "desc": { "en": "Coil sensor cable; the Molex clip must lock (p10).", "es": "Cable del sensor del coil; el clip Molex debe quedar asegurado (p10)." },
           "exp": "DIP 1 OFF (active)",
           "src": "RDS 27A02 install p10, p12"
         },
         "2": {
           "fn": "Refrigerant sensor #2",
-          "desc": "Not used here: DIP 2 ON (p12).",
+          "desc": { "en": "Not used here: DIP 2 ON (p12).", "es": "No se usa aquí: DIP 2 ON (p12)." },
           "exp": "DIP 2 ON",
           "src": "RDS 27A02 install p12",
           "shown": true

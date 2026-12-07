@@ -21,6 +21,6 @@
       { "id": "line", "type": "line", "side": "left", "terminals": ["LINE", "NEUTRALS", "EAC", "HUM"] },
       { "id": "lv", "type": "lv", "side": "right", "terminals": ["W1", "W2", "C", "R", "G", "Y", "Y2", "O", "DEHUM"] }
     ],
-    "boardItems": [{ "kind": "part", "id": "heatStaging", "label": "Heat staging" }]
+    "boardItems": [{ "kind": "part", "id": "heatStaging", "label": { "en": "Heat staging", "es": "Etapas de calefacción" } }]
   }
 }

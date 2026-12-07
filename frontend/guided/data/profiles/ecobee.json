@@ -6,22 +6,22 @@
   "status": "ok",
   "src": "ecobee Premium install manual",
   "spec": {
-    "wiring": "18 AWG thermostat cable to the furnace 24 V strip",
-    "dehumidifier": "One 1- or 2-wire accessory (humidifier, dehumidifier or HRV/ERV) on ACC+ / ACC−, set up in the thermostat (p12, p49, p140)"
+    "wiring": { "en": "18 AWG thermostat cable to the furnace 24 V strip", "es": "Cable de termostato 18 AWG a la regleta de 24 V del furnace" },
+    "dehumidifier": { "en": "One 1- or 2-wire accessory (humidifier, dehumidifier or HRV/ERV) on ACC+ / ACC−, set up in the thermostat (p12, p49, p140)", "es": "Un accesorio de 1 o 2 cables (humidificador, deshumidificador o HRV/ERV) en ACC+ / ACC−, se configura en el termostato (p12, p49, p140)" }
   },
   "terminals": {
     "Rc": {
       "fn": "24 VAC",
       "function": "24v-hot",
       "desc": "A single R wire goes to Rc; Rh only with a separate heating transformer.",
-      "exp": "24 VAC (to C)",
+      "exp": { "en": "24 VAC (to C)", "es": "24 VAC (a C)" },
       "src": "ecobee Premium manual p10"
     },
     "Rh": {
       "fn": "24 VAC · heating transformer",
       "function": "24v-hot",
       "desc": "Only with a dual-transformer system.",
-      "exp": "24 VAC (to C)",
+      "exp": { "en": "24 VAC (to C)", "es": "24 VAC (a C)" },
       "src": "ecobee Premium manual p10"
     },
     "C": {

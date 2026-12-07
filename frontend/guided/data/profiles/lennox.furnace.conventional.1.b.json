@@ -7,12 +7,12 @@
   "status": "ok",
   "src": "ML180UHEK service literature; EL196UHEK install (05/2026)",
   "spec": {
-    "board": "Integrated control 107792 (single-stage heat, constant torque)",
-    "transformer": "40 VA; Lennox recommends kit 27J32 (75 VA) with zoning or other 24 V accessories",
-    "blower": "The board runs the blower on a Y or W call: no G and no jumpers on Lennox (company wiring)",
-    "outdoor": "Outdoor Y on the furnace Y, C on C",
-    "a2l": "Low GWP (R-454B) detection on the board, factory enabled: one sensor on LGWP1, LGWP DIP 1 enabled and 2 disabled",
-    "sensorCheck": "On a leak the board cuts R to the thermostat and runs the blower on high; LGWP TEST button simulates a leak"
+    "board": { "en": "Integrated control 107792 (single-stage heat, constant torque)", "es": "Control integrado 107792 (calefacción de una etapa, torque constante)" },
+    "transformer": { "en": "40 VA; Lennox recommends kit 27J32 (75 VA) with zoning or other 24 V accessories", "es": "40 VA; Lennox recomienda el kit 27J32 (75 VA) con zonificación u otros accesorios de 24 V" },
+    "blower": { "en": "The board runs the blower on a Y or W call: no G and no jumpers on Lennox (company wiring)", "es": "El board enciende el blower con una llamada Y o W: sin G y sin puentes en Lennox (cableado de la empresa)" },
+    "outdoor": { "en": "Outdoor Y on the furnace Y, C on C", "es": "Y de la exterior a Y del furnace, C a C" },
+    "a2l": { "en": "Low GWP (R-454B) detection on the board, factory enabled: one sensor on LGWP1, LGWP DIP 1 enabled and 2 disabled", "es": "Detección Low GWP (R-454B) en el board, habilitada de fábrica: un sensor en LGWP1, DIP LGWP 1 habilitado y 2 deshabilitado" },
+    "sensorCheck": { "en": "On a leak the board cuts R to the thermostat and runs the blower on high; LGWP TEST button simulates a leak", "es": "Ante una fuga el board corta R al termostato y enciende el blower en alta; el botón LGWP TEST simula una fuga" }
   },
   "blocks": {
     "line": {
@@ -25,27 +25,27 @@
         "LINE": {
           "fn": "120 VAC line",
           "function": "line",
-          "desc": "Line voltage — power off before connecting. Field line voltage to the integrated control.",
+          "desc": { "en": "Line voltage — power off before connecting. Field line voltage to the integrated control.", "es": "Voltaje de línea: apaga la energía antes de conectar. Alimentación de línea de campo al control integrado." },
           "exp": "120 VAC to NEUTRALS",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "NEUTRALS": {
           "fn": "Neutral",
           "function": "neutral",
-          "desc": "Line voltage — power off before connecting. Neutral terminals for the board and the 120 V accessories.",
+          "desc": { "en": "Line voltage — power off before connecting. Neutral terminals for the board and the 120 V accessories.", "es": "Voltaje de línea: apaga la energía antes de conectar. Terminales de neutro del board y de los accesorios de 120 V." },
           "exp": "About 0 VAC to ground",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "ACC": {
           "fn": "120 V accessory · switched",
-          "desc": "120 V accessory output, 1 A max, energized whenever the indoor blower runs.",
+          "desc": { "en": "120 V accessory output, 1 A max, energized whenever the indoor blower runs.", "es": "Salida de accesorio de 120 V, 1 A máx., energizada siempre que el blower interior funciona." },
           "exp": "120 VAC only while the blower runs",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12",
           "shown": true
         },
         "120V HUM": {
           "fn": "Humidifier · switched",
-          "desc": "120 V humidifier output, 1 A max, energized in heating while the combustion air inducer runs.",
+          "desc": { "en": "120 V humidifier output, 1 A max, energized in heating while the combustion air inducer runs.", "es": "Salida de humidificador de 120 V, 1 A máx., energizada en calefacción mientras funciona el inductor de aire de combustión." },
           "exp": "120 VAC only while the inducer runs",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12",
           "shown": true
@@ -59,13 +59,13 @@
         "LGWP1": {
           "fn": "Refrigerant sensor #1",
           "function": "refrigerant-sensor",
-          "desc": "The coil refrigerant sensor plugs in here (4-pin Molex; the clip must lock). Route it through the grommet with a drip loop below the board, clear of the 7-segment display.",
+          "desc": { "en": "The coil refrigerant sensor plugs in here (4-pin Molex; the clip must lock). Route it through the grommet with a drip loop below the board, clear of the 7-segment display.", "es": "Aquí se conecta el sensor de refrigerante del coil (Molex de 4 pines; el clip debe quedar asegurado). Pásalo por el pasacables con un bucle de goteo debajo del board, lejos del display de 7 segmentos." },
           "exp": "LGWP DIP 1 enabled",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "LGWP2": {
           "fn": "Refrigerant sensor #2",
-          "desc": "Second sensor, only where the manual requires one below the burners. Not used here: set LGWP DIP 2 to disabled.",
+          "desc": { "en": "Second sensor, only where the manual requires one below the burners. Not used here: set LGWP DIP 2 to disabled.", "es": "Segundo sensor, solo donde el manual exige uno debajo de los quemadores. No se usa aquí: pon el DIP LGWP 2 en deshabilitado." },
           "exp": "LGWP DIP 2 disabled",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12",
           "shown": true
@@ -79,42 +79,42 @@
         "W": {
           "fn": "Heat call",
           "function": "heat-1",
-          "desc": "Thermostat heat call: the board lights the burners and starts the blower on heating speed after the flame.",
+          "desc": { "en": "Thermostat heat call: the board lights the burners and starts the blower on heating speed after the flame.", "es": "Llamada de calor del termostato: el board enciende los quemadores y arranca el blower en velocidad de calor después de la llama." },
           "exp": "24 VAC to C on a heat call",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "C": {
           "fn": "Common",
           "function": "common",
-          "desc": "24 V common: thermostat, outdoor unit and 24 V accessories.",
+          "desc": { "en": "24 V common: thermostat, outdoor unit and 24 V accessories.", "es": "Común de 24 V: termostato, unidad exterior y accesorios de 24 V." },
           "exp": "0 V reference",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "R": {
           "fn": "24 VAC",
           "function": "24v-hot",
-          "desc": "24 V from the furnace transformer (40 VA).",
-          "exp": "24 VAC (to C)",
+          "desc": { "en": "24 V from the furnace transformer (40 VA).", "es": "24 V del transformador del furnace (40 VA)." },
+          "exp": { "en": "24 VAC (to C)", "es": "24 VAC (a C)" },
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "G": {
           "fn": "Fan",
           "function": "fan-call",
-          "desc": "Fan input: 24 V on G alone runs the blower continuously. The board runs the blower on a Y or W call without G.",
+          "desc": { "en": "Fan input: 24 V on G alone runs the blower continuously. The board runs the blower on a Y or W call without G.", "es": "Entrada de ventilador: 24 V solo en G enciende el blower de forma continua. El board enciende el blower con una llamada Y o W sin G." },
           "exp": "24 VAC to C on a fan call",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "Y": {
           "fn": "Cooling call",
           "function": "cool-1",
-          "desc": "Cooling call to the board (blower on cooling speed); the outdoor unit Y lands here too.",
+          "desc": { "en": "Cooling call to the board (blower on cooling speed); the outdoor unit Y lands here too.", "es": "Llamada de frío al board (blower en velocidad de frío); la Y de la unidad exterior también va aquí." },
           "exp": "24 VAC to C on a cooling call",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12"
         },
         "O": {
           "fn": "Reversing valve",
           "function": "rev-valve",
-          "desc": "Heat pump reversing valve input, active only when the R–O link is cut. Not used with an air conditioner.",
+          "desc": { "en": "Heat pump reversing valve input, active only when the R–O link is cut. Not used with an air conditioner.", "es": "Entrada de válvula reversible de bomba de calor, activa solo si se corta el puente R–O. No se usa con aire acondicionado." },
           "exp": "Open",
           "src": "ML180UHEK p10 table 2, p33–34; EL196UHEK install p40 fig. 59, p43 tables 11–12",
           "shown": true

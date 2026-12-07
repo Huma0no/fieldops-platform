@@ -22,6 +22,6 @@
       { "id": "sensor", "type": "sensor", "side": "left", "terminals": ["LGWP1", "LGWP2"] },
       { "id": "lv", "type": "lv", "side": "right", "terminals": ["W1", "W2", "G", "Y1", "Y2", "C", "R", "O", "DH/DS"] }
     ],
-    "boardItems": [{ "kind": "part", "id": "heatStaging", "label": "Heat staging" }]
+    "boardItems": [{ "kind": "part", "id": "heatStaging", "label": { "en": "Heat staging", "es": "Etapas de calefacción" } }]
   }
 }

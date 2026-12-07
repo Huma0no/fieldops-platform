@@ -142,7 +142,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
       const summary = h('summary', 'gd-ficha-summary', component.name)
       if (component.status === 'pending') summary.appendChild(h('span', 'gd-tag', t('guided.pending')))
       summary.appendChild(h('span', 'gd-ficha-maker', component.maker))
-      item.append(summary, ...renderFicha(component, t))
+      item.append(summary, ...renderFicha(component, t, getLanguage()))
       return item
     }
     for (const [, component] of first) list.appendChild(ficha(component))
@@ -363,7 +363,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
     if (guided && !(guide.steps.length && guideAvailable(guide, model))) return buildUnavailable()
 
     const layout = computeLayout(model)
-    const drawing = renderDrawing(model, layout, { t, metrics: METRICS })
+    const drawing = renderDrawing(model, layout, { t, metrics: METRICS, language: getLanguage() })
     const camera = createCamera(drawing.svg)
     const whole = { x: 0, y: 0, w: layout.width, h: layout.height }
     const steps = guided ? buildSteps(guide, model) : []
@@ -576,10 +576,10 @@ export async function mount (root, { call = null, catalog = null, standalone = f
         if (Array.isArray(fact.value)) {
           sheetBody.appendChild(h('p', 'gd-label', localized(fact.label, language)))
           const list = h('ol', 'gd-list')
-          for (const item of fact.value) list.appendChild(h('li', null, item))
+          for (const item of fact.value) list.appendChild(h('li', null, localized(item, language)))
           sheetBody.appendChild(list)
         } else {
-          sheetBody.appendChild(factRow(localized(fact.label, language), fact.value))
+          sheetBody.appendChild(factRow(localized(fact.label, language), localized(fact.value, language)))
         }
         sheetBody.appendChild(sourceLine(fact.src, t)).classList.add('gd-source--step')
       }
@@ -588,8 +588,8 @@ export async function mount (root, { call = null, catalog = null, standalone = f
 
     function renderBoardItem () {
       const item = model.boardItems.find(entry => entry.key === selected.item)
-      sheetBody.append(...renderItem(item.data, t))
-      return item.data.title
+      sheetBody.append(...renderItem(item.data, t, language))
+      return localized(item.data.title, language)
     }
 
     // A block or device without a step: its terminals at a glance.
@@ -598,7 +598,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
       if (node.unusedInSetup) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsed')))
       if (node.idle) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsedHere')))
       for (const terminal of node.terminals) {
-        sheetBody.appendChild(factRow(terminalLabel(node, terminal, t), `${terminal.fact.fn} — ${terminal.fact.exp}`))
+        sheetBody.appendChild(factRow(terminalLabel(node, terminal, t), `${terminal.fact.fn} — ${localized(terminal.fact.exp, language)}`))
       }
       sheetBody.appendChild(sourceLine(model.library.components[node.component].src, t))
       return nodeTitle(node)
@@ -606,7 +606,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
 
     function renderComponent () {
       const component = model.library.components[selected.ficha]
-      sheetBody.append(...renderFicha(component, t))
+      sheetBody.append(...renderFicha(component, t, language))
       return component.status === 'pending' ? `${component.name} · ${t('guided.pending')}` : component.name
     }
 
@@ -621,8 +621,8 @@ export async function mount (root, { call = null, catalog = null, standalone = f
         sheetBody.appendChild(h('p', 'gd-pending', `${t('guided.pending')}: ${component.pending}`))
       }
       sheetBody.appendChild(factRow(t('guided.fact.function'), fact.fn))
-      if (fact.desc) sheetBody.appendChild(h('p', 'gd-desc', fact.desc))
-      sheetBody.appendChild(factRow(t('guided.fact.expected'), fact.exp))
+      if (fact.desc) sheetBody.appendChild(h('p', 'gd-desc', localized(fact.desc, language)))
+      sheetBody.appendChild(factRow(t('guided.fact.expected'), localized(fact.exp, language)))
       if (fact.alt) sheetBody.appendChild(factRow(t('guided.fact.alternate'), fact.alt))
       if (node.unusedInSetup || (terminal.unused && !fact.shown)) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsed')))
       if (node.idle) sheetBody.appendChild(h('p', 'gd-note', t('guided.notUsedHere')))

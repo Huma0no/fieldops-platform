@@ -2,6 +2,7 @@
 // Text shown in the drawing comes from the data, except UI labels passed through `t`.
 
 import { pinKey } from './layout.mjs'
+import { localized } from './guide.mjs'
 
 const NS = 'http://www.w3.org/2000/svg'
 
@@ -42,7 +43,7 @@ export function terminalLabel (node, terminal, t) {
   return terminal.label
 }
 
-export function renderDrawing (model, layout, { t, metrics }) {
+export function renderDrawing (model, layout, { t, metrics, language = 'en' }) {
   const margin = 40
   const svg = el('svg', {
     class: 'gd-svg',
@@ -128,7 +129,7 @@ export function renderDrawing (model, layout, { t, metrics }) {
     } else {
       el('rect', { class: 'gd-part', x: r.x + 3.5, y: r.y + r.h / 2 - 2.5, width: 5, height: 5 }, g)
     }
-    el('text', { class: 'gd-bitem-label', x: r.x + 12, y: r.y + r.h / 2 + 2.4 }, g, item.label)
+    el('text', { class: 'gd-bitem-label', x: r.x + 12, y: r.y + r.h / 2 + 2.4 }, g, localized(item.label, language))
     itemEls.set(item.key, g)
   }
 

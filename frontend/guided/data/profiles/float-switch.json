@@ -6,9 +6,9 @@
   "src": "AquaGuard AG-1100+ sheet",
   "spec": {
     "rating": "24 V AC, 5 A max, Class 2",
-    "test": "With the unit on, pull the float pin up: the outdoor unit must stop.",
+    "test": { "en": "With the unit on, pull the float pin up: the outdoor unit must stop.", "es": "Con el equipo encendido, levanta el pin del flotador: la unidad exterior debe apagarse." },
     "communicating": "Follow the equipment manufacturer (the sheet gives no diagram).",
-    "thirdLead": "Normally open short wire: not used, cap it."
+    "thirdLead": { "en": "Normally open short wire: not used, cap it.", "es": "Cable corto normalmente abierto: no se usa, tápalo con un wirenut." }
   },
   "terminals": {
     "COM": {

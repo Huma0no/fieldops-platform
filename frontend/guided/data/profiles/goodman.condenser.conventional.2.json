@@ -6,7 +6,7 @@
   "status": "ok",
   "src": "SS-GLXS5B-R32 sheet",
   "spec": {
-    "refrigerant": "R-32 (A2L): keep the furnace A2L function ON (GR9S80 p22)",
+    "refrigerant": { "en": "R-32 (A2L): keep the furnace A2L function ON (GR9S80 p22)", "es": "R-32 (A2L): deja en ON la función A2L del furnace (GR9S80 p22)" },
     "stages": "Two-stage by its wiring diagram: Y1, Y2 and C at the low voltage junction box, compressor solenoid on Y2 (p21). The nomenclature reads position 4 \"S\" as single-stage (p2)."
   },
   "terminals": {

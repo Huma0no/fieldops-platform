@@ -6,21 +6,21 @@
   "status": "ok",
   "src": "ML14KC1 install (2025)",
   "spec": {
-    "refrigerant": "R-454B (A2L): a refrigerant detection system is required (ML14KC1 p16)",
-    "control": "Two contactor leads, spliced with field wirenuts: yellow to Y1, black to C (ML14KC1 p17 fig. 13)"
+    "refrigerant": { "en": "R-454B (A2L): a refrigerant detection system is required (ML14KC1 p16)", "es": "R-454B (A2L): requiere un sistema de detección de refrigerante (ML14KC1 p16)" },
+    "control": { "en": "Two contactor leads, spliced with field wirenuts: yellow to Y1, black to C (ML14KC1 p17 fig. 13)", "es": "Dos cables del contactor, empalmados con wirenuts: amarillo a Y1, negro a C (ML14KC1 p17 fig. 13)" }
   },
   "terminals": {
     "Y1": {
       "fn": "Cooling call",
       "function": "cool-1",
-      "desc": "Contactor lead (yellow), wirenut-spliced to the field Y1 wire.",
+      "desc": { "en": "Contactor lead (yellow), wirenut-spliced to the field Y1 wire.", "es": "Cable del contactor (amarillo), empalmado con wirenut al cable Y1 de campo." },
       "exp": "24 VAC to C on a cooling call",
       "src": "ML14KC1 p17 fig. 13–14"
     },
     "C": {
       "fn": "Common",
       "function": "common",
-      "desc": "Contactor lead (black), wirenut-spliced to the field C wire.",
+      "desc": { "en": "Contactor lead (black), wirenut-spliced to the field C wire.", "es": "Cable del contactor (negro), empalmado con wirenut al cable C de campo." },
       "exp": "0 V reference",
       "src": "ML14KC1 p17 fig. 13–14"
     }
