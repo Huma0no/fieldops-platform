@@ -58,6 +58,8 @@ Nothing blocks; a warning shows below the result.
 
 Until a required input is chosen (Suction OD, Tonnage), the result shows "—" as today.
 
+**Charge rules not on the phone yet** (its cached catalog predates v3, e.g. it has been offline since the update): the Manufacturer list has only + New, and instead of a result the Calc shows "Charge rules not loaded — connect once to update." A + New calculation still shows its result. The next catalog refresh with a connection loads the rules.
+
 ## Worked examples
 
 The code pass must reproduce these exactly.

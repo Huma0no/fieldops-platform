@@ -145,12 +145,13 @@ async function preloadCatalog () {
 
     // The query string keys a fresh copy past the service worker's catalog cache.
     const query = `?v=${encodeURIComponent(version)}`
-    const [items, equipment, manufacturers, itemRelations, services] = await Promise.all([
+    const [items, equipment, manufacturers, itemRelations, services, chargeRules] = await Promise.all([
       api.get(`/catalog/items${query}`, { timeoutMs: 60_000 }),
       api.get(`/catalog/equipment${query}`, { timeoutMs: 60_000 }),
       api.get(`/catalog/manufacturers${query}`, { timeoutMs: 60_000 }),
       api.get(`/catalog/item-relations${query}`, { timeoutMs: 60_000 }),
       api.get(`/catalog/services${query}`, { timeoutMs: 60_000 }),
+      api.get(`/catalog/charge-rules${query}`, { timeoutMs: 60_000 }),
     ])
     await Promise.all([
       setCatalog('items', items),
@@ -158,6 +159,7 @@ async function preloadCatalog () {
       setCatalog('manufacturers', manufacturers),
       setCatalog('item-relations', itemRelations),
       setCatalog('services', services),
+      setCatalog('charge-rules', chargeRules),
     ])
     await setCatalog('version', version)
   } catch (_) {

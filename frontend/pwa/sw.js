@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-2316815f8a98'
+const SHELL_CACHE  = 'fieldops-shell-3e5075a79ef0'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -84,6 +84,7 @@ const CATALOG_PATHS = [
   '/api/catalog/manufacturers',
   '/api/catalog/item-relations',
   '/api/catalog/services',
+  '/api/catalog/charge-rules',
 ]
 
 const NETWORK_ONLY_PATHS = [

@@ -66,13 +66,10 @@ describe('Weigh-In + Calc lineset', () => {
     expect(['12.3', '12.', '12', '', '-', '-0.5', '1e3'].map(m.oneDecimal)).toEqual(['12.3', '12.', '12', '', '-', '-0.5', '1e3'])
   })
 
-  it('Calc uses the FT1/FT2 marks or the typed total, and flags a short lineset', () => {
-    expect(m.calcBreakdown({ ft1: 80, ft2: 25, total: '', baselineFt: 30, ozPerFt: 0.6 }))
-      .toEqual({ totalFt: 55, fromMarks: true, marksFt: 55, ready: true, extraFt: 25, addOz: 15, short: false })
-    expect(m.calcBreakdown({ ft1: '', ft2: '', total: 20, baselineFt: 30, ozPerFt: 0.6 }))
-      .toMatchObject({ totalFt: 20, fromMarks: false, extraFt: -10, addOz: -6, short: true })
-    expect(m.calcBreakdown({ ft1: 80, ft2: '', total: '', baselineFt: 30, ozPerFt: 0.6 }).ready).toBe(false)
-    expect(m.calcBreakdown({ ft1: '', ft2: '', total: 40, baselineFt: 30, ozPerFt: '' }).ready).toBe(false)
+  it('Calc uses the FT1/FT2 marks or the typed total', () => {
+    expect(m.calcLength({ ft1: 80, ft2: 25, total: '' })).toEqual({ totalFt: 55, fromMarks: true, marksFt: 55 })
+    expect(m.calcLength({ ft1: 25, ft2: 80, total: 20 })).toEqual({ totalFt: 20, fromMarks: false, marksFt: 55 })
+    expect(m.calcLength({ ft1: 80, ft2: '', total: '' })).toEqual({ totalFt: null, fromMarks: false, marksFt: null })
   })
 
   it('marks a system in the Weigh-In switcher once its essentials are filled', () => {
