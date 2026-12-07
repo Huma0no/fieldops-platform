@@ -121,6 +121,10 @@ export function renderDrawing (model, layout, { t, metrics }) {
     el('rect', { class: 'gd-bitem-box', x: r.x, y: r.y, width: r.w, height: r.h, rx: 3 }, g)
     if (item.kind === 'led') {
       el('circle', { class: 'gd-led', cx: r.x + 6, cy: r.y + r.h / 2, r: 2.8, fill: WIRE_COLORS[item.data.color] ?? '#9aa0a6' }, g)
+    } else if (item.data.type === 'info') {
+      // A setting worth knowing, behind a small info icon (its sheet shows the setting).
+      el('circle', { class: 'gd-info', cx: r.x + 6, cy: r.y + r.h / 2, r: 3.6 }, g)
+      el('text', { class: 'gd-info-i', x: r.x + 6, y: r.y + r.h / 2 + 2.2 }, g, 'i')
     } else {
       el('rect', { class: 'gd-part', x: r.x + 3.5, y: r.y + r.h / 2 - 2.5, width: 5, height: 5 }, g)
     }

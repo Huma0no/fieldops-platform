@@ -35,6 +35,7 @@ function list (items) {
 export function renderItem (item, t) {
   const out = []
   if (item.desc) out.push(h('p', 'gd-desc', item.desc))
+  if (item.setting) out.push(factRow(t('guided.ficha.setting'), item.setting))
   if (item.spec) out.push(factRow(t('guided.ficha.rating'), item.spec))
   if (Array.isArray(item.states)) {
     out.push(factRow(t('guided.ficha.states'), item.states.join(' · ')))

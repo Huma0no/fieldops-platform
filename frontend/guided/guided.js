@@ -661,6 +661,8 @@ export async function mount (root, { call = null, catalog = null, standalone = f
       const inFocus = Boolean(nodeId && focus?.nodes.has(nodeId))
       const item = itemEl && model.boardItems.find(entry => entry.key === itemEl.getAttribute('data-board-item'))
 
+      // An info item (a device setting) opens its sheet from any view.
+      if (item?.data.type === 'info') return select({ item: item.key })
       if (guided && stepIndex === 0) {
         const index = nodeId ? stepForNode(steps, nodeId) : -1
         if (index >= 0) goTo(index + 1)
@@ -851,6 +853,8 @@ const STYLES = `
 .gd-bitem-box{fill:#fff;stroke:#b9bdc2;stroke-width:.8;}
 .gd-led{stroke:#2a2c30;stroke-width:.6;}
 .gd-part{fill:#e0b50c;stroke:#2a2c30;stroke-width:.6;}
+.gd-info{fill:#fff;stroke:#1f6feb;stroke-width:.8;}
+.gd-info-i{fill:#1f6feb;font:italic 700 6px Georgia,serif;text-anchor:middle;}
 .gd-bitem-label{font-family:var(--fo-font-mono);font-size:6.5px;font-weight:700;fill:#3a3e44;}
 .gd-bitem.gd-sel .gd-bitem-box{fill:rgba(181,100,30,.18);stroke:#b5641e;}
 .gd-focused .gd-bitem:not(.gd-in){opacity:.35;}
