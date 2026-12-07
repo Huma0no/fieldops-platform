@@ -234,6 +234,23 @@ describe('Guided Lennox conventional systems', () => {
     }
   });
 
+  it('labels each device with brand and model only; the RDS blocks keep their color', () => {
+    const keys = [...Object.values(BOARDS), COIL, OUTDOOR, 'rds-27a02'];
+    for (const key of keys) expect(profiles[key].name).not.toMatch(/[()]/);
+    expect(profiles[BOARDS.b].name).toBe('Lennox ML180UHEK / EL196UHEK furnace');
+    expect(profiles[COIL].name).toBe('Lennox CK40HT coil');
+    expect(profiles[OUTDOOR].name).toBe('Lennox ML14KC1 air conditioner');
+    const rds = profiles['rds-27a02'].blocks;
+    expect([rds.indoor.title, rds.tstat.title]).toEqual(['INDOOR · blue block', 'TSTAT · black block']);
+    // Drawing section labels (frontend/shared/i18n.js, EN then ES).
+    const strings = fs.readFileSync(path.join(__dirname, '../frontend/shared/i18n.js'), 'utf8');
+    const sections = [...strings.matchAll(/'guided\.section\.rds(?:Indoor|Tstat)': '([^']+)'/g)].map(match => match[1]);
+    expect(sections).toEqual(['INDOOR · blue block', 'TSTAT · black block', 'INDOOR · bloque azul', 'TSTAT · bloque negro']);
+    const titles = stepsOf({ board: 'a' }).map(step => step.title);
+    expect(titles.find(title => /INDOOR/.test(title.en))).toEqual({ en: 'RDS INDOOR · blue block → furnace 24 V', es: 'RDS INDOOR · bloque azul → 24 V del furnace' });
+    for (const title of titles) expect(`${title.en} ${title.es}`).not.toMatch(/\((blue|black|azul|negro)\)/);
+  });
+
   it('gives Spanish to every terminal note of the Lennox and RDS profiles', () => {
     for (const key of [...Object.values(BOARDS), COIL, OUTDOOR, 'rds-27a02']) {
       const groups = [profiles[key].terminals ?? {}, ...Object.values(profiles[key].blocks ?? {}).map(block => block.terminals ?? {})];

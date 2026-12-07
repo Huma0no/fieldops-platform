@@ -13,7 +13,7 @@
   },
   "blocks": {
     "tstat": {
-      "title": "TSTAT (black)",
+      "title": "TSTAT · black block",
       "short": "TSTAT",
       "terminals": {
         "R": {
@@ -70,7 +70,7 @@
       }
     },
     "indoor": {
-      "title": "INDOOR (blue)",
+      "title": "INDOOR · blue block",
       "short": "INDOOR",
       "terminals": {
         "R": {

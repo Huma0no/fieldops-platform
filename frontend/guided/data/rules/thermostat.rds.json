@@ -18,7 +18,7 @@
   },
   "step": {
     "id": "tstatRds",
-    "title": { "en": "Thermostat → RDS TSTAT (black)", "es": "Termostato → RDS TSTAT (negro)" },
+    "title": { "en": "Thermostat → RDS TSTAT · black block", "es": "Termostato → RDS TSTAT · bloque negro" },
     "cable": {
       "en": "18 AWG thermostat cable: R red · C blue · W white · Y yellow · G green",
       "es": "Cable de termostato 18 AWG: R rojo · C azul · W blanco · Y amarillo · G verde"

@@ -29,7 +29,7 @@
   },
   "step": {
     "id": "rdsIndoor",
-    "title": { "en": "RDS INDOOR (blue) → furnace 24 V", "es": "RDS INDOOR (azul) → 24 V del furnace" },
+    "title": { "en": "RDS INDOOR · blue block → furnace 24 V", "es": "RDS INDOOR · bloque azul → 24 V del furnace" },
     "cable": { "en": "18 AWG: R red · C blue · W white · G green · Y yellow", "es": "18 AWG: R rojo · C azul · W blanco · G verde · Y amarillo" },
     "notes": [
       {

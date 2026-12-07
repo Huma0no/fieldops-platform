@@ -1,5 +1,5 @@
 {
-  "name": "Lennox ML180UHEK / EL196UHEK furnace (K, constant torque)",
+  "name": "Lennox ML180UHEK / EL196UHEK furnace",
   "maker": "Lennox",
   "kind": "furnace",
   "control": "conventional",

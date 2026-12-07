@@ -250,8 +250,8 @@ Factory links stay intact: Y1–Y2 (Y–Y2 on f) with the single-stage ML14KC1; 
 
 | Block | Terminals | Connects to |
 |---|---|---|
-| TSTAT (black) | W1, W2, G, R, O/B, DS, C, Y2, Y1 | Thermostat R, C, W1, Y1 (G not landed); outdoor Y1, C (p19–21; ML14KC1 p17 fig. 14) |
-| INDOOR (blue) | W1, W2, G, R, O/B, DS, C, Y2, Y1 | Furnace R, C, W, G, Y by function. **INDOOR G → furnace G on every RDS system**: the leak-purge blower call |
+| TSTAT · black block | W1, W2, G, R, O/B, DS, C, Y2, Y1 | Thermostat R, C, W1, Y1 (G not landed); outdoor Y1, C (p19–21; ML14KC1 p17 fig. 14) |
+| INDOOR · blue block | W1, W2, G, R, O/B, DS, C, Y2, Y1 | Furnace R, C, W, G, Y by function. **INDOOR G → furnace G on every RDS system**: the leak-purge blower call |
 | SENSOR 1 / 2 | 4-pin Molex | CK40HT sensor on 1; DIP 1 OFF, DIP 2 ON (p12) |
 | ZONING / ALARM | dry contacts | not used |
 
@@ -330,6 +330,7 @@ Unchanged from v0.1 except where composition replaces hand-written data:
 - Camera animates the `viewBox`; ⤢ or double tap returns to the full view; no pinch-zoom required.
 - Explore: overview → tap a node or block to focus it: it plus the nodes with a wire directly attached to it (120 V included) and those wires; everything else dims. One hop only — device chains such as the communicating bus are not followed (thermostat → coil; coil → thermostat, furnace, coil transformer, and the outdoor unit when wired to the coil). One tap between groups; empty space → overview. Guided step frames are unaffected → tap terminal for its sheet → tap title for the ficha. Fichas list: the components in the diagram first (implied ones included), then Show all for every other profile; collapsed accordions with extras (SAS table, SBD2 Auto Setup — recommended, not required — DAPC commissioning).
 - Guided: header setup chip, Guided | Explore selector; step 0 map; bottom bar with progress dots, step title, "Step N of M"; step details (cable, notes, facts) collapsed. Step fields: `id`, `title`, `frame`, `wires`, `contextWires`, `when`, `cable`, `notes[]`, `facts[]` (`ref` into a profile; values never retyped), `phase`. Steps come from the rules (Rule format → Guided steps); Guided works for every supported composition, including the base Daikin diagram.
+- **Labels (Kristo, 2026-12-07).** A device is labeled with brand and model, as on its nameplate. Extra text appears only when the tech needs it to wire something in the field: the RDS 27A02 blocks keep their color ("INDOOR · blue block", "TSTAT · black block", also in step titles) because it tells the two identical strips apart; board type, staging and refrigerant are not in the label (the two-stage setting lives in the info icon). An info sheet keeps its source line. Labels from earlier phases that break the rule are second-round items (Open items).
 - Language EN/ES via `frontend/shared/i18n.js`; inside FieldOps reads the global setting. Step text authored EN/ES. A data text may be a plain string (the same in both languages) or `{ en, es }`; the drawing, sheets and fichas pick the language. Every text a conventional system shows in its guide (step titles, cables, notes, fact labels and values, map warning, info items) has Spanish (test); so do the terminal notes of the Lennox and RDS profiles. Other profile text is EN in v0.2.
 
 ## FieldOps integration
@@ -384,6 +385,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Second round: remove the per-terminal info sheet in the field diagram (parked for Learning).
 - Second round: animated connections showing flow direction — power and 24 V calls one-way; communicating bus 1/2 bidirectional.
 - Second round: Spanish mode keeps equipment names as techs say them (Furnace, Coil).
+- Second round (Kristo, 2026-12-07): labels from earlier phases that break the label rule — Daikin CHPTA coil (TXV), Daikin CHPEA coil (CAPE), Goodman GLXS condenser · single-stage, Goodman GLXS5BA6010 condenser · two-stage, Honeywell Pro wall plate (S1200, S900B, T6), Honeywell DH90 dehumidifier (DR90A3000 / DHM090R4000).
 - Second round (Kristo, 2026-12-06): the open G stub at the thermostat reads as spliced to thermostat Y1 under the splice convention. Make its end unmistakable — preferred: a wirenut cap on the tip (alternatives: bend 90° or run away from the terminals).
 - Second round (Kristo, 2026-12-06): the picker header shows "No zoning" for conventional systems.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.

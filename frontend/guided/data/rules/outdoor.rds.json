@@ -17,7 +17,7 @@
   },
   "step": {
     "id": "outdoorRds",
-    "title": { "en": "Outdoor unit → RDS TSTAT (black)", "es": "Unidad exterior → RDS TSTAT (negro)" },
+    "title": { "en": "Outdoor unit → RDS TSTAT · black block", "es": "Unidad exterior → RDS TSTAT · bloque negro" },
     "cable": {
       "en": "18 AWG: Y yellow · C blue, wirenut-spliced to the unit's yellow and black leads",
       "es": "18 AWG: Y amarillo · C azul, empalmados con capuchones a los cables amarillo y negro de la unidad"
