@@ -72,7 +72,7 @@ describe('Guided conventional systems', () => {
     const model = modelOf();
     expect(model.system.board.component).toBe(FURNACE);
     expect([...model.nodes.values()].filter(n => n.kind === 'block').map(n => [n.id, n.idle])).toEqual([
-      ['line', true], ['r32', false], ['acc', true], ['lv', false],
+      ['line', true], ['sensor', false], ['acc', true], ['lv', false],
     ]);
     expect(model.boardItems.map(item => item.key)).toEqual(['led:r32led', 'led:seg', 'part:btn']);
   });
@@ -88,7 +88,7 @@ describe('Guided conventional systems', () => {
       'outdoor.C>lv.C blue',
       'lv.Y/Y1>lv.G jumper yellow',
       'lv.Y/Y1>lv.Y2 jumper yellow',
-      'coil.R-32 SENSOR>r32.SENSOR cable black',
+      'coil.R-32 SENSOR>sensor.SENSOR cable black',
     ]);
   });
 
@@ -139,9 +139,14 @@ describe('Guided conventional systems', () => {
         }
       }
     }
+    // Ends by function, except on an implied device (one fixed model, e.g. the Lennox RDS).
+    const implied = new Set(rules.flatMap(rule => rule.implies ?? []));
+    const fixed = new Set(rules.flatMap(rule => rule.contributes.devices ?? []).filter(d => implied.has(d.component)).map(d => d.id));
     const conventional = rules.filter(rule => JSON.stringify(rule.requires).includes('conventional'));
     for (const rule of conventional) {
-      for (const wire of rule.contributes.wires ?? []) expect([wire.from, wire.to].filter(end => end && !end.includes('.@'))).toEqual([]);
+      for (const wire of rule.contributes.wires ?? []) {
+        expect([wire.from, wire.to].filter(end => end && !end.includes('.@') && !fixed.has(end.split('.')[0]))).toEqual([]);
+      }
     }
   });
 
@@ -157,7 +162,7 @@ describe('Guided conventional systems', () => {
     expect(jumpers.cable).toBeNull();
     expect(jumpers.notes.map(note => note.en)).toContain(
       'With the Y1→Y2 jumper the blower runs at the Y2 cooling tap (F05 default): set the cooling speed on AC2 (GR9S80 p26 note 4; GR9S96 p50 note 4).');
-    expect(steps.map(step => step.id)).toEqual(['tstat', 'outdoor', 'jumpersSingle', 'r32Sensor']);
+    expect(steps.map(step => step.id)).toEqual(['tstat', 'outdoor', 'jumpersSingle', 'refrigerantSensor']);
   });
 
   it('draws a jumper beside its strip and an open G as a short stub off the thermostat', () => {

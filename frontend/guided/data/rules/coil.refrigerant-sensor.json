@@ -1,0 +1,29 @@
+{
+  "id": "coil.refrigerant-sensor",
+  "order": 40,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "control": "conventional", "sensorInput": true },
+    "coil": { "control": "conventional", "function": "refrigerant-sensor" }
+  },
+  "contributes": {
+    "devices": [{ "id": "coil", "order": 90, "component": { "role": "coil" }, "column": "outer", "anchor": "furnace.sensor" }],
+    "wires": [{ "order": 320, "from": "coil.@refrigerant-sensor", "to": "furnace.@refrigerant-sensor", "type": "cable", "color": "black" }]
+  },
+  "step": {
+    "id": "refrigerantSensor",
+    "title": { "en": "Coil refrigerant sensor → furnace board", "es": "Sensor de refrigerante del coil → board del furnace" },
+    "cable": { "en": "Factory refrigerant sensor cable (from the coil)", "es": "Cable de fábrica del sensor de refrigerante (viene del coil)" },
+    "notes": [
+      {
+        "en": "Plug the coil's sensor cable into the furnace board sensor connector. Route it with the thermostat wires, away from the flue pipe.",
+        "es": "Conecta el cable del sensor del coil al conector de sensor del board del furnace. Pásalo junto a los cables del termostato, lejos del tubo de escape."
+      },
+      { "en": "Check it is plugged in and latched before power-up.", "es": "Verifica que esté conectado y asegurado antes de energizar." }
+    ],
+    "facts": [
+      { "ref": "@furnace.spec.a2l", "label": { "en": "A2L function", "es": "Función A2L" } },
+      { "ref": "@furnace.spec.sensorCheck", "label": { "en": "Check", "es": "Verifica" } }
+    ]
+  }
+}

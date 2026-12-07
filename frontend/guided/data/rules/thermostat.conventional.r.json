@@ -2,7 +2,7 @@
   "id": "thermostat.conventional.r",
   "stepWith": "thermostat.conventional",
   "order": 21,
-  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "thermostat": { "control": "conventional" }, "noAccessory": [{ "kind": "float-switch" }] },
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional", "sensorInput": true }, "thermostat": { "control": "conventional" }, "noAccessory": [{ "kind": "float-switch" }] },
   "contributes": {
     "wires": [
       { "order": 300, "from": "tstat1.@24v-hot", "to": "furnace.@24v-hot", "color": "red" }

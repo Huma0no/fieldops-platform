@@ -24,7 +24,7 @@
     ],
     "facts": [
       { "ref": "@freshAir.spec.power", "label": { "en": "Power", "es": "Alimentación" } },
-      { "ref": "@furnace.blocks.lv.terminals.Y/Y1.exp", "label": { "en": "Furnace Y/Y1", "es": "Y/Y1 del furnace" } }
+      { "ref": "@furnace.spec.transformer", "label": { "en": "Furnace transformer", "es": "Transformador del furnace" } }
     ]
   }
 }

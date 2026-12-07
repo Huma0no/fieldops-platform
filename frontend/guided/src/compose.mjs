@@ -7,7 +7,8 @@
 // A rule (data/rules/*.json):
 //   id, order    identity; rules apply in ascending order
 //   requires     { role: { attribute: value } }; attributes: key, kind, control, maker,
-//                stages, function (the profile has a terminal of that function).
+//                stages, sensorInput (the profile's refrigerantSensorInput), function
+//                (the profile has a terminal of that function).
 //                `null` means the role must be empty.
 //                `accessory` is a list: each entry must be met by one selected accessory;
 //                `noAccessory` a list of which no entry may be met.
@@ -51,8 +52,8 @@ export function composeSystem (selection, profiles, rules) {
   const meets = (key, conditions) => {
     if (conditions === null) return !key
     if (!key || !profiles[key]) return false
-    const { kind, maker, control = parseProfileKey(key)?.control, stages = parseProfileKey(key)?.stages } = profiles[key]
-    const attributes = { key, kind, control, maker, stages }
+    const { kind, maker, control = parseProfileKey(key)?.control, stages = parseProfileKey(key)?.stages, refrigerantSensorInput: sensorInput } = profiles[key]
+    const attributes = { key, kind, control, maker, stages, sensorInput }
     return Object.entries(conditions).every(([name, value]) => name === 'function'
       ? terminalsOf(profiles[key]).some(([, fact]) => fact.function === value)
       : attributes[name] === value)

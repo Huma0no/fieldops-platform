@@ -1,7 +1,7 @@
 {
   "id": "thermostat.conventional",
   "order": 22,
-  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "thermostat": { "control": "conventional" } },
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional", "sensorInput": true }, "thermostat": { "control": "conventional" } },
   "contributes": {
     "devices": [
       { "id": "tstat1", "order": 80, "component": { "role": "thermostat" }, "column": "outer", "anchor": "furnace.lv" }
@@ -22,11 +22,12 @@
     },
     "notes": [
       { "en": "Thermostat R, C, W, Y to the furnace terminals of the same function.", "es": "R, C, W, Y del termostato a los terminales del furnace con la misma función." },
-      { "en": "G is connected at the thermostat but not landed at the furnace: tape it off (company wiring). The furnace jumper Y/Y1 → G runs the blower on cooling.", "es": "G va conectado en el termostato pero no se conecta en el furnace: aíslalo con cinta (cableado de la empresa). El puente Y/Y1 → G del furnace enciende el blower en frío." },
+      { "en": "G is connected at the thermostat but not landed at the furnace: tape it off (company wiring).", "es": "G va conectado en el termostato pero no se conecta en el furnace: aíslalo con cinta (cableado de la empresa)." },
       { "en": "The thermostat's \"Fan On\" does not run the blower.", "es": "\"Fan On\" del termostato no enciende el blower." }
     ],
     "facts": [
       { "ref": "@tstat1.spec.wiring", "label": { "en": "Run", "es": "Tramo" } },
+      { "ref": "@furnace.spec.blower", "label": { "en": "Blower", "es": "Blower" } },
       { "ref": "@furnace.blocks.lv.terminals.R.exp", "label": { "en": "Furnace R", "es": "R del furnace" } }
     ]
   }

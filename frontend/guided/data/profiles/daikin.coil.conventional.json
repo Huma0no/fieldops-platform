@@ -14,7 +14,7 @@
   "terminals": {
     "R-32 SENSOR": {
       "fn": "R-32 sensor cable",
-      "function": "r32-sensor",
+      "function": "refrigerant-sensor",
       "desc": "Factory sensor cable. It plugs into the furnace board's R-32 SENSOR connector (field, Kristo 2026-12-05).",
       "exp": "Furnace sensor LED blinking = communicating",
       "src": "SS-FCoil-R32 p1; GR9S80 manual p22"

@@ -3,13 +3,17 @@
   "maker": "Goodman",
   "kind": "furnace",
   "control": "conventional",
+  "refrigerantSensorInput": true,
   "status": "ok",
   "src": "GR9S80/GD9S80 and GR9S96/GD9S96/GR9S92 install manuals",
   "spec": {
     "type": "Single-stage gas furnace (GR9S80 80%, GR9S96 96%); both share the integrated control board",
     "transformer": "40 VA (GR9S80 p16; GR9S96 p27)",
     "a2l": "R-32 (A2L) function ON by default; menu A2E on the 7-segment display. Keep it ON with an R-32 outdoor unit (GR9S80 p22; GR9S96 p32)",
-    "speeds": "Default blower speeds: Y/Y1 F04, Y2 F05, G F01 (GR9S80 p26; GR9S96 p50)"
+    "speeds": "Default blower speeds: Y/Y1 F04, Y2 F05, G F01 (GR9S80 p26; GR9S96 p50)",
+    "sensorCheck": "Green LED next to the connector blinking = communicating; off = no signal",
+    "blower": "The furnace jumper Y/Y1 → G runs the blower on cooling (company wiring)",
+    "outdoor": "Single-stage: outdoor Y on furnace Y/Y1 (cooling speed F04). The manual also allows Y2, which selects the Y2 speed (GR9S80 p26 note 4)"
   },
   "blocks": {
     "line": {
@@ -47,13 +51,13 @@
         }
       }
     },
-    "r32": {
+    "sensor": {
       "title": "R-32 SENSOR",
       "short": "R-32",
       "terminals": {
         "SENSOR": {
           "fn": "R-32 sensor connector",
-          "function": "r32-sensor",
+          "function": "refrigerant-sensor",
           "desc": "The coil's R-32 sensor cable plugs in here. Route it with the thermostat wires through the low-voltage opening, away from hot surfaces and the flue pipe. Check it is plugged in before start-up.",
           "exp": "Green LED next to the connector blinking = communicating; off = no signal",
           "src": "GR9S80 manual p18, p22; GR9S96 manual p32"

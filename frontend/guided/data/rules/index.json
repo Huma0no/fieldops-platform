@@ -24,7 +24,7 @@
   "outdoor.conventional.stage2.json",
   "jumper.goodman.single-stage.json",
   "jumper.goodman.two-stage.json",
-  "coil.r32-sensor.json",
+  "coil.refrigerant-sensor.json",
   "float-switch.conventional.json",
   "dehum.thermostat-acc.json"
 ]

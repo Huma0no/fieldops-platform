@@ -1,7 +1,7 @@
 {
   "id": "float-switch.conventional",
   "order": 72,
-  "requires": { "zoneBoard": null, "indoor": { "control": "conventional" }, "thermostat": { "control": "conventional" }, "accessory": [{ "kind": "float-switch" }] },
+  "requires": { "zoneBoard": null, "indoor": { "control": "conventional", "sensorInput": true }, "thermostat": { "control": "conventional" }, "accessory": [{ "kind": "float-switch" }] },
   "contributes": {
     "devices": [
       { "id": "floatSwitch", "order": 85, "component": { "accessory": { "kind": "float-switch" } }, "column": "outer", "anchor": "furnace.lv" }

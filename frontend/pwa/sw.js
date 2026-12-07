@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-245d14df68a0'
+const SHELL_CACHE  = 'fieldops-shell-765c73909083'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -130,7 +130,7 @@ const SHELL_ASSETS = [
   '/guided/data/rules/thermostat.conventional.stage2.json',
   '/guided/data/rules/outdoor.conventional.json',
   '/guided/data/rules/outdoor.conventional.stage2.json',
-  '/guided/data/rules/coil.r32-sensor.json',
+  '/guided/data/rules/coil.refrigerant-sensor.json',
   '/guided/data/rules/float-switch.conventional.json',
   '/guided/data/rules/dehum.thermostat-acc.json',
 ]
