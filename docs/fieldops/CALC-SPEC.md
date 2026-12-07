@@ -2,7 +2,7 @@
 
 **Version:** 3.0
 **Date:** 2026-12-06
-**Status:** Closed design, not implemented — Calc v2: charge rules per manufacturer + line diameters. v2.0 (W3, 2026-11-19) is the implemented version.
+**Status:** Closed design, implemented 2026-12-06 (automated verification) — Calc v2: charge rules per manufacturer + line diameters.
 
 ## Purpose
 

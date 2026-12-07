@@ -55,7 +55,7 @@ Dispatch → Catalog → Manufacturers adds and edits them. The legacy `catalog_
 
 ## Charge rules (Quick Charge Calc v2)
 
-Approved 2026-12-06; not yet seeded or implemented.
+Approved and seeded 2026-12-06 (migration 040, `scripts/seed-catalog.sql`).
 
 The standalone Quick Charge Calc (`/docs/fieldops/CALC-SPEC.md` v3) uses a charge rule per manufacturer, by line diameter. Weigh-In does not use them: it keeps the Manufacturers oz/ft above. Rules, their rates and the Daikin table are catalog data, seeded (`/docs/shared/DATA_MODEL.md`: `catalog_charge_rules`, `catalog_charge_rule_series`, `catalog_charge_rates`, `catalog_charge_table_rows`), never hardcoded. There is one rule per manufacturer for now; each rule lists the series it covers.
 
