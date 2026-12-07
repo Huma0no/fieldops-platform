@@ -66,3 +66,16 @@ export function systemLabels (call, catalog) {
     }
   })
 }
+
+// Drawing titles for the call's equipment: profile key → "{brand} {call model}"
+// (brand and model, as on the nameplate). A family not on the call, or no call,
+// keeps the profile's family name.
+export function callTitles (selection, callModels, catalog) {
+  const titles = {}
+  for (const slot of ['indoor', 'coil', 'outdoor']) {
+    const model = callModels[selection[slot]]
+    const key = model && catalog.byName.get(selection[slot])?.profile
+    if (key) titles[key] = [catalog.models.get(model)?.brand, model].filter(Boolean).join(' ')
+  }
+  return titles
+}

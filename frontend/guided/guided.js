@@ -21,9 +21,9 @@ import { WIRE_COLORS, nodeSubtitle, renderDrawing, terminalLabel } from './src/r
 import { buildSteps, guideAvailable, localized, stepForNode } from './src/guide.mjs'
 import { composeSystem } from './src/compose.mjs'
 import { composerSelection, guidedCatalog } from './src/catalog.mjs'
-import { contextFromCall, systemLabels } from './src/context.mjs'
+import { callTitles, contextFromCall, systemLabels } from './src/context.mjs'
 import { emptySelection, pickerLists, toggleEntry, zonesRow } from './src/picker.mjs'
-import { libraryFromProfiles, systemWithComponentIds } from './src/profiles.mjs'
+import { libraryFromProfiles, libraryWithNames, systemWithComponentIds } from './src/profiles.mjs'
 import { factRow, h, renderFicha, renderItem, sourceLine } from './src/ficha.mjs'
 
 const DATA_FILES = {
@@ -97,6 +97,11 @@ export async function mount (root, { call = null, catalog = null, standalone = f
 
   function thermostats () { return callContext?.thermostats ?? 0 }
 
+  // Call equipment is titled with the call's model; anything else keeps its family name.
+  function library () {
+    return libraryWithNames(data.library, callTitles(selection, callContext?.callModels ?? {}, data.catalog))
+  }
+
   function render () {
     root.innerHTML = ''
     const composed = compose()
@@ -134,7 +139,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
   function buildFichas (composed) {
     const list = h('main', 'gd-fichas')
     const drawn = new Set(composed.supported ? [composed.system.board.component, ...composed.system.devices.map(device => device.component)] : [])
-    const components = Object.entries(data.library.components)
+    const components = Object.entries(library().components)
     const first = components.filter(([id]) => drawn.has(id))
     const rest = components.filter(([id]) => !drawn.has(id))
     const ficha = component => {
@@ -357,7 +362,7 @@ export async function mount (root, { call = null, catalog = null, standalone = f
   // sets the focus (a tapped group vs. the current step) and in the bottom bar.
   function buildView (ctx, composed) {
     const guided = mode === 'guided'
-    const model = buildModel(data.library, composed.system, ctx)
+    const model = buildModel(library(), composed.system, ctx)
     // The guide comes from the rules of this composition (Phase 9).
     const guide = composed.system.guide
     if (guided && !(guide.steps.length && guideAvailable(guide, model))) return buildUnavailable()

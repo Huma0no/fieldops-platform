@@ -186,6 +186,31 @@ describe('Guided context from the call (module side)', () => {
     ]);
   });
 
+  it('titles the call equipment with its brand and the call\'s model; without a call the family name stays', async () => {
+    const { callTitles } = await import('../frontend/guided/src/context.mjs');
+    const { libraryFromProfiles, libraryWithNames } = await import('../frontend/guided/src/profiles.mjs');
+    const byFile = Object.fromEntries(readJson('profiles/index.json').map(file => [file, readJson(`profiles/${file}`)]));
+    const library = libraryFromProfiles(byFile);
+    const context = contextOf(detail);
+    const names = callTitles(context.selection, context.callModels, catalog);
+    expect(names).toEqual({
+      'daikin.furnace.communicating.2': 'Daikin DR96TC0603BN',
+      'daikin.coil.communicating': 'Daikin CHPEA3626C3',
+      'daikin.condenser.communicating.variable': 'Daikin DC6VSS3610',
+    });
+    const titled = libraryWithNames(library, names);
+    expect([titled.components.furnace.name, titled.components.coil.name, titled.components.outdoor.name])
+      .toEqual(['Daikin DR96TC0603BN', 'Daikin CHPEA3626C3', 'Daikin DC6VSS3610']);
+    expect(titled.components.ut3000).toBe(library.components.ut3000);
+    expect(library.components.furnace.name).toBe('Daikin DR96TC furnace');
+    // A family picked by hand, not on the call, keeps its family name.
+    const byHand = callTitles({ ...context.selection, coil: 'Daikin CHPTA' }, context.callModels, catalog);
+    expect(Object.keys(byHand)).toEqual(['daikin.furnace.communicating.2', 'daikin.condenser.communicating.variable']);
+    // Explore without a call: no model is known.
+    expect(callTitles(contextFromCall(null, catalog).selection, {}, catalog)).toEqual({});
+    expect(libraryWithNames(library, {})).toEqual(library);
+  });
+
   it('starts empty with no call', () => {
     expect(contextFromCall(null, catalog)).toMatchObject({
       systemCount: 0, thermostats: 0, fromCall: [], notices: [], callModels: {},

@@ -38,3 +38,13 @@ export function systemWithComponentIds (system) {
   const guide = system.guide && { ...system.guide, steps: system.guide.steps.map(step) }
   return { ...system, board: withId(system.board), devices: system.devices.map(withId), ...(guide && { guide }) }
 }
+
+// The library with some components renamed: names by profile key (see callTitles).
+export function libraryWithNames (library, names) {
+  const ids = Object.fromEntries(Object.entries(COMPONENT_PROFILES).map(([id, file]) => [file.replace(/\.json$/, ''), id]))
+  const renamed = Object.entries(names).map(([key, name]) => [ids[key] ?? key, name]).filter(([id]) => library.components[id])
+  if (!renamed.length) return library
+  const components = { ...library.components }
+  for (const [id, name] of renamed) components[id] = { ...components[id], name }
+  return { ...library, components }
+}
