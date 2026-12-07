@@ -1,7 +1,7 @@
 # Guided
 
 **Version:** 0.2
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 **Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) done: https://fieldops-diagrams.netlify.app, confirmed on Kristo's phone (2026-12-03). v0.2: Phases 6–10 done on `feat/guided-ut3000`.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
@@ -36,6 +36,8 @@ An indoor/outdoor/coil model's profile is derived from four catalog values, neve
 - Stages: `1`, `2` or `variable`.
 
 Example: every Daikin DR96TC furnace → `daikin.furnace.communicating.2`. Two models with the same four values always wire the same way; if field reality ever contradicts that, the fix is a fifth value, not a per-model exception.
+
+The fifth value is **board** (Phase 12): a furnace row may carry a board identifier, appended to the key when present (`lennox.furnace.conventional.1.a`). Rows without it keep their four-value key (Daikin and Goodman unchanged). See Conventional systems → Lennox.
 
 Accessories, thermostats and zone boards don't fit the four values; their catalog item carries an explicit profile key (one profile per item in practice).
 
@@ -87,7 +89,7 @@ One JSON file per rule in `frontend/guided/data/rules/`, one connection type per
 | Field | Meaning |
 |---|---|
 | `id`, `order` | Identity; rules apply in ascending `order`. |
-| `requires` | `{ role: { attribute: value } }`. Roles: `indoor`, `coil`, `outdoor`, `thermostat`, `zoneBoard` (the accessory of kind `zone-control`). Attributes: `key`, `kind`, `control`, `maker`, `stages`, `function` (the profile has a terminal of that function). `null` instead of conditions means the role must be empty. `accessory` is a list: each entry must be met by one selected accessory; `noAccessory` likewise, each entry met by none. |
+| `requires` | `{ role: { attribute: value } }`. Roles: `indoor`, `coil`, `outdoor`, `thermostat`, `zoneBoard` (the accessory of kind `zone-control`). Attributes: `key`, `kind`, `control`, `maker`, `stages`, `sensorInput` (the profile's `refrigerantSensorInput`), `function` (the profile has a terminal of that function). `null` instead of conditions means the role must be empty. `accessory` is a list: each entry must be met by one selected accessory; `noAccessory` likewise, each entry met by none. |
 | `when` | Context condition (`zones`, `dapc`). Also allowed on one wire. |
 | `implies` | Profile keys drawn without being selected. |
 | `contributes` | Fragments of the composed system: `title`, `setup`, `maxZones`, `map` (the guide's step 0 warning), `colors`, `board`, `boardItems`, `blocks`, `devices`, `wireTemplates.perZone`, `wires` (`type`: `wire`, `line`, `tube`, `cable`, `jumper`, `open`; see Conventional systems → Wire types). |
@@ -164,7 +166,7 @@ Phase 11 (Kristo, 2026-12-05). From now on new systems are **conventional (24 V)
 | `fan-call` | G, GF, GH |
 | `rev-valve` | O/B |
 | `acc-contact` | dry pair: ACC+ / ACC−, U / U, R / DHUM |
-| `r32-sensor` | coil R-32 sensor connector |
+| `refrigerant-sensor` | coil refrigerant sensor lead and the connector it plugs into (R-32 and R-454B; renamed from `r32-sensor` in Phase 12) |
 | `line` / `neutral` | 120 V LINE / NEUTRAL |
 | `series-in` / `series-out` | A series device's lead toward the thermostat / toward the unit: float switch NC (non-ribbed) / COM (ribbed) (AquaGuard p1; added in Phase 11) |
 
@@ -186,11 +188,11 @@ A profile terminal may also carry `direction: "out"`: it drives 24 V out (thermo
 | Rule | Wires |
 |---|---|
 | `hub.goodman-furnace` | Board blocks: 120 V (LINE, NEUTRAL, EAC-H, HUM-H), R-32 SENSOR, 24 V accessories (24V HUM, VT IN, VT OUT, A2L ALARM), 24 V strip (R, C, W, G, Y/Y1, Y2) |
-| `thermostat.conventional` | `24v-hot` (unless a float switch is in series), `common`, `heat-1`, `cool-1` → furnace; `fan-call` open at the furnace |
+| `thermostat.conventional` (and `.r`, `.stage2`, `outdoor.conventional*`, `float-switch.conventional`: furnace `sensorInput: true`) | `24v-hot` (unless a float switch is in series), `common`, `heat-1`, `cool-1` → furnace; `fan-call` open at the furnace |
 | `thermostat.conventional.stage2` | `cool-2` → furnace `cool-2`, only with a two-stage outdoor unit and a thermostat that has `cool-2` |
 | `outdoor.conventional` | Outdoor `cool-1`, `common` → furnace; `cool-2` → furnace `cool-2` when two-stage |
 | `jumper.goodman.single-stage` / `.two-stage` | Y/Y1 → G and Y/Y1 → Y2 / Y/Y1 → G |
-| `coil.r32-sensor` | Coil sensor cable → furnace R-32 SENSOR (`cable`) |
+| `coil.refrigerant-sensor` | Coil sensor cable → the furnace board sensor connector (`cable`), when the board has a sensor input (`sensorInput: true`); Goodman R-32 SENSOR, Lennox LGWP1 |
 | `float-switch.conventional` | Thermostat R → float switch NC (non-ribbed); COM (ribbed) → furnace R |
 | `dehum.thermostat-acc` | Thermostat `acc-contact` pair ↔ dehumidifier control pair (R / DHUM), spliced with wirenuts on the thermostat cable's brown and orange conductors |
 | `freshair.conventional` | Fresh air `24v-hot`, `common`, `cool-1`, `heat-1` → furnace |
@@ -219,6 +221,73 @@ Field practice is authoritative; the drawing follows it unless a manual contradi
 ### Catalog (pending)
 
 Migration **050** (with its seed) sets `control = 'conventional'` and `stages` **per model** (not per series) for the Goodman rows, adds GR9S96 upflow furnaces and CHPTA coils, the S900B thermostat item, and the thermostat / dehumidifier profile keys. It waits until the 050–059 reservation for Guided is recorded in FIRST-LAUNCH-RUNBOOK §1 on `main`; until then the catalog tests for Phase 11 are pending and Goodman families show "No diagram yet" in the picker.
+
+### Lennox (Phase 12)
+
+Kristo, 2026-12-06. R-454B systems: Lennox furnace + CK40HT coil + ML14KC1 condenser, thermostat and accessories by function.
+
+**Decisions**
+- Only indoor units with **K** have the refrigerant sensor connector on the board. A non-K furnace with K (R-454B) equipment gets the **RDS 27A02** between thermostat, furnace and outdoor unit, with the coil sensor on the RDS.
+- The furnace profile states the input (`refrigerantSensorInput`); rules choose from the `sensorInput` attribute, never from the model name. The catalog (migration 051) gives each furnace model its board and a sensor-input flag; K models are their own series, so no picker family mixes boards.
+- Field wiring: thermostat R, C, W, Y; thermostat G connected at the thermostat only (open stub); **no jumpers** (Lennox starts the blower on Y / W; the Goodman jumper rules require maker Goodman). Outdoor Y / C on the furnace board, or on the RDS TSTAT block with the RDS.
+- Two-stage heat (boards D, F): thermostat W1 only; the board stages heat. The setting is one `parts` entry of type `info` in the profile (`setting`), shown behind an info icon on the board (D: SW1-1 ON; F: automatic heat staging jumper 10 min), not in the step text. Reusable: any profile part with `type: "info"` listed in the hub's `boardItems` draws as an info icon and opens its sheet (description, setting, source) from any view, the system map included.
+- Coils and outdoor units without K (R-410A) are no longer installed: out of the Guided Lennox scope.
+
+**Boards** (profile key `lennox.furnace.conventional.<stages>.<board>`)
+
+| Board | Furnaces | 24 V strip | Sensor input | Heat | Evidence |
+|---|---|---|---|---|---|
+| a: non-K, 103217 / 107163 | ML180UHE, ML196UHE, EL196UHE | W, C, R, G, Y | no | 1 | ML180UHE p25 fig. 30; ML196UHE p52; EL196UHE install p40–43 |
+| b: K, constant torque, 107792 | ML180UHEK, EL196UHEK | W, C, R, G, Y, O | LGWP1 / LGWP2 | 1 | ML180UHEK p10 table 2, p33–34; EL196UHEK p40 fig. 59, p43 tables 11–12 |
+| c: K, variable speed, 107791 | ML180UHVK | W, C, R, G, Y1, Y2, O, DH/DS | LGWP1 / LGWP2 | 1 | ML180UHVK p24 fig. 30, p25 tables 8–9, p28 |
+| d: K, two-stage variable speed, 107629 | ML296UHVK | W1, W2, G, Y1, Y2, C, R, O, DH/DS | LGWP1 / LGWP2 | 2 (SW1-1 ON) | ML296UHVK p40 fig. 59, p41, p43 tables 17–19 |
+| e: non-K, variable speed | ML180UHV | W, C, R, G, Y1, Y2, O, DEHUM | no | 1 | ML180UHV install p24 fig. 30, p23, p27, p32 |
+| f: non-K, two-stage variable speed | ML296UHV | W1, W2, C, R, G, Y, Y2, O, DEHUM | no | 2 (jumper 10 min) | ML296UHV install p45 fig. 62, p40 fig. 60, p41 fig. 61, p52 |
+
+Factory links stay intact: Y1–Y2 (Y–Y2 on f) with the single-stage ML14KC1; R–O (no heat pump); R–DS / R–DEHUM (active dehumidification only when clipped; the dehumidifier runs from the thermostat contacts). Each is noted on its terminal.
+
+**RDS 27A02** (implied; RDS 27A02 install 508426-01)
+
+| Block | Terminals | Connects to |
+|---|---|---|
+| TSTAT (black) | W1, W2, G, R, O/B, DS, C, Y2, Y1 | Thermostat R, C, W1, Y1 (G not landed); outdoor Y1, C (p19–21; ML14KC1 p17 fig. 14) |
+| INDOOR (blue) | W1, W2, G, R, O/B, DS, C, Y2, Y1 | Furnace R, C, W, G, Y by function. **INDOOR G → furnace G on every RDS system**: the leak-purge blower call |
+| SENSOR 1 / 2 | 4-pin Molex | CK40HT sensor on 1; DIP 1 OFF, DIP 2 ON (p12) |
+| ZONING / ALARM | dry contacts | not used |
+
+Drawn as two nodes of the one component (INDOOR facing the furnace, TSTAT facing the thermostat). On a leak it cuts R to the thermostat and runs the blower on high (p13); start-up test with the TEST button (p18); keep it powered: nothing between the furnace transformer and the RDS (p8); adds 3 VA (CK40HT p1). Wire ends on the RDS name its terminals directly (one fixed model); every other end is by function.
+
+| Rule | Wires |
+|---|---|
+| `hub.lennox-furnace.<board>` | Board blocks: 120 V, LOW GWP SENSORS (K boards only), 24 V strip |
+| `rds.indoor` | RDS INDOOR R, C, W1, G, Y1 → furnace by function; implies `rds-27a02` (furnace `sensorInput: false`, coil with `refrigerant-sensor`) |
+| `thermostat.rds` (+ `.r`) | Thermostat R (unless a float switch), C, W, Y → RDS TSTAT; G open |
+| `outdoor.rds` | Outdoor Y1, C → RDS TSTAT |
+| `coil.rds-sensor` | Coil sensor → RDS SENSOR 1 (`cable`) |
+| `float-switch.rds` | Thermostat R → float switch NC; COM → RDS TSTAT R (RDS 27A02 p8: between thermostat and RDS) |
+
+Accessories with the RDS: the dehumidifier stays on the thermostat dry contacts; fresh air stays on the furnace (indoor side): on a leak its Y / W calls drop with the thermostat's R, its R / C stay powered.
+
+**Manual check**
+
+| Field practice | Verdict | Evidence |
+|---|---|---|
+| Thermostat → furnace R, C, W, Y (K boards) | Agree | ML180UHEK p36; ML180UHVK p24; ML296UHVK p40; EL196UHEK p40 |
+| G not landed | Contradicts the figures (thermostat G → furnace G); not a safety issue | Same figures; only Fan On is lost |
+| No jumpers; blower on Y / W | Agree | Board sequence of operation (ML180UHE p25; ML180UHEK p36–39) |
+| Outdoor Y / C on the furnace board (K) | Agree | ML180UHVK p24; ML296UHVK p40; EL196UHEK p40 ("outdoor unit" Y, C) |
+| Sensor on the board LGWP1 (K) | Agree | ML180UHEK p33; CK40HT p7 |
+| Non-K: RDS between thermostat, outdoor unit and furnace; INDOOR G landed | Agree | RDS 27A02 p19–21; ML14KC1 p17 fig. 14 |
+| Float switch between thermostat and RDS | Agree | RDS 27A02 p8 |
+| Two-stage heat from W1 | Agree (with the setting) | ML296UHVK p41; ML296UHV p40 |
+| Dehumidifier on the thermostat contacts; DS / DEHUM jumper intact | Agree | ML180UHVK p28; ML180UHV p27; ML296UHV p41 |
+| Fresh air Y, W, R, C on the furnace | Differs from the fresh air manuals (as Goodman); RDS manuals silent | FIN-6MD p2; Aprilaire 8145 p6; FIN-180P p12 |
+
+Nothing contradicts a manual on safety.
+
+**Out of scope:** ML17KC2, ML17XC1, ML18XC2, Harmony, air handlers, heat pumps, non-K coils and outdoor units; a secondary refrigerant sensor (required for non-direct-vent furnaces with exposed line-set joints in the same space: ML180UHVK p17, EL196UHEK p16), not drawn.
+
+**Catalog (pending):** migration **051** adds per furnace model its board (a–f) and sensor-input flag, the K models as their own series, CK40HT and ML14KC1 rows (no non-K coils or outdoor units). Waits for the 050–059 reservation on `main`; until then its tests are pending.
 
 ## Context
 
@@ -287,12 +356,13 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 | 9 | Steps generated from rules | Step counts for the UT3000 cases match v0.1 (3 zones: 9 / 17 with DAPC) |
 | 10 | Context from call (recomputed on open, system selector) + equipment picker + catalog snapshot for standalone | Both entry paths produce the same diagram for the same selection (done) |
 | 11 | Conventional systems (Goodman GR9S80 / GR9S96, CHPTA, GLXS4B / GLXS5B, Honeywell wall plate, ecobee, DH90, float switch, fresh air) by function + company wiring (jumpers, G not landed, back-feed check) | Every supported conventional composition draws with valid steps; catalog migration 050 after the reservation (see Conventional systems) |
+| 12 | Lennox conventional (six boards, CK40HT, ML14KC1, RDS 27A02 when the board has no sensor input) | Every Lennox board × thermostat × accessory draws with valid steps; no jumper on Lennox; RDS only without a sensor input; catalog migration 051 after the reservation |
 
 ## Roadmap
 
 - **Next:** the second-round items in Open items (SPECS button, per-terminal sheet → Learning, animated flow, Spanish equipment names, footer ellipsis).
 - **After the pilot:** merge Guided to `main`; FieldOps second-round items 22–23; the 11 Trane outdoor models.
-- **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Lennox, Goodman, Trane — float switch in series on R); Trane profiles (the 5TXC harness manual, `docs/Manuals/Indoor_Units/trane_5txc-installation.pdf`, is available); air handlers / heat pumps.
+- **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Trane — float switch in series on R); Trane profiles (the 5TXC harness manual, `docs/Manuals/Indoor_Units/trane_5txc-installation.pdf`, is available); air handlers / heat pumps.
 - **Future:** "The Perfect Start Up Process"; Simulation; LP conversion visual guide (orifices and gas-valve spring, natural gas → LP).
 
 ## Open items
