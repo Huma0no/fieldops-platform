@@ -1,0 +1,41 @@
+{
+  "id": "thermostat.rds",
+  "order": 26,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "kind": "furnace", "control": "conventional", "sensorInput": false },
+    "coil": { "function": "refrigerant-sensor" },
+    "thermostat": { "control": "conventional" }
+  },
+  "contributes": {
+    "devices": [{ "id": "tstat1", "order": 80, "component": { "role": "thermostat" }, "column": "outer", "anchor": "furnace.lv" }],
+    "wires": [
+      { "order": 301, "from": "tstat1.@common", "to": "rdsTstat.tstat.C", "color": "blue" },
+      { "order": 302, "from": "tstat1.@heat-1", "to": "rdsTstat.tstat.W1", "color": "white" },
+      { "order": 303, "from": "tstat1.@cool-1", "to": "rdsTstat.tstat.Y1", "color": "yellow" },
+      { "order": 304, "from": "tstat1.@fan-call", "type": "open", "color": "green" }
+    ]
+  },
+  "step": {
+    "id": "tstatRds",
+    "title": { "en": "Thermostat → RDS TSTAT (black)", "es": "Termostato → RDS TSTAT (negro)" },
+    "cable": {
+      "en": "18 AWG thermostat cable: R red · C blue · W white · Y yellow · G green",
+      "es": "Cable de termostato 18 AWG: R rojo · C azul · W blanco · Y amarillo · G verde"
+    },
+    "notes": [
+      {
+        "en": "Thermostat R, C, W, Y to the RDS black TSTAT block (R, C, W1, Y1), not to the furnace.",
+        "es": "R, C, W, Y del termostato al bloque negro TSTAT del RDS (R, C, W1, Y1), no al furnace."
+      },
+      {
+        "en": "G is connected at the thermostat but not landed on the RDS: tape it off (company wiring). The thermostat's \"Fan On\" does not run the blower.",
+        "es": "G va conectado en el termostato pero no se conecta en el RDS: aíslalo con cinta (cableado de la empresa). \"Fan On\" del termostato no enciende el blower."
+      }
+    ],
+    "facts": [
+      { "ref": "@tstat1.spec.wiring", "label": { "en": "Run", "es": "Tramo" } },
+      { "ref": "@furnace.spec.blower", "label": { "en": "Blower", "es": "Blower" } }
+    ]
+  }
+}

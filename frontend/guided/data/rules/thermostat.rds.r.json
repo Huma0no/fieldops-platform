@@ -1,0 +1,15 @@
+{
+  "id": "thermostat.rds.r",
+  "stepWith": "thermostat.rds",
+  "order": 25,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "kind": "furnace", "control": "conventional", "sensorInput": false },
+    "coil": { "function": "refrigerant-sensor" },
+    "thermostat": { "control": "conventional" },
+    "noAccessory": [{ "kind": "float-switch" }]
+  },
+  "contributes": {
+    "wires": [{ "order": 300, "from": "tstat1.@24v-hot", "to": "rdsTstat.tstat.R", "color": "red" }]
+  }
+}

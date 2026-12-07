@@ -1,0 +1,25 @@
+{
+  "id": "hub.lennox-furnace.e",
+  "order": 6,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "key": "lennox.furnace.conventional.1.e" },
+    "thermostat": { "control": "conventional" }
+  },
+  "contributes": {
+    "map": {
+      "warning": {
+        "en": "Wire everything with power OFF. The RDS must stay powered: no switch between the furnace transformer and the RDS.",
+        "es": "Cablea todo con la energía APAGADA. El RDS debe quedar siempre energizado: ningún switch entre el transformador del furnace y el RDS."
+      }
+    },
+    "title": "Lennox · conventional",
+    "setup": "conventional",
+    "maxZones": 1,
+    "board": { "component": { "role": "indoor" }, "node": "furnace" },
+    "blocks": [
+      { "id": "line", "type": "line", "side": "left", "terminals": ["LINE", "NEUTRALS", "ACC", "HUM"] },
+      { "id": "lv", "type": "lv", "side": "right", "terminals": ["W", "C", "R", "G", "Y1", "Y2", "O", "DEHUM"] }
+    ]
+  }
+}

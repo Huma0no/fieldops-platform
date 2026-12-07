@@ -1,0 +1,23 @@
+{
+  "name": "Lennox CK40HT coil (R-454B)",
+  "maker": "Lennox",
+  "kind": "coil",
+  "control": "conventional",
+  "status": "ok",
+  "src": "CK40HT Series Coils – R454B install",
+  "spec": {
+    "refrigerant": "R-454B (A2L); factory-installed refrigerant sensor (CK40HT p7)",
+    "rds": "RDS 27A02 adds 3 VA to the low-voltage transformer load (CK40HT p1)"
+  },
+  "terminals": {
+    "SENSOR": {
+      "fn": "Refrigerant sensor lead (4-pin)",
+      "function": "refrigerant-sensor",
+      "desc": "Factory sensor cable: connect its 4-pin connector to the RDS board, or to the furnace board as applicable. No power wires on the coil.",
+      "exp": "Plugged in and latched",
+      "src": "CK40HT p1, p7"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

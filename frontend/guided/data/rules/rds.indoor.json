@@ -1,0 +1,53 @@
+{
+  "id": "rds.indoor",
+  "order": 27,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "kind": "furnace", "control": "conventional", "sensorInput": false },
+    "coil": { "function": "refrigerant-sensor" },
+    "thermostat": { "control": "conventional" }
+  },
+  "implies": [
+    "rds-27a02"
+  ],
+  "contributes": {
+    "devices": [
+      { "id": "rdsIndoor", "order": 78, "component": "rds-27a02", "section": "rdsIndoor", "column": "mid", "anchor": "furnace.lv",
+        "in": ["indoor.R", "indoor.C", "indoor.W1", "indoor.G", "indoor.Y1"],
+        "labels": { "indoor.R": "R", "indoor.C": "C", "indoor.W1": "W1", "indoor.G": "G", "indoor.Y1": "Y1" } },
+      { "id": "rdsTstat", "order": 79, "component": "rds-27a02", "section": "rdsTstat", "column": "mid", "anchor": "furnace.lv",
+        "out": ["tstat.R", "tstat.C", "tstat.W1", "tstat.G", "tstat.Y1", "tstat.W2", "tstat.Y2", "sensor.1", "sensor.2"],
+        "labels": { "tstat.R": "R", "tstat.C": "C", "tstat.W1": "W1", "tstat.G": "G", "tstat.Y1": "Y1", "tstat.W2": "W2", "tstat.Y2": "Y2", "sensor.1": "SENSOR 1", "sensor.2": "SENSOR 2" } }
+    ],
+    "wires": [
+      { "order": 306, "from": "rdsIndoor.indoor.R", "to": "furnace.@24v-hot", "color": "red" },
+      { "order": 307, "from": "rdsIndoor.indoor.C", "to": "furnace.@common", "color": "blue" },
+      { "order": 308, "from": "rdsIndoor.indoor.W1", "to": "furnace.@heat-1", "color": "white" },
+      { "order": 309, "from": "rdsIndoor.indoor.G", "to": "furnace.@fan-call", "color": "green" },
+      { "order": 310, "from": "rdsIndoor.indoor.Y1", "to": "furnace.@cool-1", "color": "yellow" }
+    ]
+  },
+  "step": {
+    "id": "rdsIndoor",
+    "title": { "en": "RDS INDOOR (blue) → furnace 24 V", "es": "RDS INDOOR (azul) → 24 V del furnace" },
+    "cable": { "en": "18 AWG: R red · C blue · W white · G green · Y yellow", "es": "18 AWG: R rojo · C azul · W blanco · G verde · Y amarillo" },
+    "notes": [
+      {
+        "en": "RDS blue INDOOR block R, C, W1, G, Y1 to the furnace terminals of the same function. The RDS is powered from the furnace R and C.",
+        "es": "Bloque azul INDOOR del RDS: R, C, W1, G, Y1 a los terminales del furnace con la misma función. El RDS se alimenta de R y C del furnace."
+      },
+      {
+        "en": "G here is the leak-purge blower call: on a leak the RDS energizes G to run the blower on high. Always land it.",
+        "es": "G aquí es la llamada del blower para purgar una fuga: ante una fuga el RDS energiza G para encender el blower en alta. Siempre se conecta."
+      },
+      {
+        "en": "Nothing in series between the furnace transformer and the RDS: it must stay powered (RDS 27A02 p8).",
+        "es": "Nada en serie entre el transformador del furnace y el RDS: debe quedar siempre energizado (RDS 27A02 p8)."
+      }
+    ],
+    "facts": [
+      { "ref": "@rdsIndoor.spec.load", "label": { "en": "Transformer load", "es": "Carga del transformador" } },
+      { "ref": "@furnace.spec.transformer", "label": { "en": "Furnace transformer", "es": "Transformador del furnace" } }
+    ]
+  }
+}

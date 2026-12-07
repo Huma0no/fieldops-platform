@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-8db92c076d6b'
+const SHELL_CACHE  = 'fieldops-shell-97c6ba26842f'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -104,6 +104,15 @@ const SHELL_ASSETS = [
   '/guided/data/profiles/honeywell-pro-wallplate.json',
   '/guided/data/profiles/ecobee.json',
   '/guided/data/profiles/honeywell-dh90.json',
+  '/guided/data/profiles/lennox.furnace.conventional.1.a.json',
+  '/guided/data/profiles/lennox.furnace.conventional.1.b.json',
+  '/guided/data/profiles/lennox.furnace.conventional.1.c.json',
+  '/guided/data/profiles/lennox.furnace.conventional.2.d.json',
+  '/guided/data/profiles/lennox.furnace.conventional.1.e.json',
+  '/guided/data/profiles/lennox.furnace.conventional.2.f.json',
+  '/guided/data/profiles/lennox.coil.conventional.json',
+  '/guided/data/profiles/lennox.condenser.conventional.1.json',
+  '/guided/data/profiles/rds-27a02.json',
   '/guided/data/rules/index.json',
   '/guided/data/rules/zoning.ewc-ut3000.json',
   '/guided/data/rules/hub.daikin-furnace.json',
@@ -130,9 +139,21 @@ const SHELL_ASSETS = [
   '/guided/data/rules/thermostat.conventional.stage2.json',
   '/guided/data/rules/outdoor.conventional.json',
   '/guided/data/rules/outdoor.conventional.stage2.json',
-  '/guided/data/rules/coil.refrigerant-sensor.json',
   '/guided/data/rules/float-switch.conventional.json',
   '/guided/data/rules/dehum.thermostat-acc.json',
+  '/guided/data/rules/coil.refrigerant-sensor.json',
+  '/guided/data/rules/hub.lennox-furnace.a.json',
+  '/guided/data/rules/hub.lennox-furnace.b.json',
+  '/guided/data/rules/hub.lennox-furnace.c.json',
+  '/guided/data/rules/hub.lennox-furnace.d.json',
+  '/guided/data/rules/hub.lennox-furnace.e.json',
+  '/guided/data/rules/hub.lennox-furnace.f.json',
+  '/guided/data/rules/rds.indoor.json',
+  '/guided/data/rules/thermostat.rds.r.json',
+  '/guided/data/rules/thermostat.rds.json',
+  '/guided/data/rules/outdoor.rds.json',
+  '/guided/data/rules/coil.rds-sensor.json',
+  '/guided/data/rules/float-switch.rds.json',
 ]
 
 const CATALOG_PATHS = [

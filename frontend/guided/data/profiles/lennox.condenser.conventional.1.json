@@ -1,0 +1,30 @@
+{
+  "name": "Lennox ML14KC1 air conditioner (R-454B)",
+  "maker": "Lennox",
+  "kind": "condenser",
+  "control": "conventional",
+  "status": "ok",
+  "src": "ML14KC1 install (2025)",
+  "spec": {
+    "refrigerant": "R-454B (A2L): a refrigerant detection system is required (ML14KC1 p16)",
+    "control": "Two contactor leads, spliced with field wirenuts: yellow to Y1, black to C (ML14KC1 p17 fig. 13)"
+  },
+  "terminals": {
+    "Y1": {
+      "fn": "Cooling call",
+      "function": "cool-1",
+      "desc": "Contactor lead (yellow), wirenut-spliced to the field Y1 wire.",
+      "exp": "24 VAC to C on a cooling call",
+      "src": "ML14KC1 p17 fig. 13–14"
+    },
+    "C": {
+      "fn": "Common",
+      "function": "common",
+      "desc": "Contactor lead (black), wirenut-spliced to the field C wire.",
+      "exp": "0 V reference",
+      "src": "ML14KC1 p17 fig. 13–14"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

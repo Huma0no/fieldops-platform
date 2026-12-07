@@ -26,5 +26,17 @@
   "jumper.goodman.two-stage.json",
   "coil.refrigerant-sensor.json",
   "float-switch.conventional.json",
-  "dehum.thermostat-acc.json"
+  "dehum.thermostat-acc.json",
+  "hub.lennox-furnace.a.json",
+  "hub.lennox-furnace.b.json",
+  "hub.lennox-furnace.c.json",
+  "hub.lennox-furnace.d.json",
+  "hub.lennox-furnace.e.json",
+  "hub.lennox-furnace.f.json",
+  "rds.indoor.json",
+  "thermostat.rds.r.json",
+  "thermostat.rds.json",
+  "outdoor.rds.json",
+  "coil.rds-sensor.json",
+  "float-switch.rds.json"
 ]

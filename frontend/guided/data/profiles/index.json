@@ -21,5 +21,14 @@
   "goodman.condenser.conventional.2.json",
   "honeywell-pro-wallplate.json",
   "ecobee.json",
-  "honeywell-dh90.json"
+  "honeywell-dh90.json",
+  "lennox.furnace.conventional.1.a.json",
+  "lennox.furnace.conventional.1.b.json",
+  "lennox.furnace.conventional.1.c.json",
+  "lennox.furnace.conventional.2.d.json",
+  "lennox.furnace.conventional.1.e.json",
+  "lennox.furnace.conventional.2.f.json",
+  "lennox.coil.conventional.json",
+  "lennox.condenser.conventional.1.json",
+  "rds-27a02.json"
 ]

@@ -47,7 +47,9 @@ describe('Guided profile files', () => {
       ['ut3000', 'dapc', 'sbd2', 'damper', 'tstat', 'furnace', 'coil', 'outdoor', 'sas', 'xfmr', 'taps',
         'fin180p', 'fin6-md', 'aprilaire-8145', 'float-switch', 'chpea-xfmr',
         'goodman.furnace.conventional.1', 'daikin.coil.conventional', 'goodman.condenser.conventional.1',
-        'goodman.condenser.conventional.2', 'honeywell-pro-wallplate', 'ecobee', 'honeywell-dh90']);
+        'goodman.condenser.conventional.2', 'honeywell-pro-wallplate', 'ecobee', 'honeywell-dh90',
+        'lennox.furnace.conventional.1.a', 'lennox.furnace.conventional.1.b', 'lennox.furnace.conventional.1.c', 'lennox.furnace.conventional.2.d',
+        'lennox.furnace.conventional.1.e', 'lennox.furnace.conventional.2.f', 'lennox.coil.conventional', 'lennox.condenser.conventional.1', 'rds-27a02']);
     expect(Object.values(components).every(Boolean)).toBe(true);
   });
 });

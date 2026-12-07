@@ -1,0 +1,152 @@
+{
+  "name": "Lennox RDS 27A02",
+  "maker": "Lennox",
+  "kind": "refrigerant-detection",
+  "status": "ok",
+  "src": "Lennox RDS Non-Communicating Control Board (24 Volt Only) install, 508426-01",
+  "spec": {
+    "leak": "On a leak the RDS cuts R to the thermostat (compressor and burners off) and runs the blower on high; it keeps the blower on 7 min after the level is safe, then resumes (p13)",
+    "test": "Start-up test: with a cooling call press TEST: LED flashes blue, blower on, compressor off; press TEST to end. Repeat with a heat call: burners also off (p18)",
+    "dip": "One sensor on SENSOR 1: DIP 1 OFF, DIP 2 ON (p12)",
+    "mount": "Within 48 in of the coil sensor grommet; not in the secondary drain pan (p7)",
+    "load": "Adds 3 VA to the furnace transformer (CK40HT p1)"
+  },
+  "blocks": {
+    "tstat": {
+      "title": "TSTAT (black)",
+      "short": "TSTAT",
+      "terminals": {
+        "R": {
+          "fn": "24 VAC to the thermostat",
+          "function": "24v-hot",
+          "direction": "out",
+          "desc": "R to the thermostat; the RDS cuts it on a leak (p13). A float switch breaks this wire, between the thermostat and the RDS (p8).",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": "Common for the thermostat and the outdoor unit.",
+          "exp": "0 V reference",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "W1": {
+          "fn": "Heat call in",
+          "function": "heat-1",
+          "desc": "Thermostat heat call, passed to INDOOR W1.",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "G": {
+          "fn": "Fan call in",
+          "function": "fan-call",
+          "desc": "Thermostat fan call. Not landed (company wiring).",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21",
+          "shown": true
+        },
+        "Y1": {
+          "fn": "Cooling call",
+          "function": "cool-1",
+          "desc": "Thermostat cooling call; the outdoor unit Y1 lands here too.",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "W2": {
+          "fn": "Heat stage 2 in",
+          "desc": "Not used here.",
+          "exp": "Open",
+          "src": "RDS 27A02 install p19–21",
+          "shown": true
+        },
+        "Y2": {
+          "fn": "Cooling stage 2",
+          "desc": "Not used here.",
+          "exp": "Open",
+          "src": "RDS 27A02 install p19–21",
+          "shown": true
+        }
+      }
+    },
+    "indoor": {
+      "title": "INDOOR (blue)",
+      "short": "INDOOR",
+      "terminals": {
+        "R": {
+          "fn": "24 VAC from the furnace",
+          "function": "24v-hot",
+          "desc": "RDS power from the furnace transformer. Keep it powered at all times: no switch between the furnace transformer and the RDS (p8).",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": "Common from the furnace.",
+          "exp": "0 V reference",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "W1": {
+          "fn": "Heat call out",
+          "function": "heat-1",
+          "direction": "out",
+          "desc": "Heat call to the furnace W.",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "G": {
+          "fn": "Blower call out",
+          "function": "fan-call",
+          "direction": "out",
+          "desc": "Leak-purge blower call: on a leak the RDS energizes G to run the furnace blower on high (p13).",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21"
+        },
+        "Y1": {
+          "fn": "Cooling call out",
+          "function": "cool-1",
+          "direction": "out",
+          "desc": "Cooling call to the furnace Y.",
+          "exp": "24 VAC to C when called",
+          "src": "RDS 27A02 install p19–21"
+        }
+      }
+    },
+    "sensor": {
+      "title": "SENSORS",
+      "short": "SENSOR",
+      "terminals": {
+        "1": {
+          "fn": "Refrigerant sensor #1",
+          "function": "refrigerant-sensor",
+          "desc": "Coil sensor cable; the Molex clip must lock (p10).",
+          "exp": "DIP 1 OFF (active)",
+          "src": "RDS 27A02 install p10, p12"
+        },
+        "2": {
+          "fn": "Refrigerant sensor #2",
+          "desc": "Not used here: DIP 2 ON (p12).",
+          "exp": "DIP 2 ON",
+          "src": "RDS 27A02 install p12",
+          "shown": true
+        }
+      }
+    }
+  },
+  "parts": [],
+  "leds": [
+    {
+      "id": "led",
+      "color": "multicolor",
+      "title": "RDS LED",
+      "states": {
+        "flashing green": "Initializing (5 min purge)",
+        "solid green, blue flash": "Monitoring",
+        "flashing blue": "Refrigerant detected",
+        "solid blue + red flashes": "Fault (see p14–15)"
+      },
+      "src": "RDS 27A02 install p13–14"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "outdoor.rds",
+  "order": 32,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "kind": "furnace", "control": "conventional", "sensorInput": false },
+    "coil": { "function": "refrigerant-sensor" },
+    "thermostat": { "control": "conventional" },
+    "outdoor": { "control": "conventional" }
+  },
+  "contributes": {
+    "devices": [{ "id": "outdoor", "order": 100, "component": { "role": "outdoor" }, "column": "outer", "anchor": "furnace.lv" }],
+    "wires": [
+      { "order": 311, "from": "outdoor.@cool-1", "to": "rdsTstat.tstat.Y1", "color": "yellow" },
+      { "order": 312, "from": "outdoor.@common", "to": "rdsTstat.tstat.C", "color": "blue" }
+    ]
+  },
+  "step": {
+    "id": "outdoorRds",
+    "title": { "en": "Outdoor unit → RDS TSTAT (black)", "es": "Unidad exterior → RDS TSTAT (negro)" },
+    "cable": {
+      "en": "18 AWG: Y yellow · C blue, wirenut-spliced to the unit's yellow and black leads",
+      "es": "18 AWG: Y amarillo · C azul, empalmados con capuchones a los cables amarillo y negro de la unidad"
+    },
+    "notes": [
+      {
+        "en": "With the RDS the outdoor Y1 and C land on its black TSTAT block, with the thermostat wires (RDS 27A02 p21; ML14KC1 p17).",
+        "es": "Con el RDS, Y1 y C de la exterior van al bloque negro TSTAT, junto a los cables del termostato (RDS 27A02 p21; ML14KC1 p17)."
+      }
+    ],
+    "facts": [
+      { "ref": "@outdoor.spec.control", "label": { "en": "Unit leads", "es": "Cables de la unidad" } },
+      { "ref": "@outdoor.spec.refrigerant", "label": { "en": "Refrigerant", "es": "Refrigerante" } }
+    ]
+  }
+}

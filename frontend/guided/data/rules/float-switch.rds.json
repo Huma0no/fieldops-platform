@@ -1,0 +1,40 @@
+{
+  "id": "float-switch.rds",
+  "order": 73,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "kind": "furnace", "control": "conventional", "sensorInput": false },
+    "coil": { "function": "refrigerant-sensor" },
+    "thermostat": { "control": "conventional" },
+    "accessory": [{ "kind": "float-switch" }]
+  },
+  "contributes": {
+    "devices": [{ "id": "floatSwitch", "order": 85, "component": { "accessory": { "kind": "float-switch" } }, "column": "outer", "anchor": "furnace.lv" }],
+    "wires": [
+      { "order": 330, "from": "tstat1.@24v-hot", "to": "floatSwitch.@series-in", "color": "red" },
+      { "order": 331, "from": "floatSwitch.@series-out", "to": "rdsTstat.tstat.R", "color": "red" }
+    ]
+  },
+  "step": {
+    "id": "floatSwitch",
+    "title": { "en": "Float switch in series on R, before the RDS", "es": "Float switch en serie en R, antes del RDS" },
+    "cable": {
+      "en": "Float switch leads · 2 conductors, wirenuts on the red (R) wire",
+      "es": "Cables del float switch · 2 conductores, con capuchones en el cable rojo (R)"
+    },
+    "notes": [
+      {
+        "en": "Cut the red R wire between the thermostat and the RDS TSTAT R. Non-ribbed lead (NC) to the thermostat side, ribbed lead (COM) to the RDS side (AquaGuard p1; RDS 27A02 p8).",
+        "es": "Corta el cable rojo R entre el termostato y R del TSTAT del RDS. Cable liso (NC) al lado del termostato, cable con relieve (COM) al lado del RDS (AquaGuard p1; RDS 27A02 p8)."
+      },
+      {
+        "en": "Never between the furnace and the RDS: the RDS must stay powered.",
+        "es": "Nunca entre el furnace y el RDS: el RDS debe quedar siempre energizado."
+      }
+    ],
+    "facts": [
+      { "ref": "@floatSwitch.spec.thirdLead", "label": { "en": "Third lead", "es": "Tercer cable" } },
+      { "ref": "@floatSwitch.spec.test", "label": { "en": "Test", "es": "Prueba" } }
+    ]
+  }
+}

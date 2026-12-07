@@ -1,0 +1,26 @@
+{
+  "id": "hub.lennox-furnace.b",
+  "order": 6,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": { "key": "lennox.furnace.conventional.1.b" },
+    "thermostat": { "control": "conventional" }
+  },
+  "contributes": {
+    "map": {
+      "warning": {
+        "en": "Wire everything with power OFF. Plug the coil sensor into LGWP1 and set the LGWP DIP switches (1 enabled, 2 disabled) before power-up.",
+        "es": "Cablea todo con la energía APAGADA. Conecta el sensor del coil en LGWP1 y ajusta los DIP LGWP (1 habilitado, 2 deshabilitado) antes de energizar."
+      }
+    },
+    "title": "Lennox · conventional",
+    "setup": "conventional",
+    "maxZones": 1,
+    "board": { "component": { "role": "indoor" }, "node": "furnace" },
+    "blocks": [
+      { "id": "line", "type": "line", "side": "left", "terminals": ["LINE", "NEUTRALS", "ACC", "120V HUM"] },
+      { "id": "sensor", "type": "sensor", "side": "left", "terminals": ["LGWP1", "LGWP2"] },
+      { "id": "lv", "type": "lv", "side": "right", "terminals": ["W", "C", "R", "G", "Y", "O"] }
+    ]
+  }
+}

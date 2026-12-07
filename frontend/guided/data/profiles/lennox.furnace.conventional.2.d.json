@@ -1,0 +1,152 @@
+{
+  "name": "Lennox ML296UHVK furnace (K, two-stage variable speed)",
+  "maker": "Lennox",
+  "kind": "furnace",
+  "control": "conventional",
+  "refrigerantSensorInput": true,
+  "status": "ok",
+  "src": "ML296UHVK install",
+  "spec": {
+    "board": "Integrated control 107629 (two-stage heat, variable speed)",
+    "transformer": "40 VA; Lennox recommends kit 27J32 (75 VA) with zoning or other 24 V accessories",
+    "blower": "The board runs the blower on a Y or W call: no G and no jumpers on Lennox (company wiring)",
+    "outdoor": "Outdoor Y on the furnace Y1, C on C",
+    "a2l": "Low GWP (R-454B) detection on the board, factory enabled: one sensor on LGWP1, LGWP DIP 1 enabled and 2 disabled",
+    "sensorCheck": "On a leak the board cuts R to the thermostat and runs the blower on high; LGWP TEST button simulates a leak"
+  },
+  "blocks": {
+    "line": {
+      "title": "120 V · POWER OFF",
+      "short": "120V",
+      "silk": {
+        "ACC": "switched"
+      },
+      "terminals": {
+        "LINE": {
+          "fn": "120 VAC line",
+          "function": "line",
+          "desc": "Line voltage — power off before connecting. Field line voltage to the integrated control.",
+          "exp": "120 VAC to NEUTRALS",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "NEUTRALS": {
+          "fn": "Neutral",
+          "function": "neutral",
+          "desc": "Line voltage — power off before connecting. Neutral terminals for the board and the 120 V accessories.",
+          "exp": "About 0 VAC to ground",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "ACC": {
+          "fn": "120 V accessory · switched",
+          "desc": "120 V accessory output, 1 A max, energized whenever the indoor blower runs.",
+          "exp": "120 VAC only while the blower runs",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19",
+          "shown": true
+        }
+      }
+    },
+    "sensor": {
+      "title": "LOW GWP SENSORS",
+      "short": "LGWP",
+      "terminals": {
+        "LGWP1": {
+          "fn": "Refrigerant sensor #1",
+          "function": "refrigerant-sensor",
+          "desc": "The coil refrigerant sensor plugs in here (4-pin Molex; the clip must lock). Route it through the grommet with a drip loop below the board, clear of the 7-segment display.",
+          "exp": "LGWP DIP 1 enabled",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "LGWP2": {
+          "fn": "Refrigerant sensor #2",
+          "desc": "Second sensor, only where the manual requires one below the burners. Not used here: set LGWP DIP 2 to disabled.",
+          "exp": "LGWP DIP 2 disabled",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19",
+          "shown": true
+        }
+      }
+    },
+    "lv": {
+      "title": "24 V TERMINALS",
+      "short": "24V",
+      "terminals": {
+        "W1": {
+          "fn": "Heat call · stage 1",
+          "function": "heat-1",
+          "desc": "Low-stage heat call. With W1 only, the board stages heat by itself (see the heat staging setting).",
+          "exp": "24 VAC to C on a heat call",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "W2": {
+          "fn": "Heat call · stage 2",
+          "function": "heat-2",
+          "desc": "High-stage heat call. Not wired here: the board stages heat from W1.",
+          "exp": "Open",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19",
+          "shown": true
+        },
+        "G": {
+          "fn": "Fan",
+          "function": "fan-call",
+          "desc": "Fan input: 24 V on G alone runs the blower continuously. The board runs the blower on a Y or W call without G.",
+          "exp": "24 VAC to C on a fan call",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "Y1": {
+          "fn": "Cooling call · stage 1",
+          "function": "cool-1",
+          "desc": "Low-stage cooling call; the outdoor unit Y lands here too. Leave the factory Y1–Y2 link (W915) in place with a single-stage outdoor unit.",
+          "exp": "24 VAC to C on a cooling call",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "Y2": {
+          "fn": "Cooling call · stage 2",
+          "function": "cool-2",
+          "desc": "Second-stage cooling. Joined to Y1 by the factory link (W915): cut it only for two-stage cooling.",
+          "exp": "Follows Y1 while the link is in place",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19",
+          "shown": true
+        },
+        "C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": "24 V common: thermostat, outdoor unit and 24 V accessories.",
+          "exp": "0 V reference",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "R": {
+          "fn": "24 VAC",
+          "function": "24v-hot",
+          "desc": "24 V from the furnace transformer (40 VA).",
+          "exp": "24 VAC (to C)",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19"
+        },
+        "O": {
+          "fn": "Reversing valve",
+          "function": "rev-valve",
+          "desc": "Heat pump reversing valve input, active only when the R–O link is cut. Not used with an air conditioner.",
+          "exp": "Open",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19",
+          "shown": true
+        },
+        "DH/DS": {
+          "fn": "Dehumidification / Harmony",
+          "desc": "Active dehumidification only when the factory R–DS jumper (W914) is clipped. Leave it intact: the dehumidifier here runs from the thermostat dry contacts.",
+          "exp": "Jumped to R (factory)",
+          "src": "ML296UHVK p40 fig. 59, p41, p43 tables 17–19",
+          "shown": true
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "heatStaging",
+      "type": "info",
+      "title": "Heat staging",
+      "setting": "SW1-1 ON",
+      "desc": "Thermostat W1 only: the board brings on second-stage heat by itself.",
+      "src": "ML296UHVK p41 (DIP switch 1, thermostat selection)"
+    }
+  ],
+  "leds": []
+}

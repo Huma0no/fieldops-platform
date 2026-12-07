@@ -1,0 +1,120 @@
+{
+  "name": "Lennox ML180UHV furnace (non-K, variable speed)",
+  "maker": "Lennox",
+  "kind": "furnace",
+  "control": "conventional",
+  "refrigerantSensorInput": false,
+  "status": "ok",
+  "src": "ML180UHV install (04/2024)",
+  "spec": {
+    "board": "Integrated control (single-stage heat, variable speed)",
+    "transformer": "40 VA; Lennox recommends kit 27J32 (75 VA) with zoning or other 24 V accessories",
+    "blower": "The board runs the blower on a Y or W call: no G and no jumpers on Lennox (company wiring)",
+    "outdoor": "Outdoor Y on the furnace Y1, C on C"
+  },
+  "blocks": {
+    "line": {
+      "title": "120 V · POWER OFF",
+      "short": "120V",
+      "silk": {
+        "ACC": "switched"
+      },
+      "terminals": {
+        "LINE": {
+          "fn": "120 VAC line",
+          "function": "line",
+          "desc": "Line voltage — power off before connecting. Field line voltage to the integrated control.",
+          "exp": "120 VAC to NEUTRALS",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32"
+        },
+        "NEUTRALS": {
+          "fn": "Neutral",
+          "function": "neutral",
+          "desc": "Line voltage — power off before connecting. Neutral terminals for the board and the 120 V accessories.",
+          "exp": "About 0 VAC to ground",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32"
+        },
+        "ACC": {
+          "fn": "120 V accessory · switched",
+          "desc": "120 V accessory output, 1 A max, energized whenever the indoor blower runs.",
+          "exp": "120 VAC only while the blower runs",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32",
+          "shown": true
+        },
+        "HUM": {
+          "fn": "Humidifier · switched",
+          "desc": "120 V humidifier output, 1 A max, energized in heating while the combustion air inducer runs.",
+          "exp": "120 VAC only while the inducer runs",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32",
+          "shown": true
+        }
+      }
+    },
+    "lv": {
+      "title": "24 V TERMINALS",
+      "short": "24V",
+      "terminals": {
+        "W": {
+          "fn": "Heat call",
+          "function": "heat-1",
+          "desc": "Thermostat heat call: the board lights the burners and starts the blower on heating speed after the flame.",
+          "exp": "24 VAC to C on a heat call",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32"
+        },
+        "C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": "24 V common: thermostat, outdoor unit and 24 V accessories.",
+          "exp": "0 V reference",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32"
+        },
+        "R": {
+          "fn": "24 VAC",
+          "function": "24v-hot",
+          "desc": "24 V from the furnace transformer (40 VA).",
+          "exp": "24 VAC (to C)",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32"
+        },
+        "G": {
+          "fn": "Fan",
+          "function": "fan-call",
+          "desc": "Fan input: 24 V on G alone runs the blower continuously. The board runs the blower on a Y or W call without G.",
+          "exp": "24 VAC to C on a fan call",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32"
+        },
+        "Y1": {
+          "fn": "Cooling call · stage 1",
+          "function": "cool-1",
+          "desc": "Low-stage cooling call; the outdoor unit Y lands here too. Leave the factory Y1–Y2 link in place with a single-stage outdoor unit.",
+          "exp": "24 VAC to C on a cooling call",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32"
+        },
+        "Y2": {
+          "fn": "Cooling call · stage 2",
+          "function": "cool-2",
+          "desc": "Second-stage cooling. Joined to Y1 by the factory link: cut it only for two-stage cooling.",
+          "exp": "Follows Y1 while the link is in place",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32",
+          "shown": true
+        },
+        "O": {
+          "fn": "Reversing valve",
+          "function": "rev-valve",
+          "desc": "Heat pump reversing valve input, active only when the R–O link is cut. Not used with an air conditioner.",
+          "exp": "Open",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32",
+          "shown": true
+        },
+        "DEHUM": {
+          "fn": "Active dehumidification",
+          "desc": "Active dehumidification only when the factory R–DEHUM jumper is clipped. Leave it intact: the dehumidifier here runs from the thermostat dry contacts.",
+          "exp": "Jumped to R (factory)",
+          "src": "ML180UHV install p23–28, p24 fig. 30, p32",
+          "shown": true
+        }
+      }
+    }
+  },
+  "parts": [],
+  "leds": []
+}
