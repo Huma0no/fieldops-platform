@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { api } from '@shared/api.js'
 import AddressModal from '../components/AddressModal.jsx'
+import { emptySystem, reviewSystems } from '../lib/review-systems.mjs'
 
 // ── Stage constants (PDF flow) ─────────────────────────────
 const STAGE = { UPLOAD: 'upload', REVIEW: 'review', DONE: 'done' }
@@ -336,7 +337,7 @@ function PdfFlow({ onManualEntry, resume }) {
       const data = await api.get(`/dispatch/batch/${batchId}/call/${index}`)
       setCall(data.call)
       setFields(flattenCall(data.call))
-      setEditedSystems((data.call?.systems ?? []).map(sys => ({ ...sys })))
+      setEditedSystems(reviewSystems(data.call?.systems))
     } catch (err) {
       console.error('load call failed:', err)
     } finally {
@@ -350,6 +351,14 @@ function PdfFlow({ onManualEntry, resume }) {
       next[i] = { ...next[i], [key]: val }
       return next
     })
+  }
+
+  function addEditedSystem() {
+    setEditedSystems(systems => [...systems, emptySystem()])
+  }
+
+  function removeEditedSystem(i) {
+    setEditedSystems(systems => systems.filter((_, idx) => idx !== i))
   }
 
   function flattenCall(extracted) {
@@ -457,7 +466,7 @@ function PdfFlow({ onManualEntry, resume }) {
         <PdfReviewStage
           batch={batch} callIndex={callIndex} call={call} loading={loadingCall}
           fields={fields} onFieldChange={(k, v) => setFields(f => ({ ...f, [k]: v }))}
-          editedSystems={editedSystems} onSystemChange={updateEditedSystem} flags={call?.flags ?? {}} ocr={call?.ocr ?? {}}
+          editedSystems={editedSystems} onSystemChange={updateEditedSystem} onAddSystem={addEditedSystem} onRemoveSystem={removeEditedSystem} flags={call?.flags ?? {}} ocr={call?.ocr ?? {}}
           thermostatOptions={thermostatOptions} accessoryOptions={accessoryOptions}
           indoorOptions={indoorOptions} outdoorOptions={outdoorOptions}
           onConfirm={handleConfirm} onSkip={handleSkip}
@@ -513,7 +522,7 @@ function PdfUploadStage({ uploading, error, unreadable, onManualEntry, dropRef, 
   )
 }
 
-function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, onFieldChange, editedSystems, onSystemChange, thermostatOptions, accessoryOptions, indoorOptions, outdoorOptions, onConfirm, onSkip, confirming, skipping, pdfUrl }) {
+function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, onFieldChange, editedSystems, onSystemChange, onAddSystem, onRemoveSystem, thermostatOptions, accessoryOptions, indoorOptions, outdoorOptions, onConfirm, onSkip, confirming, skipping, pdfUrl }) {
   const pct = Math.round(((callIndex - 1) / batch.totalCalls) * 100)
   return (
     <div style={s.reviewLayout}>
@@ -548,30 +557,38 @@ function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, o
                   <FlagNote flag={flags[key]} />
                 </div>
               ))}
-              {/* Systems last, just before Thermostat and Accessories (FT-01). */}
-              {editedSystems.length > 0 && (
-                <div style={s.systemsBox}>
-                  {editedSystems.map((sys, i) => (
-                    <div key={i} style={s.sysRow}>
-                      {editedSystems.length > 1 && <h4 className="vd-sub">System {i + 1}</h4>}
-                      <FlagNote flag={flags[`systems.${i}`]} />
-                      <SearchableSelect
-                        value={sys.indoorModel ?? ''} onChange={v => onSystemChange(i, 'indoorModel', v)}
-                        options={indoorOptions} placeholder="Indoor model" classes={flagged(s.selectClasses, flags[`systems.${i}.indoorModel`])}
-                      />
-                      <FlagNote flag={flags[`systems.${i}.indoorModel`]} raw={ocr[`systems.${i}.indoorModel`]} />
-                      <SearchableSelect
-                        value={sys.outdoorModel ?? ''} onChange={v => onSystemChange(i, 'outdoorModel', v)}
-                        options={outdoorOptions} placeholder="Outdoor model" classes={flagged(s.selectClasses, flags[`systems.${i}.outdoorModel`])}
-                      />
-                      <FlagNote flag={flags[`systems.${i}.outdoorModel`]} raw={ocr[`systems.${i}.outdoorModel`]} />
-                      <input className={`vd-input${flags[`systems.${i}.coilModel`] ? ' flag' : ''}`} value={sys.coilModel ?? ''} onChange={e => onSystemChange(i, 'coilModel', e.target.value)} placeholder="Coil model" />
-                      <FlagNote flag={flags[`systems.${i}.coilModel`]} />
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* Systems last, just before Thermostat and Accessories (FT-01). Always
+                  shown: with none read, one empty system (D9-01). */}
               <FlagNote flag={flags.systems} />
+              <div style={s.systemsBox}>
+                {editedSystems.map((sys, i) => (
+                  <div key={i} style={s.sysRow}>
+                    {editedSystems.length > 1 && (
+                      <h4 className="vd-sub">
+                        System {i + 1}
+                        {/* Only systems added in review; read ones keep their flags. */}
+                        {i >= Math.max(1, call?.systems?.length ?? 0) && (
+                          <button type="button" className="vd-key sm off" onClick={() => onRemoveSystem(i)}>Remove</button>
+                        )}
+                      </h4>
+                    )}
+                    <FlagNote flag={flags[`systems.${i}`]} />
+                    <SearchableSelect
+                      value={sys.indoorModel ?? ''} onChange={v => onSystemChange(i, 'indoorModel', v)}
+                      options={indoorOptions} placeholder="Indoor model" classes={flagged(s.selectClasses, flags[`systems.${i}.indoorModel`])}
+                    />
+                    <FlagNote flag={flags[`systems.${i}.indoorModel`]} raw={ocr[`systems.${i}.indoorModel`]} />
+                    <SearchableSelect
+                      value={sys.outdoorModel ?? ''} onChange={v => onSystemChange(i, 'outdoorModel', v)}
+                      options={outdoorOptions} placeholder="Outdoor model" classes={flagged(s.selectClasses, flags[`systems.${i}.outdoorModel`])}
+                    />
+                    <FlagNote flag={flags[`systems.${i}.outdoorModel`]} raw={ocr[`systems.${i}.outdoorModel`]} />
+                    <input className={`vd-input${flags[`systems.${i}.coilModel`] ? ' flag' : ''}`} value={sys.coilModel ?? ''} onChange={e => onSystemChange(i, 'coilModel', e.target.value)} placeholder="Coil model" />
+                    <FlagNote flag={flags[`systems.${i}.coilModel`]} />
+                  </div>
+                ))}
+                <button type="button" className="vd-key sm" style={s.addSystem} onClick={onAddSystem}>+ Add system</button>
+              </div>
               <div style={s.fieldRow}>
                 <label className="vd-label">{PDF_FIELD_LABELS.preSpecifiedThermostat}</label>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -1092,6 +1109,7 @@ const s = {
   loadingCall: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' },
   systemsBox: { display: 'flex', flexDirection: 'column', gap: '10px', flexShrink: 0 },
   sysRow: { display: 'flex', flexDirection: 'column', gap: '6px' },
+  addSystem: { alignSelf: 'flex-start' },
   fieldsGrid: { display: 'flex', flexDirection: 'column', gap: '12px' },
   fieldRow: { display: 'flex', flexDirection: 'column' },
   reviewActions: { display: 'flex', justifyContent: 'flex-end', gap: '12px', flexShrink: 0, paddingTop: '4px', paddingBottom: '4px' },

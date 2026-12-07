@@ -25,7 +25,7 @@ F5 implements the daily PDF intake workflow in the Dispatch Panel. Each morning,
 ### 2. Batch review — call by call
 - Two-column layout:
   - Left: original PDF rendered for visual reference
-  - Right: extracted fields, pre-filled and fully editable
+  - Right: extracted fields, pre-filled and fully editable. Extraction only suggests: the form is always complete, and a field or system that was not read is shown empty for Dispatch to fill (`LOBBY-CALL-INTAKE-SPEC.md`, PDF route sheets)
 - Progress bar: "Reviewing call X of N"
 - Per call: `[Confirm]` `[Skip]` buttons
 - If address match level is `partial`: address comparison modal appears before confirm (see Address Matching section)

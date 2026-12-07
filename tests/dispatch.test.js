@@ -238,6 +238,35 @@ describe('POST /api/dispatch/batch/:batchId/call/:index/confirm', () => {
     expect(systems.rows).toHaveLength(1);
   });
 
+  it('saves systems entered in review for a call with no equipment line read (D9-01)', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { batchId } = await parsePdf(token);
+
+    const res = await request(app)
+      .post(`/api/dispatch/batch/${batchId}/call/1/confirm`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        orderNumber: 'ORD-001', address: '1015 Providence Landing', city: 'Houston', state: 'TX', zip: '77001',
+        scheduledTime: '2026-12-07T09:00:00Z', workType: 'Convert to propane',
+        systems: [
+          { indoorModel: 'ML180UH110V60C', outdoorModel: 'ML17KC2-060', coilModel: 'CK40HT-51/61' },
+          { indoorModel: '', outdoorModel: 'ML17KC2-036', coilModel: '' },
+        ],
+      });
+
+    expect(statusAndBody(res)).toMatchObject({ status: 200, body: { created: true } });
+    const systems = await pool.query(
+      'SELECT system_number, indoor_model, outdoor_model, coil_model FROM visit_systems WHERE visit_id = $1 ORDER BY system_number',
+      [res.body.visitId]
+    );
+    expect(systems.rows).toEqual([
+      { system_number: 1, indoor_model: 'ML180UH110V60C', outdoor_model: 'ML17KC2-060', coil_model: 'CK40HT-51/61' },
+      { system_number: 2, indoor_model: null, outdoor_model: 'ML17KC2-036', coil_model: null },
+    ]);
+    const visit = await pool.query('SELECT has_multiple_systems FROM visits WHERE id = $1', [res.body.visitId]);
+    expect(visit.rows[0].has_multiple_systems).toBe(true);
+  });
+
   it('returns comparisonRequired when near-match address exists', async () => {
     const { token } = await seedDispatcherWithToken();
     await pool.query(
