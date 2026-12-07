@@ -227,14 +227,26 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 **No new failures** (Kristo's field report). **Pilot count: 2 of 5.**
 
-## Field test findings — 2026-12-05
+## Field test findings — Day 8 (2026-12-05)
 
-**Not pilot failures. Pilot count: 2 of 5.**
+**No new failures** (Kristo's field report). **Pilot count: 3 of 5.** R-SH-01 and R-SH-02 are design changes, not failures.
+
+**Passed:** R-SH-02 Report day share on the phone.
 
 | ID | Finding | Priority | Status | Reference |
 |---|---|---|---|---|
 | R-SH-01 | Reports gave no way to get the Report's text line (the server already generates it). Kristo runs the legacy app in parallel and pastes its line. **Compared** 4910 Little Metalmark (Dec 3) with the legacy line: same order, prices, total and punctuation; differs in the street suffix ("DRIVE" vs "DR"), the checklist finding "Disconnect box missing" (FieldOps only) and the case of the Other Fix text ("Missing" vs "missing"). **Decided (planner, 2026-12-05):** street and Other Fix text unchanged; checklist findings stay, separated by ", " like notes (" | " was the legacy CSV's; fixed `a29ac22`). The per-card Share (`dcc89ce`) is superseded by R-SH-02. | Medium | ✅ Closed 2026-12-05 (superseded by R-SH-02) | `shared/REPORT-TEXT.md` (Full sentence format) |
-| R-SH-02 | Design change (Kristo shares the whole day, not single Reports). Reports grouped by day (generation date, company time zone); each day header has the date, the count and one share icon. Day share: every Sent line of the day, one per line in generation order, cancelled calls included, then "Day total $X" (one request). Pending and correction-required Reports are not included and counted in the header. Per-card Share removed. | Medium | 🟢 Implemented 2026-12-05, deployed to the pilot; device QA pending | `fieldops/REPORTS-SPEC.md` (Days, Day share), `shared/REPORT-TEXT.md` (Day text) |
+| R-SH-02 | Design change (Kristo shares the whole day, not single Reports). Reports grouped by day (generation date, company time zone); each day header has the date, the count and one share icon. Day share: every Sent line of the day, one per line in generation order, cancelled calls included, then "Day total $X" (one request). Pending and correction-required Reports are not included and counted in the header. Per-card Share removed. | Medium | ✅ Closed 2026-12-05. Implemented `38cff12`; device QA passed 2026-12-05 | `fieldops/REPORTS-SPEC.md` (Days, Day share), `shared/REPORT-TEXT.md` (Day text) |
+
+## Field test findings — Day 9 (2026-12-07)
+
+**New field failure: the count restarts. Pilot count: 0 of 5.** No field activity on 2026-12-06.
+
+**Branch rule (planner, 2026-12-07):** during the pilot, `main` carries field-failure fixes only, because it is what the pilot deploys. Quick Charge Calc v3 (Weigh-In session) had landed on `main` on 2026-12-06; it was taken off `main` before this deploy and waits on `feat/calc-v3` for pilot exit and phone QA. The Weigh-In session works in its own worktree and branch (`~/Documents/fieldops-calc`, DB `fieldops_calc`), like Guided. Migration 040 belongs to `feat/calc-v3`; `main` continues at 041 (`FIRST-LAUNCH-RUNBOOK.md` §1). The shared dev DB `fieldops` no longer has 040's tables or ledger row; the 4 manufacturer rows 040 inserts already existed from migration 034, so none were removed.
+
+| ID | Finding | Priority | Status | Reference |
+|---|---|---|---|---|
+| D9-01 | Dispatch PDF review, 1015 Providence Landing (Trinity Signature, "Convert to propane"): "Check: no equipment line read" and no system selectors at all, so the equipment could not be entered by hand. The models were in the notes: "ML180UH110V60C// CK40HT-51/61// ML17KC2-060". **Root cause:** the review copied the extracted systems as they were (none) and drew the systems block only when there was at least one; PDF review had no "+ Add system". The server was not involved (Confirm already saves any systems sent). **Principle recorded:** extraction only suggests; the review form is always complete and editable. **Fixed:** the systems block is always shown; with none read, one empty system (indoor, outdoor, coil) plus "+ Add system", as in Manual Entry; systems added in review can be removed. Reading models inside the notes: second round item 25. | High | 🟢 Fixed 2026-12-07, deployed to the pilot; device QA pending | `dispatch/LOBBY-CALL-INTAKE-SPEC.md` (PDF route sheets), `dispatch/F5-SPEC.md` (Batch review), `tests/review-systems.test.js` |
 
 ## Future features (out of current scope)
 
@@ -280,6 +292,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 22. Dispatch (Guided handoff, 2026-12-03): edit an equipment's control type, stages and wiring profile. Not specified yet.
 23. PDF Intake (Guided handoff, 2026-12-03): match coils against the CHPEA catalog rows. After Guided merges into `main`. Not specified yet.
 24. Vendor manuals (planner, 2026-12-05): move `docs/Manuals/` to a folder outside both repos, and have Guided read it through a configurable path. Coordinate with the Guided session when Guided merges into `main`.
+25. PDF Intake (D9-01, 2026-12-07): the parser recognizes model lines inside the notes (e.g. "ML180UH110V60C// CK40HT-51/61// ML17KC2-060", "//"-separated) and suggests them as a system, flagged. Not specified yet.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
