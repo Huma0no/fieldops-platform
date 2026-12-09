@@ -502,6 +502,57 @@ describe('POST /api/dispatch/batch/:batchId/release-to-lobby', () => {
     const visits = await pool.query('SELECT status FROM visits WHERE batch_id = $1', [batchId]);
     for (const v of visits.rows) expect(v.status).toBe('in_lobby');
   });
+
+  // LOBBY-CALL-INTAKE-SPEC "Carry-over on release": both days are Chicago dates.
+  describe('carry-over of assigned calls by company date', () => {
+    afterEach(() => jest.useRealTimers());
+
+    async function seedVisit(status, batchId, createdAt, technicianId = null) {
+      const address = await pool.query(
+        'INSERT INTO addresses (id, street) VALUES (gen_random_uuid()::text, $1) RETURNING id',
+        [`${crypto.randomBytes(4).toString('hex')} CARRY ST`]
+      );
+      const visit = await pool.query(
+        `INSERT INTO visits (id, address_id, batch_id, status, technician_id, has_multiple_systems, is_deferred, created_at, updated_at)
+         VALUES (gen_random_uuid()::text, $1, $2, $3, $4, false, false, $5, $5) RETURNING id`,
+        [address.rows[0].id, batchId, status, technicianId, createdAt]
+      );
+      return visit.rows[0].id;
+    }
+
+    it.each([
+      ['release Sat 7 pm Chicago, call created Sat 10 am', '2026-03-08T01:00:00Z', '2026-03-07T16:00:00Z', false],
+      ['release Sun 11 pm Chicago, call created Sun 8 am', '2026-03-09T04:00:00Z', '2026-03-08T13:00:00Z', false],
+      ['release Sun 9 am Chicago, call created Sat 7 pm', '2026-03-08T14:00:00Z', '2026-03-08T01:00:00Z', true],
+      ['release Mon 00:30 Chicago, call created Sun 11 pm', '2026-03-09T05:30:00Z', '2026-03-09T04:00:00Z', true],
+    ])('%s', async (_label, releasedAt, createdAt, deferred) => {
+      const { token } = await seedDispatcherWithToken();
+      const batch = await pool.query(
+        `INSERT INTO pdf_batches (id, total_calls, skipped_count, status, created_at)
+         VALUES (gen_random_uuid()::text, 1, 0, 'in_review', $1) RETURNING id`,
+        [releasedAt]
+      );
+      await seedVisit('pending_review', batch.rows[0].id, releasedAt);
+      const { tech } = await seedTechnicianWithToken();
+      const assignedId = await seedVisit('assigned', null, createdAt, tech.id);
+
+      // Only Date is faked: the release reads its time from new Date().
+      jest.useFakeTimers({
+        now: new Date(releasedAt),
+        doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout',
+          'setInterval', 'clearInterval', 'queueMicrotask', 'hrtime', 'performance'],
+      });
+      const res = await request(app)
+        .post(`/api/dispatch/batch/${batch.rows[0].id}/release-to-lobby`)
+        .set('Authorization', `Bearer ${token}`);
+      jest.useRealTimers();
+
+      expect(res.status).toBe(200);
+      expect(res.body.releasedCount).toBe(1);
+      const row = await pool.query('SELECT is_deferred FROM visits WHERE id = $1', [assignedId]);
+      expect(row.rows[0].is_deferred).toBe(deferred);
+    });
+  });
 });
 
 // ── POST /api/dispatch/visits/create-manual ──────────────────────────────────

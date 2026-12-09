@@ -48,6 +48,10 @@ An unreleased batch (PDF or manual, still in review) is never left behind silent
 - **Discard** deletes the batch and its unreleased calls with their items and systems (hard delete: they were never released, so no record remains). Released calls are not touched.
 - This replaces the manual batch's browser-only restore of the session; the unconfirmed form in progress is still kept in the browser.
 
+### Carry-over on release (2026-12-09)
+
+Release to Lobby marks a call still `assigned` as carried over (`is_deferred`) when it was created on an earlier day than the release. Both days are company dates (`COMPANY_TIME_ZONE`, America/Chicago; a day runs 00:00–23:59:59): a release at 7 pm Chicago does not carry over calls created earlier that day, and a release the next morning does carry over a call created the evening before.
+
 ### Flujo de revisión
 
 El form de captura **es** la pantalla de revisión — no hay paso intermedio como en PDF (donde la AI extrae primero y el dispatcher revisa después). "Skip" no aplica a manual; su equivalente es "Descartar" antes de confirmar.

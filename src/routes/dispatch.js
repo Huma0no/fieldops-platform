@@ -5,6 +5,8 @@ const { requireRole } = require('../middleware/auth');
 const routeIntake = require('../services/routeIntake');
 const { findOrCreateAddress } = require('../helpers/address');
 const { createVisitWithSystems, validateCatalogSelections } = require('../helpers/visit');
+const { companyDateSql } = require('../helpers/payPeriod');
+const { COMPANY_TIME_ZONE } = require('./auth');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -208,7 +210,6 @@ router.post('/batch/:batchId/release-to-lobby', requireRole('owner', 'dispatcher
     }
 
     const now = new Date().toISOString();
-    const today = new Date().toISOString().slice(0, 10);
 
     const client = await pool.connect();
     try {
@@ -226,13 +227,13 @@ router.post('/batch/:batchId/release-to-lobby', requireRole('owner', 'dispatcher
         [batchId]
       );
 
-      // Mark all assigned visits from previous days as deferred
+      // Mark all assigned visits from previous company days as deferred
       await client.query(
         `UPDATE visits SET is_deferred = true, updated_at = $1
          WHERE status = 'assigned'
-           AND LEFT(created_at, 10) < $2
+           AND ${companyDateSql('created_at', '$2')} < ${companyDateSql('$1', '$2')}
            AND is_deferred = false`,
-        [now, today]
+        [now, COMPANY_TIME_ZONE]
       );
 
       await client.query('COMMIT');
