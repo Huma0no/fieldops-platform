@@ -18,7 +18,7 @@ async function validateCatalogSelections(queryable, { thermostat, accessories })
 
   for (const selection of selections) {
     const result = await queryable.query(
-      'SELECT item_name, category, default_price, tech_supplied FROM catalog_items WHERE item_name = $1',
+      'SELECT item_name, category, default_price, tech_supplied, multiplies_by_system_count FROM catalog_items WHERE item_name = $1',
       [selection.itemName]
     );
     const item = result.rows[0];
@@ -77,12 +77,13 @@ async function createVisitWithSystems(pool, { addressId, batchId, orderNumber, s
       );
     }
 
+    // Starts at the system count only when the item multiplies (D10-01, CATALOG.md).
     for (const itemName of resolvedAccessories) {
       const cat = resolved.get(`accessory:${itemName}`);
       await client.query(
         `INSERT INTO visit_items (visit_id, item_name, category, quantity, price, tech_supplied)
          VALUES ($1, $2, 'accessory', $3, $4, $5)`,
-        [visitId, itemName, systemList.length, cat.default_price, cat.tech_supplied]
+        [visitId, itemName, cat.multiplies_by_system_count ? systemList.length : 1, cat.default_price, cat.tech_supplied]
       );
     }
 

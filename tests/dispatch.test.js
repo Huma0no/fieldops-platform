@@ -238,6 +238,36 @@ describe('POST /api/dispatch/batch/:batchId/call/:index/confirm', () => {
     expect(systems.rows).toHaveLength(1);
   });
 
+  it('starts pre-identified accessories at the system count only when they multiply (D10-01)', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { batchId } = await parsePdf(token);
+    await pool.query(
+      `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied, multiplies_by_system_count)
+       VALUES ('HZ322', 'accessory', 30, true, false), ('Float Switch', 'accessory', 5, true, true)
+       ON CONFLICT (item_name) DO UPDATE SET multiplies_by_system_count = EXCLUDED.multiplies_by_system_count`
+    );
+
+    const res = await request(app)
+      .post(`/api/dispatch/batch/${batchId}/call/1/confirm`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        orderNumber: 'ORD-001', address: '5522 Dovish Brook Ln', city: 'Houston', state: 'TX', zip: '77001',
+        scheduledTime: '2026-12-08T09:00:00Z', workType: 'AC',
+        systems: [{ indoorModel: 'A' }, { indoorModel: 'B' }],
+        preIdentifiedAccessories: ['HZ322', 'Float Switch'],
+      });
+
+    expect(statusAndBody(res)).toMatchObject({ status: 200, body: { created: true } });
+    const items = await pool.query(
+      'SELECT item_name, quantity FROM visit_items WHERE visit_id = $1 ORDER BY item_name',
+      [res.body.visitId]
+    );
+    expect(items.rows).toEqual([
+      { item_name: 'Float Switch', quantity: 2 },
+      { item_name: 'HZ322', quantity: 1 },
+    ]);
+  });
+
   it('saves systems entered in review for a call with no equipment line read (D9-01)', async () => {
     const { token } = await seedDispatcherWithToken();
     const { batchId } = await parsePdf(token);
@@ -557,8 +587,8 @@ describe('POST /api/dispatch/visits/create-manual', () => {
     );
     expect(items.rows).toHaveLength(2);
     expect(items.rows.find(r => r.category === 'thermostat')).toMatchObject({ item_name: thermostat, quantity: 3 });
-    // 2 systems → accessory quantity = 2
-    expect(items.rows.find(r => r.category === 'accessory')).toMatchObject({ item_name: accessory, quantity: 2 });
+    // 2 systems, but the accessory does not multiply → quantity 1 (D10-01)
+    expect(items.rows.find(r => r.category === 'accessory')).toMatchObject({ item_name: accessory, quantity: 1 });
     const catalogItems = await pool.query(
       'SELECT item_name, category, default_price, tech_supplied FROM catalog_items WHERE item_name = ANY($1)',
       [[thermostat, accessory]]
@@ -626,8 +656,9 @@ describe('POST /api/dispatch/visits/create-manual', () => {
       [multiRes.body.visitId]
     );
     expect(multiItems.rows).toEqual([
-      { category: 'accessory', item_name: accessoryA, quantity: 2, price: 10 },
-      { category: 'accessory', item_name: accessoryB, quantity: 2, price: 35 },
+      // Not multiplying: once per call, whatever the system count (D10-01).
+      { category: 'accessory', item_name: accessoryA, quantity: 1, price: 10 },
+      { category: 'accessory', item_name: accessoryB, quantity: 1, price: 35 },
       { category: 'thermostat', item_name: thermostat, quantity: 2, price: null },
     ]);
 

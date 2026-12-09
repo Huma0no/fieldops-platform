@@ -31,6 +31,7 @@ Base services: AC · Heat · AC & Heat · Prestart · Drive Run · Cancel. Finis
 
 Governed by five combination rules:
 - **Multiplies** — a new line of this item starts at the visit's system count as its quantity (the real per-visit count, see `/docs/fieldops/workspace/SERVICE-MULTISYSTEM-SPEC.md`); the technician can raise or lower it. Every item is charged **unit price × quantity** (W2, 2026-11-19).
+  - **Charged once per call unless it multiplies (Kristo, 2026-12-08, D10-01):** zone boards (HZ322, Harmony, UT3000), Bypass and eBypass, FIN180P, FIN6-MD, AprilAire, F/A and Dehum start at quantity 1 on every call, whatever its system count (Multiplies off). Every way a line is created follows the Multiplies flag: the Workspace, the Workspace companions and Dispatch intake (pre-identified accessories). Which other accessories multiply is under review with Kristo (QA-TRACKER D10-01).
 - **Tech supplied** — the technician carries and charges the item from their own inventory.
 - **Custom price** — no fixed price; entered per visit (e.g. "Out of town fee", "Other").
 - **Companion items** — auto-activate when their parent item is selected.
