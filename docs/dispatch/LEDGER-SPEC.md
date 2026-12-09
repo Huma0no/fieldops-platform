@@ -16,7 +16,7 @@ States: `open` (accumulating) → `closed` (auto, totals locked) → `paid` (che
 
 ### Week assignment
 
-A visit belongs to the week whose dates contain its completion date in the company time zone (`COMPANY_TIME_ZONE`, America/Chicago). Both `week_start` and `week_end` are included: Monday 00:00 through Sunday 23:59:59 Chicago time, on either side of a DST change. The UTC date of `completed_at` is never used. The same rule applies wherever a visit is placed in a week: the close (manual and automatic), the open corrections it expires, and the source week of a correction.
+A visit belongs to the week whose dates contain its completion date in the company time zone (`COMPANY_TIME_ZONE`, America/Chicago). Both `week_start` and `week_end` are included: Monday 00:00 through Sunday 23:59:59 Chicago time, on either side of a DST change. The UTC date of `completed_at` is never used. The same rule applies wherever a visit is placed in a week: the close (manual and automatic), the open corrections it expires, the source week of a correction, and the week's price anomalies.
 
 ## Money In
 

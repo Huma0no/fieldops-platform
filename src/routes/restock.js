@@ -2,6 +2,8 @@ const crypto = require('crypto');
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
+const { completedInWeekSql } = require('../helpers/payPeriod');
+const { COMPANY_TIME_ZONE } = require('./auth');
 
 const router = express.Router();
 
@@ -99,15 +101,14 @@ router.get('/pay-periods/:id/anomalies', requireRole('owner', 'dispatcher'), asy
        JOIN visits v ON v.id = vi.visit_id
        JOIN catalog_items ci ON ci.item_name = vi.item_name
        WHERE v.status IN ('completed', 'temporarily', 'cancelled')
-         AND v.completed_at >= $1
-         AND v.completed_at <= $2
+         AND ${completedInWeekSql('v.completed_at', '$1', '$2', '$3')}
          AND (ci.expected_price_min IS NOT NULL OR ci.expected_price_max IS NOT NULL)
          AND (
            (ci.expected_price_min IS NOT NULL AND vi.price < ci.expected_price_min)
            OR
            (ci.expected_price_max IS NOT NULL AND vi.price > ci.expected_price_max)
          )`,
-      [week_start, week_end]
+      [week_start, week_end, COMPANY_TIME_ZONE]
     );
 
     res.json(result.rows.map((r) => ({

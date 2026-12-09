@@ -286,6 +286,33 @@ describe('GET /api/dispatch/pay-periods/:id/anomalies', () => {
     expect(anomaly).toBeUndefined();
   });
 
+  // LEDGER-SPEC "Week assignment": the Chicago completion date decides the week.
+  it.each([
+    ['Saturday 7 pm Chicago (already Sunday UTC)', '2026-03-08T01:00:00Z', true],
+    ['Sunday 11 pm Chicago, the week\'s last day (already Monday UTC)', '2026-03-09T04:00:00Z', true],
+    ['Sunday 11 pm Chicago the day before the week', '2026-03-02T05:00:00Z', false],
+  ])('week assignment: %s', async (_label, completedAt, flagged) => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken();
+    const itemName = `ITEM-${crypto.randomBytes(4).toString('hex')}`;
+    await seedCatalogItem(itemName, { techSupplied: true, expectedPriceMin: 40, expectedPriceMax: 60 });
+    const periodId = await seedPayPeriod('2026-03-02', '2026-03-08');
+    const { visitId } = await seedCompletedVisit({ technicianId: tech.id });
+    await pool.query('UPDATE visits SET completed_at = $1 WHERE id = $2', [completedAt, visitId]);
+    await pool.query(
+      `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
+       VALUES (gen_random_uuid()::text, $1, $2, 'accessory', 1, 20, true)`,
+      [visitId, itemName]
+    );
+
+    const res = await request(app)
+      .get(`/api/dispatch/pay-periods/${periodId}/anomalies`)
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.some((a) => a.visitId === visitId)).toBe(flagged);
+  });
+
   it('returns 404 for unknown pay period', async () => {
     const { token } = await seedDispatcherWithToken();
 
