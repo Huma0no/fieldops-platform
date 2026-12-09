@@ -35,3 +35,33 @@ describe('Other from Dispatch', () => {
     expect(draft._items[0].price).toBe(0)
   })
 })
+
+// ACC-SPEC: × on an Other line removes that line only.
+describe('Removing one Other line', () => {
+  let drafts
+
+  beforeAll(async () => {
+    drafts = await import('../frontend/pwa/src/lib/workspace-visit.mjs')
+  })
+
+  it('keeps the other Other lines and the rest of the visit', () => {
+    const draft = { _items: [
+      { id: 'o-1', item_name: 'Other', category: 'accessory', description: null, quantity: 1, price: 0 },
+      { id: 'o-2', item_name: 'Other', category: 'accessory', description: 'Wire nut', quantity: 1, price: 15 },
+      { id: 'h-1', item_name: 'HZ322', category: 'accessory', quantity: 1, price: 250 },
+    ] }
+    drafts.removeLocalVisitDraftItem(draft, 'o-1')
+    expect(draft._items.map(item => item.id)).toEqual(['o-2', 'h-1'])
+    expect(draft.dirty).toBe(true)
+  })
+
+  it('still removes a non-repeatable item by name', () => {
+    const draft = { _items: [
+      { id: 'h-1', item_name: 'HZ322', category: 'accessory', quantity: 1, price: 250 },
+      { id: 'h-2', item_name: 'HZ322', category: 'accessory', quantity: 1, price: 250 },
+      { id: 'o-1', item_name: 'Other', category: 'accessory', description: 'Adapter', quantity: 1, price: 20 },
+    ] }
+    drafts.removeLocalVisitDraftItem(draft, 'h-1')
+    expect(draft._items.map(item => item.id)).toEqual(['o-1'])
+  })
+})

@@ -258,9 +258,12 @@ export function removeLocalVisitDraftItem (draft, itemId, itemRelations = []) {
       .filter(relation => relation.item_name === selected.item_name && relation.relation_type === 'companion')
       .map(relation => relation.related_item_name),
   ])
-  draft._items = (draft._items ?? []).filter(item => !removedNames.has(item.item_name))
+  const removedItems = [...removedNames]
+  // "Other" / "Other Fix" lines are separate lines (W2): remove this one only.
+  if (REPEATABLE_ITEM_NAMES.has(selected.item_name)) removedNames.delete(selected.item_name)
+  draft._items = (draft._items ?? []).filter(item => item.id !== selected.id && !removedNames.has(item.item_name))
   markSelectionChanged(draft)
-  return { removedItems: [...removedNames] }
+  return { removedItems }
 }
 
 export function setLocalVisitDraftItemQuantity (draft, itemId, quantity) {
