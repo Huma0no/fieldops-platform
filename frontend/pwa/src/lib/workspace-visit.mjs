@@ -272,6 +272,23 @@ export function setLocalVisitDraftItemQuantity (draft, itemId, quantity) {
   return true
 }
 
+// INV-02: an "Other" from Dispatch intake arrives at $0 with no description;
+// the technician sets its price in the field (ACC-SPEC, Other from Dispatch).
+export function isUnpricedOther (item) {
+  return item?.item_name === 'Other' && Number(item.price ?? 0) === 0 && !item.description
+}
+
+// Replaces one line's price and description in place: the same line, same
+// quantity. Other lines with the same name are untouched.
+export function setLocalVisitDraftItemPrice (draft, itemId, { price, description = null }) {
+  const selected = (draft._items ?? []).find(item => item.id === itemId)
+  if (!selected) return false
+  selected.price = price
+  selected.description = description
+  markSelectionChanged(draft)
+  return true
+}
+
 // Cancel is a local draft mode until Generate Report is delivered. It clears
 // work that cannot accompany a cancelled visit, while retaining the separate
 // Notes and Checklist justification records.

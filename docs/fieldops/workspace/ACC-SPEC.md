@@ -1,7 +1,7 @@
 # Accessories
 
-**Version:** 2.0
-**Date:** 2026-11-19
+**Version:** 2.1
+**Date:** 2026-12-09 (2.1: Other from Dispatch)
 **Status:** Closed design — template layout built in W2 (authorized by `docs/plans/CC-PROMPT-workspace-pass.md` §2 and `docs/plans/CC-REPLY-W0-workspace.md`).
 
 ## Purpose
@@ -28,6 +28,8 @@ Search, then the full catalog (companions ride with their board, except **EEV Wi
 - **Add** — shows the tile on this call only (and selects it; a group tile opens).
 - **★** — keeps the tile in the template permanently ("suggested" → "yours").
 - **+ Other** — description + $ + ✓. Every ✓ adds a new line: several Others per visit, each with its own description and price. Accessory Others are **TECH SUPPLIED** and never enter the catalog.
+
+**Other from Dispatch (INV-02, Kristo, 2026-12-09):** an "Other" selected at Dispatch intake arrives at $0 with no description. Its line shows **$ — set price**; tapping it opens the same description + $ form, and ✓ replaces that line (same quantity) with the description and price entered.
 
 ## Sub-options
 

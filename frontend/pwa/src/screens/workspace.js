@@ -39,11 +39,13 @@ import {
   migrateLegacyConfirmedCancelMode,
   missingServiceSystems,
   normalizeServiceState,
+  isUnpricedOther,
   removeLocalVisitDraftItem,
   resetSystemService,
   serviceRowsFromState,
   serviceStateFromRows,
   setDriveRun,
+  setLocalVisitDraftItemPrice,
   setLocalVisitDraftItemQuantity,
   systemNumbersOf,
   systemServiceName,
@@ -1252,8 +1254,21 @@ function buildCustomLine (line, locked) {
     name.append(' ', badge)
   }
   const right = document.createElement('div'); right.className = 'ws-chip-right'
-  const price = document.createElement('span'); price.className = 'ws-chip-price'
-  price.textContent = formatPrice(Number(line.price ?? 0) * (line.quantity ?? 1))
+  let price
+  if (isUnpricedOther(line)) {
+    // INV-02: an Other from Dispatch arrives at $0; the technician prices it
+    // here, replacing this line only (ACC-SPEC, Other from Dispatch).
+    price = document.createElement('button'); price.type = 'button'
+    price.className = 'ws-chip-price ws-chip-price--set'
+    price.textContent = '$ — set price'
+    price.disabled = locked
+    price.addEventListener('click', () => showCustomPriceModal(entry ?? line, ({ price: value, description }) => {
+      if (setLocalVisitDraftItemPrice(visit, line.id, { price: value, description })) afterItemChange(sectionIdForCategory(line.category))
+    }))
+  } else {
+    price = document.createElement('span'); price.className = 'ws-chip-price'
+    price.textContent = formatPrice(Number(line.price ?? 0) * (line.quantity ?? 1))
+  }
   const del = document.createElement('button'); del.className = 'ws-chip-del'; del.textContent = '×'
   del.disabled = locked
   del.setAttribute('aria-label', `Remove ${name.textContent}`)
@@ -2100,6 +2115,7 @@ function injectStyles () {
   .ws-chip-name{font-size:var(--text-sm);font-weight:600;color:var(--fo-ink);}
   .ws-chip-right{display:flex;align-items:center;gap:var(--space-2);}
   .ws-chip-price{font-size:var(--text-sm);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);}
+  .ws-chip-price--set{border:1px dashed var(--fo-accent-deep);background:none;border-radius:6px;padding:4px 8px;color:var(--fo-accent-deep);font-weight:700;cursor:pointer;}
   /* Acc + Fix template layout (W2) */
   .ws-tpl-bar{display:flex;align-items:center;gap:8px;margin:0 2px;font-family:var(--fo-font-mono);font-size:var(--text-xs);color:var(--fo-ink-soft);}
   .ws-tpl-text{flex:1;}
