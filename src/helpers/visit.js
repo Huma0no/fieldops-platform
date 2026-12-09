@@ -18,7 +18,7 @@ async function validateCatalogSelections(queryable, { thermostat, accessories })
 
   for (const selection of selections) {
     const result = await queryable.query(
-      'SELECT item_name, category, default_price, tech_supplied, multiplies_by_system_count FROM catalog_items WHERE item_name = $1',
+      'SELECT item_name, category, default_price, tech_supplied, multiplies_by_system_count, custom_price FROM catalog_items WHERE item_name = $1',
       [selection.itemName]
     );
     const item = result.rows[0];
@@ -83,7 +83,10 @@ async function createVisitWithSystems(pool, { addressId, batchId, orderNumber, s
       await client.query(
         `INSERT INTO visit_items (visit_id, item_name, category, quantity, price, tech_supplied)
          VALUES ($1, $2, 'accessory', $3, $4, $5)`,
-        [visitId, itemName, cat.multiplies_by_system_count ? systemList.length : 1, cat.default_price, cat.tech_supplied]
+        // Intake has no price field: an unpriced custom-price item ("Other")
+        // is saved at $0 and priced in the field (INV-02, CATALOG.md).
+        [visitId, itemName, cat.multiplies_by_system_count ? systemList.length : 1,
+         cat.default_price ?? (cat.custom_price ? 0 : null), cat.tech_supplied]
       );
     }
 
