@@ -16,6 +16,7 @@
 import { api }        from '../../../shared/api.js'
 import { priceVisit } from '../../../shared/pricing.mjs'
 import { keepPhoto, uploadPendingPhotos } from '../lib/photo-upload.mjs'
+import { isImageFile, photoLocation, photoLocationNote } from '../lib/photo-location.mjs'
 import { deleteLocalPhotos, getActiveTechnicianId, getCatalog, getLocalVisitDraft, saveLocalVisitDraft } from '../lib/db.js'
 import { createCompletionSnapshot, createPendingCompletionSubmission, deliverWithoutBlocking } from '../lib/completion-submission.mjs'
 import { isCancelJustificationMissing } from '../lib/cancel-justification.mjs'
@@ -1677,6 +1678,8 @@ function buildWeighInPanel (systemNum) {
   ;['SCALE', 'FAN'].forEach(tag => {
     const btn = document.createElement('button'); btn.className='ws-item-btn'; btn.textContent=tag
     if (visit._weighInPhotos?.[`${systemNum}-${tag}`]) btn.classList.add('ws-item-btn--active')
+    const last = [...(visit.evidenceRefs ?? [])].reverse().find(ref => ref.tag === tag && Number(ref.systemNumber) === Number(systemNum))
+    showPhotoLocationNote(btn, last?.locationSource ?? (last?.noLocation ? 'missing' : null))
     btn.addEventListener('click', () => captureWeighInPhoto(tag, systemNum, btn))
     photoGrid.appendChild(btn)
   })
@@ -1685,22 +1688,20 @@ function buildWeighInPanel (systemNum) {
   return panel
 }
 
-async function captureWeighInPhoto (tag, systemNum, btn) {
-  const input = document.createElement('input')
-  input.type='file'; input.accept='image/*'; input.capture='environment'
-  input.addEventListener('change', async () => {
-    const file = input.files[0]; if (!file) return
+function captureWeighInPhoto (tag, systemNum, btn) {
+  pickPhoto(`${tag} photo`, async (file) => {
     btn.classList.add('ws-item-btn--active')
+    const coords = await photoGps(tag, file)
     const compressed = await compressImage(file)
     const category = tag === 'SCALE' ? 'weigh_in_scale' : 'fan_speed'
-    const coords = await photoGps(tag, file)
     try {
       const ref = await keepPhoto({
         visitId: visit.id, technicianId: getActiveTechnicianId() ?? visit.technicianId,
         blob: compressed, fileName: file.name, tag, category, systemNumber: Number(systemNum),
         street: visit.address?.street, lat: coords?.lat ?? null, lon: coords?.lon ?? null,
       })
-      visit.evidenceRefs = [...(visit.evidenceRefs ?? []), coords ? ref : { ...ref, noLocation: true }]
+      visit.evidenceRefs = [...(visit.evidenceRefs ?? []), coords ? { ...ref, locationSource: coords.source } : { ...ref, noLocation: true }]
+      showPhotoLocationNote(btn, coords?.source ?? 'missing')
       visit._photoCount = (visit._photoCount ?? 0) + 1
       visit._weighInPhotos = visit._weighInPhotos ?? {}
       visit._weighInPhotos[`${systemNum}-${tag}`] = true
@@ -1708,7 +1709,53 @@ async function captureWeighInPhoto (tag, systemNum, btn) {
       void uploadPendingPhotos()
     } catch (err) { console.error('Weigh-in photo could not be saved:', err); btn.classList.remove('ws-item-btn--active') }
   })
-  input.click()
+}
+
+// The source of a SCALE/FAN photo's location, under its button.
+function showPhotoLocationNote (btn, source) {
+  btn.querySelector('.ws-photo-loc')?.remove()
+  const text = photoLocationNote(source)
+  if (!text) return
+  const note = document.createElement('span'); note.className = 'ws-photo-loc'; note.textContent = text
+  btn.appendChild(note)
+}
+
+// Every photo button: Camera, or Choose file (the file picker keeps EXIF GPS,
+// which Android's photo picker strips). Only images are kept.
+function pickPhoto (title, onFile) {
+  const overlay = makeOverlay()
+  const modal = makeModal(title)
+  const open = (fromFile) => {
+    overlay.remove()
+    const input = document.createElement('input')
+    input.type = 'file'
+    if (fromFile) input.accept = '*/*'
+    else { input.accept = 'image/*'; input.capture = 'environment' }
+    input.addEventListener('change', () => {
+      const file = input.files[0]; if (!file) return
+      if (!isImageFile(file)) { showNotAPhoto(file.name); return }
+      onFile(file)
+    })
+    input.click()
+  }
+  modal.appendChild(makeActions([
+    { label: 'Cancel', cls: 'secondary', fn: () => overlay.remove() },
+    { label: 'Choose file', cls: 'secondary', fn: () => open(true) },
+    { label: 'Camera', cls: 'primary', fn: () => open(false) },
+  ]))
+  overlay.appendChild(modal)
+  document.getElementById('ws-screen')?.appendChild(overlay)
+}
+
+function showNotAPhoto (fileName) {
+  const overlay = makeOverlay()
+  const modal = makeModal('Not a photo')
+  const note = document.createElement('p'); note.className = 'ws-modal-note'
+  note.textContent = `${fileName} is not an image. Choose a photo file.`
+  modal.appendChild(note)
+  modal.appendChild(makeActions([{ label: 'OK', cls: 'primary', fn: () => overlay.remove() }]))
+  overlay.appendChild(modal)
+  document.getElementById('ws-screen')?.appendChild(overlay)
 }
 
 function buildStartupChecklistSection () {
@@ -1754,11 +1801,8 @@ function buildChecklistItemRow (item) {
   return wrap
 }
 
-async function captureStartupItemPhoto (itemKey, btn) {
-  const input = document.createElement('input')
-  input.type='file'; input.accept='image/*'; input.capture='environment'
-  input.addEventListener('change', async () => {
-    const file = input.files[0]; if (!file) return
+function captureStartupItemPhoto (itemKey, btn) {
+  pickPhoto('Add photo', async (file) => {
     const compressed = await compressImage(file)
     try {
       const ref = await keepPhoto({
@@ -1776,7 +1820,6 @@ async function captureStartupItemPhoto (itemKey, btn) {
       void uploadPendingPhotos()
     } catch (err) { console.error('Checklist photo could not be saved:', err) }
   })
-  input.click()
 }
 
 function buildNotesSection () {
@@ -1823,25 +1866,22 @@ async function compressImage (file, maxPx=1600, quality=0.8) {
   })
 }
 
-async function getGpsFromPhoto (file) {
-  try {
-    // Bundled with the app (precached), so it also works offline.
-    const exifr = await import('../vendor/exifr-lite.mjs')
-    const result = await exifr.gps(file)
-    if (result?.latitude && result?.longitude) {
-      return { lat: result.latitude.toFixed(6), lon: result.longitude.toFixed(6) }
-    }
-  } catch {}
-  return null
-}
-
 // SCALE and FAN photos carry GPS (embedded by the server on upload): the
-// photo's own EXIF, else the phone's location. Without either the photo is
-// kept and the Report warns "without location" — it never blocks.
+// original file's EXIF, else the phone's location now. Without either the
+// photo is kept and the Report warns "without location" — it never blocks.
 async function photoGps (tag, file) {
   if (tag !== 'SCALE' && tag !== 'FAN') return null
-  const fromPhoto = await getGpsFromPhoto(file)
-  return fromPhoto ?? (gps.lat ? { lat: gps.lat, lon: gps.lon } : null)
+  return photoLocation(file, { phonePosition: currentPhonePosition })
+}
+
+// A fresh reading, not an earlier stored one; none when location was skipped.
+function currentPhonePosition () {
+  if (!navigator.geolocation || gps.denied) return null
+  return new Promise(resolve => navigator.geolocation.getCurrentPosition(
+    pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+    () => resolve(null),
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+  ))
 }
 
 function loadGpsState () {
@@ -2134,6 +2174,7 @@ function injectStyles () {
   .ws-btn-grid{display:flex;flex-wrap:wrap;gap:8px;}
   .ws-btn-grid--modifiers{margin-top:-4px;}
   .ws-item-btn{flex:1;min-width:72px;padding:10px;border-radius:var(--fo-radius-sm);border:none;background:var(--fo-tile);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink);font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:500;cursor:pointer;text-align:center;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .ws-photo-loc{font-size:var(--text-xs);font-weight:400;color:var(--fo-ink-soft);line-height:1.2;}
   .ws-item-btn:disabled{opacity:.35;cursor:not-allowed;}
   .ws-item-btn--active{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);}
   .ws-item-btn--ac{box-shadow:var(--fo-shadow-inset),0 0 0 2px var(--fo-blue-glow);color:var(--fo-blue);}
