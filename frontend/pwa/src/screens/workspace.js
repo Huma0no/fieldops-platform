@@ -1262,9 +1262,7 @@ function buildCustomLine (line, locked) {
     price.className = 'ws-chip-price ws-chip-price--set'
     price.textContent = '$ — set price'
     price.disabled = locked
-    price.addEventListener('click', () => showCustomPriceModal(entry ?? line, ({ price: value, description }) => {
-      if (setLocalVisitDraftItemPrice(visit, line.id, { price: value, description })) afterItemChange(sectionIdForCategory(line.category))
-    }))
+    price.addEventListener('click', () => openOtherPriceForm(line))
   } else {
     price = document.createElement('span'); price.className = 'ws-chip-price'
     price.textContent = formatPrice(Number(line.price ?? 0) * (line.quantity ?? 1))
@@ -1279,6 +1277,15 @@ function buildCustomLine (line, locked) {
   right.append(price, del)
   row.append(name, right)
   return row
+}
+
+// The description + $ form for an unpriced Other; ✓ replaces that line only.
+function openOtherPriceForm (line, then = () => {}) {
+  const entry = catalogItems.find(item => item.item_name === line.item_name)
+  showCustomPriceModal(entry ?? line, ({ price, description }) => {
+    if (setLocalVisitDraftItemPrice(visit, line.id, { price, description })) afterItemChange(sectionIdForCategory(line.category))
+    then()
+  })
 }
 
 // +Add sheet: search, the full catalog with price and usage, Add (this call
@@ -1905,7 +1912,31 @@ async function openGenerateModal () {
       return
     }
   }
+  const unpricedOther = (visit._items ?? []).find(isUnpricedOther)
+  if (unpricedOther) { showUnpricedOtherPrompt(unpricedOther); return }
   openGenerateModalDirect().catch(err => console.error('Could not open the report review:', err))
+}
+
+// INV-02: an Other from Dispatch still at $0 has no description, which the
+// server rejects. Only Set price or Remove line; then Generate Report goes on.
+function showUnpricedOtherPrompt (line) {
+  const overlay = makeOverlay()
+  const modal = makeModal('Other without a price')
+  const note = document.createElement('p'); note.className = 'ws-modal-note'
+  note.textContent = 'An "Other" from Dispatch has no description or price. Set its price, or remove the line, to generate this report.'
+  const resume = () => { openGenerateModal().catch(err => console.error('Could not open the report review:', err)) }
+  modal.appendChild(note)
+  modal.appendChild(makeActions([
+    { label: 'Remove line', cls: 'secondary', fn: () => {
+      overlay.remove()
+      removeLocalVisitDraftItem(visit, line.id, itemRelations)
+      afterItemChange(sectionIdForCategory(line.category))
+      resume()
+    } },
+    { label: 'Set price', cls: 'primary', fn: () => { overlay.remove(); openOtherPriceForm(line, resume) } },
+  ]))
+  overlay.appendChild(modal)
+  document.getElementById('ws-screen')?.appendChild(overlay)
 }
 
 // Leaving Weigh-In with missing data: informational, never blocking.
