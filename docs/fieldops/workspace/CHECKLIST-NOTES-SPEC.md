@@ -31,7 +31,7 @@ Single unified list, all items always visible and expanded — no categories, no
 | Gas Pipes/Tubing at Furnace | "Gas pipes/Tubing at furnace missing" |
 | Gas Valve | *(not included in report text)* |
 
-Selecting "No" on any item reveals an inline photo upload for that item. Scale/Fan photos are **not** part of the checklist — each pair lives per-system, inside `/docs/fieldops/workspace/WEIGHIN-SPEC.md` only.
+Selecting "No" on any item reveals an inline photo upload for that item: **Camera** or **Choose file** (any photo already on the phone; a file that is not an image is refused with a message), as for every photo button (`/docs/shared/PHOTOS-GPS-INTEGRATIONS.md`, 2026-12-09). Scale/Fan photos are **not** part of the checklist — each pair lives per-system, inside `/docs/fieldops/workspace/WEIGHIN-SPEC.md` only.
 
 Photo filename slug format: `{ADDRESS}_{TAG}_SYS{N}` — generated automatically by the backend.
 
