@@ -80,6 +80,36 @@ describe('GET /api/dispatch/restock-report', () => {
     expect(entry.totalConsumed).toBe(3);
   });
 
+  // RESTOCK-INVENTORY-SPEC "Date range": company dates, both ends included.
+  it.each([
+    ['Saturday 7 pm Chicago (already Sunday UTC)', '2026-03-08T01:00:00Z', false],
+    ['Sunday daytime', '2026-03-08T19:00:00Z', true],
+    ['Sunday 11 pm Chicago, the last day (already Monday UTC)', '2026-03-09T04:00:00Z', true],
+    ['Monday 00:30 Chicago, the day after', '2026-03-09T05:30:00Z', false],
+  ])('range Sunday 2026-03-08 only: %s', async (_label, completedAt, counted) => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken();
+    const itemName = `ITEM-${crypto.randomBytes(4).toString('hex')}`;
+    await seedCatalogItem(itemName);
+    const visitId = await seedCompletedVisitWithItem(tech.id, itemName, 3, 50);
+    await pool.query('UPDATE visits SET completed_at = $1 WHERE id = $2', [completedAt, visitId]);
+
+    const res = await request(app)
+      .get('/api/dispatch/restock-report?dateFrom=2026-03-08&dateTo=2026-03-08')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.items.some((i) => i.itemName === itemName)).toBe(counted);
+  });
+
+  it('returns 400 for a date that is not YYYY-MM-DD', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const res = await request(app)
+      .get('/api/dispatch/restock-report?dateFrom=2026-3-8&dateTo=2026-03-08')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(400);
+  });
+
   it('returns 403 for technician role', async () => {
     const { token } = await seedTechnicianWithToken();
 

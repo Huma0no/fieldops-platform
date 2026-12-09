@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
-const { completedInWeekSql } = require('../helpers/payPeriod');
+const { companyDateSql, completedInWeekSql } = require('../helpers/payPeriod');
 const { COMPANY_TIME_ZONE } = require('./auth');
 
 const router = express.Router();
@@ -11,16 +11,22 @@ const router = express.Router();
 router.get('/restock-report', requireRole('owner', 'dispatcher'), async (req, res, next) => {
   try {
     const { dateFrom, dateTo } = req.query;
+    for (const date of [dateFrom, dateTo]) {
+      if (date && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
+        return res.status(400).json({ error: 'dateFrom and dateTo must be YYYY-MM-DD' });
+      }
+    }
     const conditions = [`v.status IN ('completed', 'temporarily', 'cancelled')`, `vi.tech_supplied = true`];
-    const params = [];
+    const params = dateFrom || dateTo ? [COMPANY_TIME_ZONE] : [];
+    const completedDate = companyDateSql('v.completed_at', '$1');
 
     if (dateFrom) {
       params.push(dateFrom);
-      conditions.push(`v.completed_at >= $${params.length}`);
+      conditions.push(`${completedDate} >= $${params.length}::date`);
     }
     if (dateTo) {
       params.push(dateTo);
-      conditions.push(`v.completed_at <= $${params.length}`);
+      conditions.push(`${completedDate} <= $${params.length}::date`);
     }
 
     const where = `WHERE ${conditions.join(' AND ')}`;
