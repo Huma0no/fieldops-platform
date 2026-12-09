@@ -248,6 +248,14 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 |---|---|---|---|---|
 | D9-01 | Dispatch PDF review, 1015 Providence Landing (Trinity Signature, "Convert to propane"): "Check: no equipment line read" and no system selectors at all, so the equipment could not be entered by hand. The models were in the notes: "ML180UH110V60C// CK40HT-51/61// ML17KC2-060". **Root cause:** the review copied the extracted systems as they were (none) and drew the systems block only when there was at least one; PDF review had no "+ Add system". The server was not involved (Confirm already saves any systems sent). **Principle recorded:** extraction only suggests; the review form is always complete and editable. **Fixed:** the systems block is always shown; with none read, one empty system (indoor, outdoor, coil) plus "+ Add system", as in Manual Entry; systems added in review can be removed. Reading models inside the notes: second round item 25. | High | 🟢 Fixed 2026-12-07, deployed to the pilot; device QA pending | `dispatch/LOBBY-CALL-INTAKE-SPEC.md` (PDF route sheets), `dispatch/F5-SPEC.md` (Batch review), `tests/review-systems.test.js` |
 
+## Field test findings — Day 10 (2026-12-08)
+
+**New field failure (billing): the count restarts. Pilot count: 0 of 5.**
+
+| ID | Finding | Priority | Status | Reference |
+|---|---|---|---|---|
+| D10-01 | 5522 Dovish Brook Ln, 2 systems: HZ322 charged ×2 ($60), total $180; correct per Kristo: HZ322 ×1 $30, Float Switch ×2 $10, Weigh-in ×2 $20, total $150. The text line printed unit prices ("2 HZ322 zone board $30", "2 Float Switch $5", "2 weigh-in data $10"), so its lines summed to $135. **Root cause (a):** not the catalog (pilot HZ322 has Multiplies off) but Dispatch intake: pre-identified accessories were created at quantity = system count, ignoring the Multiplies flag (HZ322 and Float Switch on this call came from intake). **Root cause (b):** the report text printed each item's unit price, not unit × quantity. **Fixed:** intake follows the Multiplies flag; the text line prints line amounts, so the lines add up to the total (`CATALOG.md` Accessories, `REPORT-TEXT.md` Item amounts). **Catalog review (pilot, read-only):** 8 accessories have Tech supplied ≠ Multiplies: DAPC, HZ322, Harmony, UT3000, Other (tech, once) and EEV Wire, Trane Harness, Weight-In-Data (not tech, multiply). Read literally, "only Tech-Supplied multiply" would charge Weigh-in once, against Kristo's correct ticket; no flag changed, waiting for Kristo. **Pilot data (read-only):** of 5 calls with 2+ systems, only 5522 Dovish Brook changes ($180 → $150); proposed as a Dispatch Correction (HZ322 quantity 2 → 1), not applied. | High | 🟢 Fixed 2026-12-08 (not yet deployed); correction and catalog review wait for Kristo | `shared/CATALOG.md`, `shared/REPORT-TEXT.md`, `tests/report.test.js`, `tests/dispatch.test.js` |
+
 ## Future features (out of current scope)
 
 | ID | Feature | Reference |
@@ -293,6 +301,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 23. PDF Intake (Guided handoff, 2026-12-03): match coils against the CHPEA catalog rows. After Guided merges into `main`. Not specified yet.
 24. Vendor manuals (planner, 2026-12-05): move `docs/Manuals/` to a folder outside both repos, and have Guided read it through a configurable path. Coordinate with the Guided session when Guided merges into `main`.
 25. PDF Intake (D9-01, 2026-12-07): the parser recognizes model lines inside the notes (e.g. "ML180UH110V60C// CK40HT-51/61// ML17KC2-060", "//"-separated) and suggests them as a system, flagged. Not specified yet.
+26. Reports downloads (planner, 2026-12-07 note): name the JSON and ZIP files by address (e.g. `4910-LITTLE-METALMARK-DR_photos.zip`) instead of `report-<id>`. Not specified yet.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
