@@ -269,6 +269,56 @@ describe('POST /api/dispatch/pay-periods/close', () => {
     expect(statusById[alreadyAppliedId]).toBe('applied');
   });
 
+  // LEDGER-SPEC "Week assignment": the completion date in America/Chicago
+  // decides the week, Monday 00:00 through Sunday 23:59:59 inclusive.
+  // Week 2026-03-02..03-08 contains the spring DST change (Sun Mar 8, 02:00);
+  // week 2026-10-26..11-01 contains the fall one (Sun Nov 1, 02:00).
+  it.each([
+    ['Sunday daytime (after the spring DST change)', '2026-03-02', '2026-03-08', '2026-03-08T19:00:00Z', true],
+    ['Saturday 7 pm Chicago (already Sunday UTC)', '2026-03-02', '2026-03-08', '2026-03-08T01:00:00Z', true],
+    ['Sunday 11 pm Chicago (already Monday UTC)', '2026-03-02', '2026-03-08', '2026-03-09T04:00:00Z', true],
+    ['Monday 00:30 Chicago, first day of the week', '2026-03-02', '2026-03-08', '2026-03-02T06:30:00Z', true],
+    ['Sunday 11 pm Chicago the day before the week', '2026-03-02', '2026-03-08', '2026-03-02T05:00:00Z', false],
+    ['Monday 00:30 Chicago after the spring DST change, next week', '2026-03-02', '2026-03-08', '2026-03-09T05:30:00Z', false],
+    ['Sunday 11:30 pm Chicago after the fall DST change', '2026-10-26', '2026-11-01', '2026-11-02T05:30:00Z', true],
+  ])('week assignment: %s', async (_label, weekStart, weekEnd, completedAt, counted) => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken();
+    const periodId = await seedPayPeriod(weekStart, weekEnd);
+    await seedVisitInPeriod(tech.id, completedAt, 200);
+
+    const res = await request(app)
+      .post('/api/dispatch/pay-periods/close')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ periodId });
+
+    expect(res.status).toBe(200);
+    const line = res.body.lines.find((l) => l.technicianId === tech.id);
+    expect(line?.grossAmount ?? 0).toBe(counted ? 200 : 0);
+  });
+
+  it('expires an open correction on a visit completed Saturday 7 pm Chicago in the closing week', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken();
+    const periodId = await seedPayPeriod('2026-03-02', '2026-03-08');
+    const visitId = await seedVisitInPeriod(tech.id, '2026-03-08T01:00:00Z', 200);
+    const correctionId = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO corrections (id, visit_id, initiator_id, origin, request_message, status, requested_at)
+       VALUES ($1, $2, $3, 'technician_requested', 'msg', 'open', $4)`,
+      [correctionId, visitId, tech.id, new Date().toISOString()]
+    );
+
+    const res = await request(app)
+      .post('/api/dispatch/pay-periods/close')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ periodId });
+
+    expect(res.status).toBe(200);
+    const row = await pool.query('SELECT status FROM corrections WHERE id = $1', [correctionId]);
+    expect(row.rows[0].status).toBe('expired');
+  });
+
   it('does not create a line for technician with zero completed visits in period', async () => {
     const { token } = await seedDispatcherWithToken();
     const { tech } = await seedTechnicianWithToken();

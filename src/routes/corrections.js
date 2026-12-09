@@ -5,6 +5,8 @@ const { requireRole } = require('../middleware/auth');
 const { createNotification } = require('../helpers/notify');
 const { calculateVisitPrice, resolveWeightInDataPrice } = require('../services/pricing');
 const { computeCommission } = require('../helpers/commission');
+const { completedInWeekSql } = require('../helpers/payPeriod');
+const { COMPANY_TIME_ZONE } = require('./auth');
 const { missingServiceSystems, normalizeServiceRows, visitSystemNumbers, writeServiceRows } = require('../services/visitServices');
 
 const router = express.Router();
@@ -66,8 +68,9 @@ async function correctionPeriodStatus(db, completedAt) {
 
 async function reconcileClosedPeriodDelta(db, { correction, visit, before, correctedTotal, actorId, now }) {
   const periodResult = await db.query(
-    `SELECT * FROM pay_periods WHERE week_start <= $1 AND week_end >= $1 FOR UPDATE`,
-    [visit.completed_at]
+    `SELECT * FROM pay_periods
+     WHERE ${completedInWeekSql('$1', 'week_start', 'week_end', '$2')} FOR UPDATE`,
+    [visit.completed_at, COMPANY_TIME_ZONE]
   );
   const originalPeriod = periodResult.rows[0];
   if (!originalPeriod || originalPeriod.status === 'open') return null;

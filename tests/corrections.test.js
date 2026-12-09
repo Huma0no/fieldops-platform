@@ -523,10 +523,10 @@ describe('PATCH /api/dispatch/corrections/:id/apply', () => {
     expect(res.status).toBe(403);
   });
 
-  async function seedFinancialCorrection ({ sourceStatus = 'closed', itemPrice = 200, destination = true } = {}) {
+  async function seedFinancialCorrection ({ sourceStatus = 'closed', itemPrice = 200, destination = true, completedAt = '2026-06-25T10:00:00Z' } = {}) {
     const { token } = await seedDispatcherWithToken();
     const { tech } = await seedTechnicianWithToken();
-    const visitId = await seedCompletedVisitAt(tech.id, '2026-06-25T10:00:00Z');
+    const visitId = await seedCompletedVisitAt(tech.id, completedAt);
     await pool.query('UPDATE visits SET total_price = 150 WHERE id = $1', [visitId]);
     const sourcePeriodId = await seedPayPeriod('2026-06-23', '2026-06-29', sourceStatus);
     await pool.query(
@@ -566,6 +566,15 @@ describe('PATCH /api/dispatch/corrections/:id/apply', () => {
     expect((await pool.query('SELECT * FROM pay_period_adjustments WHERE correction_id = $1', [setup.correctionId])).rowCount).toBe(1);
     expect((await apply()).status).toBe(400);
     expect((await pool.query('SELECT * FROM pay_period_adjustments WHERE correction_id = $1', [setup.correctionId])).rowCount).toBe(1);
+  });
+
+  it('reconciles a visit completed 11 pm Chicago on the closed week\'s last day (already the next day UTC)', async () => {
+    const setup = await seedFinancialCorrection({ itemPrice: 200, completedAt: '2026-06-30T04:00:00Z' });
+    const res = await request(app).patch(`/api/dispatch/corrections/${setup.correctionId}/apply`)
+      .set('Authorization', `Bearer ${setup.token}`)
+      .send({ changes: { items: [{ itemName: setup.itemName, quantity: 1 }] } });
+    expect(res.status).toBe(200);
+    expect(res.body.financialAdjustment).toMatchObject({ originalPayPeriodId: setup.sourcePeriodId, destinationPayPeriodId: setup.destinationPeriodId, deltaAmount: 40 });
   });
 
   it('preserves a negative closed-period delta and leaves it pending with no open destination', async () => {

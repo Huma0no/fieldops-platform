@@ -3,6 +3,8 @@ const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
 const { computeCommission } = require('../helpers/commission');
+const { completedInWeekSql } = require('../helpers/payPeriod');
+const { COMPANY_TIME_ZONE } = require('./auth');
 
 const router = express.Router();
 
@@ -121,11 +123,10 @@ router.post('/pay-periods/close', requireRole('owner', 'dispatcher'), async (req
       `SELECT v.technician_id, SUM(v.total_price) AS gross_amount
        FROM visits v
        WHERE v.status IN ('completed', 'temporarily')
-         AND v.completed_at >= $1
-         AND v.completed_at <= $2
+         AND ${completedInWeekSql('v.completed_at', '$1', '$2', '$3')}
          AND v.technician_id IS NOT NULL
        GROUP BY v.technician_id`,
-      [period.week_start, period.week_end]
+      [period.week_start, period.week_end, COMPANY_TIME_ZONE]
     );
 
     const client = await pool.connect();
@@ -160,9 +161,9 @@ router.post('/pay-periods/close', requireRole('owner', 'dispatcher'), async (req
       await client.query(
         `UPDATE corrections SET status = 'expired'
          WHERE status = 'open' AND visit_id IN (
-           SELECT id FROM visits WHERE completed_at >= $1 AND completed_at <= $2
+           SELECT id FROM visits WHERE ${completedInWeekSql('completed_at', '$1', '$2', '$3')}
          )`,
-        [period.week_start, period.week_end]
+        [period.week_start, period.week_end, COMPANY_TIME_ZONE]
       );
 
       await client.query('COMMIT');

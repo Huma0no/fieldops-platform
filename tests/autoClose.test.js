@@ -85,6 +85,34 @@ describe('autoClosePeriods', () => {
     expect(corr.rows[0].status).toBe('expired');
   });
 
+  it('assigns visits by their Chicago completion date, Monday through Sunday inclusive', async () => {
+    const { tech } = await seedTechnicianWithToken();
+    const periodId = await seedPayPeriod('2026-03-02', '2026-03-08', 'open');
+    async function visitAt(completedAt, price) {
+      const { visitId } = await seedCompletedVisit({ technicianId: tech.id });
+      await pool.query('UPDATE visits SET completed_at = $1, total_price = $2 WHERE id = $3', [completedAt, price, visitId]);
+      return visitId;
+    }
+    await visitAt('2026-03-02T05:00:00Z', 1);  // Sun Mar 1, 11 pm Chicago: previous week
+    await visitAt('2026-03-02T06:30:00Z', 2);  // Mon 00:30 Chicago
+    const saturdayEvening = await visitAt('2026-03-08T01:00:00Z', 4); // Sat 7 pm Chicago
+    await visitAt('2026-03-09T04:00:00Z', 8);  // Sun 11 pm Chicago (after DST change)
+    await visitAt('2026-03-09T05:30:00Z', 16); // Mon Mar 9, 00:30 Chicago: next week
+    const corrId = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO corrections (id, visit_id, initiator_id, origin, request_message, status, requested_at)
+       VALUES ($1, $2, $3, 'technician_requested', 'msg', 'open', $4)`,
+      [corrId, saturdayEvening, tech.id, new Date().toISOString()]
+    );
+
+    await autoClosePeriods();
+
+    const line = await pool.query('SELECT gross_amount FROM pay_period_lines WHERE period_id = $1 AND technician_id = $2', [periodId, tech.id]);
+    expect(line.rows[0].gross_amount).toBe(14);
+    const corr = await pool.query('SELECT status FROM corrections WHERE id = $1', [corrId]);
+    expect(corr.rows[0].status).toBe('expired');
+  });
+
   it('does not touch periods that are not yet overdue', async () => {
     const future = addDays(new Date(FIXED_TODAY), 30);
     const weekEnd = future.toISOString().slice(0, 10);

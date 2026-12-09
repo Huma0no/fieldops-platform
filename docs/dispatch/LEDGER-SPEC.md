@@ -1,7 +1,7 @@
 # Ledger
 
-**Version:** 1.0
-**Date:** 2026-07-30
+**Version:** 1.1
+**Date:** 2026-12-09 (1.1: week assignment by company-time completion date)
 **Status:** Closed design — matches `ledger-mockup.html`. Verify against current implementation before treating as fully built (see Open Items).
 
 ## Purpose
@@ -13,6 +13,10 @@ Weekly compensation. Called "Pay Periods" in the data model (`pay_periods` / `pa
 Monday–Sunday work week → auto-closes the following Wednesday (a scheduled job, not a dispatcher action) → The Company's check arrives Friday → technician distribution by Sunday.
 
 States: `open` (accumulating) → `closed` (auto, totals locked) → `paid` (check received, dispatcher marks it).
+
+### Week assignment
+
+A visit belongs to the week whose dates contain its completion date in the company time zone (`COMPANY_TIME_ZONE`, America/Chicago). Both `week_start` and `week_end` are included: Monday 00:00 through Sunday 23:59:59 Chicago time, on either side of a DST change. The UTC date of `completed_at` is never used. The same rule applies wherever a visit is placed in a week: the close (manual and automatic), the open corrections it expires, and the source week of a correction.
 
 ## Money In
 
