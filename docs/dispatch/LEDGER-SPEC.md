@@ -14,6 +14,8 @@ Monday–Sunday work week → auto-closes the following Wednesday (a scheduled j
 
 States: `open` (accumulating) → `closed` (auto, totals locked) → `paid` (check received, dispatcher marks it).
 
+**Auto-close day (2026-12-09):** the daily job closes an open week on its first run on or after the Wednesday that follows it, by company date (`week_end` < today − 2 days, Chicago). A run on Tuesday evening Chicago time (already Wednesday UTC) does not close it.
+
 ### Week assignment
 
 A visit belongs to the week whose dates contain its completion date in the company time zone (`COMPANY_TIME_ZONE`, America/Chicago). Both `week_start` and `week_end` are included: Monday 00:00 through Sunday 23:59:59 Chicago time, on either side of a DST change. The UTC date of `completed_at` is never used. The same rule applies wherever a visit is placed in a week: the close (manual and automatic), the open corrections it expires, the source week of a correction, and the week's price anomalies.

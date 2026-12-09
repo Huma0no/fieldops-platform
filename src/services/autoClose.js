@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { pool } = require('../db/pool');
 const { computeCommission } = require('../helpers/commission');
-const { completedInWeekSql } = require('../helpers/payPeriod');
+const { companyDateSql, completedInWeekSql } = require('../helpers/payPeriod');
 const { COMPANY_TIME_ZONE } = require('../routes/auth');
 
 function mondayOf(date) {
@@ -62,7 +62,8 @@ async function ensureCurrentPeriodExists() {
 async function autoClosePeriods() {
   const overdue = await pool.query(
     `SELECT * FROM pay_periods
-     WHERE status = 'open' AND week_end::date < CURRENT_DATE - INTERVAL '3 days'`
+     WHERE status = 'open' AND week_end::date < ${companyDateSql('now()', '$1')} - 2`,
+    [COMPANY_TIME_ZONE]
   );
   if (overdue.rows.length === 0) return;
 

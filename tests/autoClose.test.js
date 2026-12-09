@@ -4,16 +4,22 @@ const { seedTechnicianWithToken, seedCompletedVisit } = require('./helpers/seeds
 const { autoClosePeriods, ensureCurrentPeriodExists } = require('../src/services/autoClose');
 const { pool: servicePool } = require('../src/db/pool');
 
-// The service reads "today" from Postgres (CURRENT_DATE). Pin it to a fixed
-// Thursday so the week-boundary assertions hold whatever day the suite runs.
-// On a Thursday the previous week (ended Sunday) is already more than 3 days old.
+// The service reads "today" from Postgres (CURRENT_DATE, and now() for the
+// company date). Pin both to a fixed Thursday, noon Chicago, so the
+// week-boundary assertions hold whatever day the suite runs. A test may move
+// fixedNow to check the auto-close day.
 const FIXED_TODAY = '2026-11-19';
+const DEFAULT_NOW = `${FIXED_TODAY}T18:00:00Z`;
+let fixedNow = DEFAULT_NOW;
 
 beforeAll(() => {
   const query = servicePool.query.bind(servicePool);
   jest.spyOn(servicePool, 'query').mockImplementation((text, ...rest) =>
-    query(typeof text === 'string' ? text.replaceAll('CURRENT_DATE', `DATE '${FIXED_TODAY}'`) : text, ...rest));
+    query(typeof text === 'string'
+      ? text.replaceAll('CURRENT_DATE', `DATE '${FIXED_TODAY}'`).replaceAll('now()', `TIMESTAMPTZ '${fixedNow}'`)
+      : text, ...rest));
 });
+beforeEach(() => { fixedNow = DEFAULT_NOW; });
 beforeEach(truncateTables);
 afterAll(() => {
   jest.restoreAllMocks();
@@ -111,6 +117,22 @@ describe('autoClosePeriods', () => {
     expect(line.rows[0].gross_amount).toBe(14);
     const corr = await pool.query('SELECT status FROM corrections WHERE id = $1', [corrId]);
     expect(corr.rows[0].status).toBe('expired');
+  });
+
+  // LEDGER-SPEC "Auto-close day": the first run on or after the following
+  // Wednesday, by Chicago date. Week Nov 9-15 2026; Wednesday is Nov 18.
+  it.each([
+    ['Tuesday 7 pm Chicago (already Wednesday UTC)', '2026-11-18T01:00:00Z', 'open'],
+    ['Wednesday 00:30 Chicago', '2026-11-18T06:30:00Z', 'closed'],
+    ['Wednesday noon Chicago', '2026-11-18T18:00:00Z', 'closed'],
+  ])('auto-close day: %s', async (_label, now, status) => {
+    fixedNow = now;
+    const periodId = await seedPayPeriod('2026-11-09', '2026-11-15', 'open');
+
+    await autoClosePeriods();
+
+    const period = await pool.query('SELECT status FROM pay_periods WHERE id = $1', [periodId]);
+    expect(period.rows[0].status).toBe(status);
   });
 
   it('does not touch periods that are not yet overdue', async () => {
