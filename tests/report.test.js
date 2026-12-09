@@ -136,6 +136,43 @@ describe('generateReportText', () => {
     );
   });
 
+  async function addSystemService(visitId, { systemNumber, serviceName = 'AC & Heat', isFinish = false, price }) {
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, $2, $3, false, $4, $5)`,
+      [visitId, serviceName, isFinish, price, systemNumber]
+    );
+  }
+  const amountsIn = text => text.split(', ').filter(part => !part.startsWith('total')).map(part => Number(part.match(/\$(\d+(?:\.\d+)?)$/)?.[1] ?? 0))
+  const sum = values => values.reduce((a, b) => a + b, 0)
+
+  it('prints each item line amount, so a 2-system call adds up to its total (D10-01)', async () => {
+    const { visitId, street } = await setupVisit({ serviceName: null, totalPrice: 120, systemCount: 2 });
+    await addSystemService(visitId, { systemNumber: 1, price: 30 });
+    await addSystemService(visitId, { systemNumber: 2, price: 30 });
+    await addItem(visitId, { itemName: 'HZ322', category: 'accessory', price: 30 });
+    await addItem(visitId, { itemName: 'Float Switch', category: 'accessory', price: 5, quantity: 2 });
+    await addItem(visitId, { itemName: 'Weight-In-Data', category: 'accessory', price: 10, quantity: 2 });
+    const text = await generateReportText(pool, visitId);
+    expect(text).toBe(
+      `${street}, AC & Heat started (2 Systems) $60, 2 Float Switch $10, HZ322 zone board $30, 2 weigh-in data $20, total $120`
+    );
+    expect(sum(amountsIn(text))).toBe(120);
+  });
+
+  it('prints Weight-In-Data per system when only some systems have Finish', async () => {
+    const { visitId, street } = await setupVisit({ serviceName: null, totalPrice: 80, systemCount: 2 });
+    await addSystemService(visitId, { systemNumber: 1, serviceName: 'AC', isFinish: true, price: 20 });
+    await addSystemService(visitId, { systemNumber: 2, serviceName: 'AC', price: 30 });
+    // Stored at the Finish-resolved $20; system 2 has no Finish, so $20 + $10.
+    await addItem(visitId, { itemName: 'Weight-In-Data', category: 'accessory', price: 20, quantity: 2 });
+    const text = await generateReportText(pool, visitId);
+    expect(text).toBe(
+      `${street}, Finish/ AC started (System 1) $20, AC started (System 2) $30, 2 weigh-in data $30, total $80`
+    );
+    expect(sum(amountsIn(text))).toBe(80);
+  });
+
   it('uses the persisted $20 Weight-In-Data price without recreating its Finish addon', async () => {
     const { visitId, street } = await setupVisit({ isFinish: true, servicePrice: 20, totalPrice: 40 });
     await addItem(visitId, { itemName: 'Weight-In-Data', category: 'accessory', price: 20 });
@@ -246,7 +283,7 @@ describe('generateReportJSON', () => {
       checklistAnswers: [{ answer: 'no', reportText: 'Check the drain' }],
     });
     await expect(generateReportText(pool, visitId)).resolves.toBe(
-      `${report.address.street}, Frozen note, Check the drain, AC started $30, 2 TEST-ITEM $25, total $30`
+      `${report.address.street}, Frozen note, Check the drain, AC started $30, 2 TEST-ITEM $50, total $30`
     );
   });
 

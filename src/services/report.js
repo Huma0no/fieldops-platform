@@ -127,14 +127,34 @@ function serviceParts(rows, systemCount, thermostatText, isCancelled) {
   return parts;
 }
 
-function formatItem(item) {
+function formatItem(item, amount) {
   const itemName = item.item_name ?? item.itemName;
   const text = (itemName === 'Other' || itemName === 'Other Fix')
     ? item.description
     : ITEM_REPORT_TEXT[itemName] ?? itemName;
   if (!text) return null;
   const quantity = item.quantity > 1 ? `${item.quantity} ` : '';
-  return `${quantity}${text} $${formatPrice(item.price)}`;
+  return `${quantity}${text} $${formatPrice(amount)}`;
+}
+
+// Accessory and fix lines with their line amounts (unit × quantity), so the
+// lines add up to the total (REPORT-TEXT, Item amounts). Weight-In-Data on a
+// per-system visit with Finish on some systems only is charged per system;
+// its amount is what the rest of the Report leaves of the total.
+function itemLines(items, services, totalPrice) {
+  const amounts = items.map(item => Number(item.price ?? 0) * Math.max(1, Number(item.quantity) || 1));
+  const systemRows = (services ?? []).filter(row => (row.systemNumber ?? row.system_number) != null);
+  const finishSystems = systemRows.filter(row => row.isFinish ?? row.is_finish).length;
+  const weighIn = items.findIndex(item => (item.item_name ?? item.itemName) === 'Weight-In-Data');
+  if (weighIn >= 0 && items[weighIn].quantity > 1 && finishSystems > 0 && finishSystems < systemRows.length) {
+    const servicesTotal = services.reduce((sum, row) => sum + Number(row.price ?? 0), 0);
+    const others = amounts.reduce((sum, amount, i) => (i === weighIn ? sum : sum + amount), 0);
+    amounts[weighIn] = Number(totalPrice ?? 0) - servicesTotal - others;
+  }
+  const lines = category => items
+    .map((item, i) => (item.category === category ? formatItem(item, amounts[i]) : null))
+    .filter(Boolean);
+  return [...lines('accessory'), ...lines('fix')];
 }
 
 async function generateLiveReportText(db, visitId) {
@@ -180,14 +200,11 @@ async function generateLiveReportText(db, visitId) {
   const thermostatText = thermostatItems
     .map(item => `${item.quantity} ${item.item_name} tstat${item.quantity === 1 ? '' : 's'}`)
     .join(', ');
-  const accessoryItems = reportItems.filter(item => item.category === 'accessory');
-  const fixItems = reportItems.filter(item => item.category === 'fix');
   const parts = [visit.street?.trim()];
 
   parts.push(...noteParts);
   parts.push(...serviceParts(serviceRows.rows, systemCount, thermostatText, isCancelled));
-  parts.push(...accessoryItems.map(formatItem).filter(Boolean));
-  parts.push(...fixItems.map(formatItem).filter(Boolean));
+  parts.push(...itemLines(reportItems, serviceRows.rows, visit.total_price));
   parts.push(`total $${formatPrice(visit.total_price)}`);
 
   return parts.filter(Boolean).join(', ');
@@ -564,14 +581,11 @@ function reportTextFromSnapshot(snapshot) {
   const thermostatText = thermostatItems
     .map(item => `${item.quantity} ${item.itemName} tstat${item.quantity === 1 ? '' : 's'}`)
     .join(', ');
-  const accessoryItems = items.filter(item => item.category === 'accessory');
-  const fixItems = items.filter(item => item.category === 'fix');
   const parts = [snapshot.address?.street?.trim()];
 
   parts.push(...noteParts);
   parts.push(...serviceParts(services, systemCount, thermostatText, isCancelled));
-  parts.push(...accessoryItems.map(formatItem).filter(Boolean));
-  parts.push(...fixItems.map(formatItem).filter(Boolean));
+  parts.push(...itemLines(items, services, snapshot.totalPrice));
   parts.push(`total $${formatPrice(snapshot.totalPrice)}`);
   return parts.filter(Boolean).join(', ');
 }

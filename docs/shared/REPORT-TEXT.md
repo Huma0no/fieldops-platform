@@ -1,7 +1,7 @@
 # Report Text
 
-**Version:** 1.2
-**Date:** 2026-12-05
+**Version:** 1.3
+**Date:** 2026-12-08
 **Status:** Approved design (originally approved April 2026 for the legacy ACstartup app; carried forward and cross-checked against fieldops-platform's current catalog seed). Implemented by the canonical report generator. This document remains the target behavior for report-text composition.
 
 ## Purpose
@@ -130,6 +130,8 @@ The report line for a visit joins address, notes, checklist findings, service, a
 ```
 [Address], [Notes if any], [Finding 1], [Finding 2], [Service] [equipment details] $[price], [Accessory 1] $[price], [Accessory 2] $[price], [Fix 1] $[price], total $[total]
 ```
+
+**Item amounts (2026-12-08, D10-01):** each accessory and fix prints its line amount, what it adds to the total: unit price × quantity, preceded by the quantity when it is more than 1 ("2 Float Switch $10", not "$5"). The lines therefore add up to the total. The one item whose amount is not unit × quantity is Weight-In-Data on a per-system visit with Finish on some systems only ($20 for each system with Finish, $10 for the others, see The one price-modifier exception); it prints that amount. The line is rendered when read, so Reports accepted earlier also print line amounts.
 
 Checklist findings are the `reportText` of each checklist item answered "No" (items without a report text print nothing), in checklist order, after the notes. Notes and findings are separated like every other part, by ", " (2026-12-05, Kristo: as in the legacy line; " | " belonged to the legacy CSV only). Example: "8007 …, house is ready, cond breakers missing, AC started $30, total $30". The line is rendered when read, so Reports accepted earlier also print ", ".
 
