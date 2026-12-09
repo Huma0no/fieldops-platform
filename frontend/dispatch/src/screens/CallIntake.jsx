@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { api } from '@shared/api.js'
 import AddressModal from '../components/AddressModal.jsx'
 import { emptySystem, reviewSystems } from '../lib/review-systems.mjs'
+import { confirmErrorText } from '../lib/confirm-error.mjs'
 
 // ── Stage constants (PDF flow) ─────────────────────────────
 const STAGE = { UPLOAD: 'upload', REVIEW: 'review', DONE: 'done' }
@@ -263,6 +264,7 @@ function PdfFlow({ onManualEntry, resume }) {
   const [call, setCall]               = useState(null)
   const [loadingCall, setLoadingCall] = useState(false)
   const [confirming, setConfirming]   = useState(false)
+  const [confirmError, setConfirmError] = useState('')
   const [skipping, setSkipping]       = useState(false)
   const [releasing, setReleasing]     = useState(false)
   const [releaseResult, setReleaseResult] = useState(null)
@@ -333,6 +335,7 @@ function PdfFlow({ onManualEntry, resume }) {
   async function loadCall(batchId, index) {
     setLoadingCall(true)
     setCall(null)
+    setConfirmError('')
     try {
       const data = await api.get(`/dispatch/batch/${batchId}/call/${index}`)
       setCall(data.call)
@@ -384,6 +387,7 @@ function PdfFlow({ onManualEntry, resume }) {
 
   async function handleConfirm() {
     setConfirming(true)
+    setConfirmError('')
     try {
       const body = {
         ...fields,
@@ -400,8 +404,13 @@ function PdfFlow({ onManualEntry, resume }) {
           existing:  result.existingAddress,
           onResolve: async (action) => {
             setAddressModal(null)
-            await api.post(`/addresses/${result.existingAddress.id}/resolve-comparison`, { action, incomingData: body, pendingVisitData: body })
-            advanceCall()
+            try {
+              await api.post(`/addresses/${result.existingAddress.id}/resolve-comparison`, { action, incomingData: body, pendingVisitData: body })
+              advanceCall()
+            } catch (err) {
+              console.error('resolve-comparison failed:', err)
+              setConfirmError(confirmErrorText(err))
+            }
           },
           onCancel: () => setAddressModal(null),
         })
@@ -410,6 +419,7 @@ function PdfFlow({ onManualEntry, resume }) {
       advanceCall()
     } catch (err) {
       console.error('confirm failed:', err)
+      setConfirmError(confirmErrorText(err))
     } finally {
       setConfirming(false)
     }
@@ -470,7 +480,7 @@ function PdfFlow({ onManualEntry, resume }) {
           thermostatOptions={thermostatOptions} accessoryOptions={accessoryOptions}
           indoorOptions={indoorOptions} outdoorOptions={outdoorOptions}
           onConfirm={handleConfirm} onSkip={handleSkip}
-          confirming={confirming} skipping={skipping} pdfUrl={pdfUrl}
+          confirming={confirming} skipping={skipping} pdfUrl={pdfUrl} confirmError={confirmError}
         />
       )}
       {stage === STAGE.DONE && (
@@ -522,7 +532,7 @@ function PdfUploadStage({ uploading, error, unreadable, onManualEntry, dropRef, 
   )
 }
 
-function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, onFieldChange, editedSystems, onSystemChange, onAddSystem, onRemoveSystem, thermostatOptions, accessoryOptions, indoorOptions, outdoorOptions, onConfirm, onSkip, confirming, skipping, pdfUrl }) {
+function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, onFieldChange, editedSystems, onSystemChange, onAddSystem, onRemoveSystem, thermostatOptions, accessoryOptions, indoorOptions, outdoorOptions, onConfirm, onSkip, confirming, skipping, pdfUrl, confirmError }) {
   const pct = Math.round(((callIndex - 1) / batch.totalCalls) * 100)
   return (
     <div style={s.reviewLayout}>
@@ -610,6 +620,7 @@ function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, o
                 <FlagNote flag={flags.preIdentifiedAccessories} />
               </div>
             </div>
+            {confirmError && <p className="vd-error" role="alert">{confirmError}</p>}
             <div style={s.reviewActions}>
               <button type="button" className="vd-key off" onClick={onSkip} disabled={skipping || confirming}>{skipping ? 'Skipping…' : 'Skip'}</button>
               <button type="button" className="vd-key dark" onClick={onConfirm} disabled={confirming || skipping}>{confirming ? 'Confirming…' : 'Confirm'}</button>
@@ -667,6 +678,7 @@ function ManualFlow({ resume }) {
   const [detailsOpen, setDetailsOpen]   = useState(false)
   const [nearMatch, setNearMatch]       = useState(null)
   const [saving, setSaving]             = useState(false)
+  const [confirmError, setConfirmError] = useState('')
   const [releasing, setReleasing]       = useState(false)
   const [releaseResult, setReleaseResult] = useState(null)
   const searchTimer = useRef(null)
@@ -729,6 +741,7 @@ function ManualFlow({ resume }) {
   function resetDraft() {
     closeSuggestions()
     setDraft(emptyDraft())
+    setConfirmError('')
   }
 
   function selectSuggestion(sug) {
@@ -746,6 +759,7 @@ function ManualFlow({ resume }) {
     if (!draft.address.trim()) { addressRef.current?.focus(); return }
     closeSuggestions()
     setSaving(true)
+    setConfirmError('')
     try {
       const body = buildBody(draft, session.batchId)
       const result = await api.post('/dispatch/visits/create-manual', body)
@@ -761,6 +775,7 @@ function ManualFlow({ resume }) {
       resetDraft()
     } catch (err) {
       console.error('create-manual failed:', err)
+      setConfirmError(confirmErrorText(err))
     } finally {
       setSaving(false)
     }
@@ -780,6 +795,7 @@ function ManualFlow({ resume }) {
       resetDraft()
     } catch (err) {
       console.error('resolve-comparison failed:', err)
+      setConfirmError(confirmErrorText(err))
     }
   }
 
@@ -1027,6 +1043,7 @@ function ManualFlow({ resume }) {
           </div>
         )}
 
+        {confirmError && <p className="vd-error" role="alert">{confirmError}</p>}
         {/* Actions */}
         <div style={m.actions}>
           <button type="button" className="vd-key off" onClick={handleDiscard}>Discard</button>

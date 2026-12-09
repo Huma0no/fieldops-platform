@@ -48,6 +48,10 @@ An unreleased batch (PDF or manual, still in review) is never left behind silent
 - **Discard** deletes the batch and its unreleased calls with their items and systems (hard delete: they were never released, so no record remains). Released calls are not touched.
 - This replaces the manual batch's browser-only restore of the session; the unconfirmed form in progress is still kept in the browser.
 
+### Confirm failures (INV-02, 2026-12-09)
+
+A Confirm that fails is never silent, in PDF review and in Manual Entry, including the confirm that follows the near-match address choice. The server's message appears under the form ("Confirm failed: <message>. The call is still in review."); with no answer from the server it reads "no answer from the server". The call stays in review with what was entered, and the message clears on the next Confirm or when another call opens.
+
 ### Carry-over on release (2026-12-09)
 
 Release to Lobby marks a call still `assigned` as carried over (`is_deferred`) when it was created on an earlier day than the release. Both days are company dates (`COMPANY_TIME_ZONE`, America/Chicago; a day runs 00:00–23:59:59): a release at 7 pm Chicago does not carry over calls created earlier that day, and a release the next morning does carry over a call created the evening before.
