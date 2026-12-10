@@ -49,7 +49,7 @@ Accessories, thermostats and zone boards don't fit the four values; their catalo
 - Migrations 050 and 051 add rows and split one series, all Guided-owned: GR9S96 upflow furnaces (7), CHPTA coils (11, Goodman), Lennox K furnaces ML180UHEK (11), ML180UHVK (8), ML296UHVK (4) in their own series, CK40HT coils (14; model `CK40HT-<size><cabinet>`, minor revision omitted as for ML14KC1), the S900B thermostat item; GLXS5BA6010AA moves to series `GLXS5BA 2-STAGE` so that every picker family has one profile. Call intake now finds these models in the catalog.
 - **Coils** become catalog entries (unit type `coil`, indoor). First entries: Daikin CHPEA (9 models). Call intake, Workspace systems and My Calls keep listing only furnaces and air handlers as indoor units. Coils are selectable in the existing Coil field of Corrections and visible in the Dispatch catalog editor.
 - Accessory / thermostat / zone-board items gain an optional **wiring profile** key. An item without one (e.g. charge-only items) adds nothing to the diagram.
-- `wiring_profile = 'none'` marks a **charge-only** item: never drawn and never reported as missing. `none` items (Kristo, 2026-12-03; migration 039 and the seed): `EEV Wire` (the charge for the two CHPEA harnesses, which are already drawn), Weight-In-Data, Out of town fee, Other, the three LP kits and F/A (obsolete fresh-air damper). `NULL` means no diagram yet; Bypass (HZ322 barometric) and Trane Harness stay `NULL`: wired devices for later. RDS maps to `rds-27a02` (Kristo, 2026-12-09; migration 051): the RDS rules require a Lennox furnace without a sensor input, and a call's RDS is preselected only when the system draws it; otherwise it stays on the call list and never blocks the drawing.
+- `wiring_profile = 'none'` marks a **charge-only** item: never drawn and never reported as missing. `none` items (Kristo, 2026-12-03; migration 039 and the seed): `EEV Wire` (the charge for the two CHPEA harnesses, which are already drawn), Weight-In-Data, Out of town fee, Other, the three LP kits and F/A (obsolete fresh-air damper). `NULL` means no diagram yet; Bypass (HZ322 barometric) stays `NULL`: a wired device for later. Trane Harness is `none` (Kristo, 2026-12-09; migration 052): the harness is drawn as part of the 5TXC MCB. RDS maps to `rds-27a02` (Kristo, 2026-12-09; migration 051): the RDS rules require a Lennox furnace without a sensor input, and a call's RDS is preselected only when the system draws it; otherwise it stays on the call list and never blocks the drawing.
 - Phase 8 sets the profile key of four existing items and adds none: `FIN180P` → `fin180p`, `FIN6-MD` → `fin6-md`, `AprilAir` → `aprilaire-8145` (always the 8145), `Float Switch` → `float-switch` (migration 039 and the seed). The FieldOps review of these items is parked until after the pilot.
 - Editing the new fields in Dispatch → Catalog is **parked until after the pilot**; until then they change only through the seed/migration.
 
@@ -322,19 +322,48 @@ Selection: one furnace / air handler family, one coil family, one outdoor family
 
 Flow: with an active call, Guided opens the composed diagram directly and the diagram's chip opens the picker. An unsupported selection opens the picker with the reasons named (missing, not connected, conflicts). No call ("None") or the standalone page: picker first, nothing preselected. The same selection gives the same diagram from the call and from the picker (test).
 
+### Trane with the 5TXC MCB (Phase 14)
+
+Kristo, 2026-12-09. R-454B systems: Trane S8X1 furnace + 5TXC coil + 5TTR5 / 5TTR6 outdoor unit. The 5TXC coil carries a Mitigation Control Board (MCB) and its A2L sensor; the MCB harness sits between the thermostat cable, the furnace strip and the outdoor unit.
+
+**Profiles:** `trane.furnace.conventional.1` (S8X1 strip W, R, G, B/C, Y2, Y/Y1; `refrigerantSensorInput: false`), `trane.coil.conventional` (5TXC; A2L sensor), `trane.condenser.conventional.1` (5TTR5 / 5TTR6: Y yellow and B blue pigtails, spliced), and `trane-mcb` (implied): two blocks, "MCB · thermostat side" (R, B/C, G, Y1, BK, Yo, SENSOR) and "MCB · furnace side" (R, B/C, Gi, Yi, BKi). Yo sits in the thermostat-side block: it is in the black thermostat / outdoor connector (5TXC p13, p17).
+
+**Harness colors:** R red, C blue, G green, Y1 / Yi yellow, BK / BKi white with a thin black stripe, Yo yellow with a black stripe. A striped color is written `base/stripe` (`white/black`) and drawn as the base color with a thin stripe.
+
+**Company practice** (rules require `maker: Trane`, furnace `sensorInput: false`, the 5TXC coil, no zone board)
+
+| Rule | Wires |
+|---|---|
+| `hub.trane-furnace` | S8X1 blocks: 120 V, accessories (EAC, HUM), 24 V strip; map warning: the MCB stays powered |
+| `mcb.trane` | Implies `trane-mcb` (only with a Trane 5TXC coil). Furnace side: harness R, C, G, Y → S8X1 R, B/C, G, Y/Y1; BKi capped |
+| `thermostat.trane` (+ `.r`) | Harness R → thermostat R (unless a float switch); harness C → thermostat C; harness G + harness Y + thermostat Y in one three-wire splice; harness BK capped; thermostat G capped; thermostat W straight to furnace W |
+| `outdoor.trane` | Harness Yo → outdoor Y (splice); outdoor C → furnace B/C |
+| `coil.trane-sensor` | A2L sensor → MCB SENSOR: factory plug-in (`cable`) |
+| `float-switch.trane` | Thermostat R → float switch NC; COM → harness R (5TXC p16: never between the MCB and the furnace) |
+
+Steps in order: furnace strip → thermostat cable splices → Yo and C to the outdoor unit → sensor. The dehumidifier stays on the thermostat contacts (`dehum.thermostat-acc`); fresh air stays on the furnace strip (`freshair.conventional`). MCB Acc1 / Acc2 and Alarm Out are not drawn. No RDS on any Trane system (the RDS rules require Lennox).
+
+**Differs from the Trane figures:** Trane lands harness G on thermostat G. Company practice splices it with thermostat Y, which matches Trane's own R-Y1-G cooling call (S8X1 install p60); thermostat Fan On then does not run the blower. Not a safety issue.
+
+**Info items on devices:** the MCB shows an info icon "Test pins · LEDs" (short the two TEST pins: 2-minute forced mitigation; clearing alarms; amber / green LED codes; 5TXC p17–18); the 5TXC coil shows the horizontal sensor relocation (5TXC p2, p7, p21). Any profile part of type `info` that a rule lists in `boardItems` with `at: <device node>` is drawn as a row inside that device's box.
+
+**Open, not drawn or noted:** how the burners stop on a leak during a heat call. Kristo runs a forced test on his next Trane job.
+
+**Catalog:** migration **052** sets S8X1 rows conventional, 1 stage, and adds S8X1A026M2PSC and S8X1B060M3PSC; sets the 5TTR rows conventional, 1 stage, and adds 5TTR6018…5TTR6060 in the call's short form (no charge rows yet); adds the 10 5TXC coils (the p1 list without the trailing `HCA`); Trane Harness → `none`. 4TTR (R-410A) keeps no profile.
+
 ## Drawing, Explore, Guided mode, Language
 
 Unchanged from v0.1 except where composition replaces hand-written data:
 
 - Data-driven SVG, portrait-first (360–390 px), landscape adapts, orientation never forced; dismissible "Better view in landscape" hint.
-- **Wires never look joined (Kristo, 2026-12-09; safety rule).** Two different wires never share a run or touch, except at a terminal both land on (within 10 px of the pin: its fan), at a drawn splice, or as a clean crossing (away from the ends of both). Wires that share a terminal fan out from it, one per 7 px slot (those heading up above, down below, jumpers outermost); rows grow to fit the fans. Lanes are ordered so a wire never runs along or ends on another; two wires that swap rows cross as an X. A lead joined to the field wire with a wirenut (float switch, DH90 control leads, ML14KC1 contactor leads: terminal `splice: true`) carries a wirenut marker; an open wire ends in a wirenut cap. Test: a geometry check over every composition (Daikin communicating and UT3000, Goodman, Lennox K and non-K with the RDS, with and without accessories) fails on a shared run, a touch or a wire over a foreign terminal (wire centerlines closer than 6 px).
+- **Wires never look joined (Kristo, 2026-12-09; safety rule).** Two different wires never share a run or touch, except at a terminal both land on (within 10 px of the pin: its fan), at a drawn splice, or as a clean crossing (away from the ends of both). Wires that share a terminal fan out from it, one per 7 px slot (those heading up above, down below, jumpers outermost); rows grow to fit the fans. Lanes are ordered so a wire never runs along or ends on another; two wires that swap rows cross as an X. A lead joined to the field wire with a wirenut (float switch, DH90 control leads, ML14KC1 contactor leads: terminal `splice: true`) carries a wirenut marker; an open wire ends in a wirenut cap, leaving away from the box edge its pin is on. A splice of three wires or more is a **splice node** (a device with `splice: [lead terminals]` and one pin): no box, one wirenut just outside the box its leads leave from; the leads (wire type `lead`) run straight into it and the field wire is routed to it (Trane: harness G + harness Y + thermostat Y). Test: a geometry check over every composition (Daikin communicating and UT3000, Goodman, Lennox K and non-K with the RDS, Trane with the MCB, with and without accessories) fails on a shared run, a touch or a wire over a foreign terminal (wire centerlines closer than 6 px).
 - Real wire colors with dark outline; damper chain colored by function (COM white, PO red, PC blue); pressure tubes as thick gray tubes. Blocks unused by the composed setup are drawn dimmed, labeled "Not used in this setup".
 - Dual-label terminals (a block with `silk` and `silkSetup`, e.g. UT3000 COMM HVAC OUTPUT "W · C"): in the `silkSetup` setup the board letter (W, Y, G) is dimmed and the silk label (C, 2, 1, R) is at full weight; the terminal sheet keeps both.
 - Camera animates the `viewBox`; ⤢ or double tap returns to the full view; no pinch-zoom required.
 - Explore: overview → tap a node or block to focus it: it plus the nodes with a wire directly attached to it (120 V included) and those wires; everything else dims. One hop only — device chains such as the communicating bus are not followed (thermostat → coil; coil → thermostat, furnace, coil transformer, and the outdoor unit when wired to the coil). One tap between groups; empty space → overview. Guided step frames are unaffected → tap terminal for its sheet → tap title for the ficha. Fichas list: the components in the diagram first (implied ones included), then Show all for every other profile; collapsed accordions with extras (SAS table, SBD2 Auto Setup — recommended, not required — DAPC commissioning).
 - Guided: header setup chip, Guided | Explore selector; step 0 map; bottom bar with progress dots, step title, "Step N of M"; step details (cable, notes, facts) collapsed. Step fields: `id`, `title`, `frame`, `wires`, `contextWires`, `when`, `cable`, `notes[]`, `facts[]` (`ref` into a profile; values never retyped), `phase`. Steps come from the rules (Rule format → Guided steps); Guided works for every supported composition, including the base Daikin diagram.
 - **Labels (Kristo, 2026-12-07).** A device is labeled with brand and model, as on its nameplate. Extra text appears only when the tech needs it to wire something in the field: the RDS 27A02 blocks keep their color ("INDOOR · blue block", "TSTAT · black block", also in step titles) because it tells the two identical strips apart; board type, staging and refrigerant are not in the label (the two-stage setting lives in the info icon). An info sheet keeps its source line. Labels from earlier phases that break the rule are second-round items (Open items).
-- Language EN/ES via `frontend/shared/i18n.js`; inside FieldOps reads the global setting. Step text authored EN/ES. A data text may be a plain string (the same in both languages) or `{ en, es }`; the drawing, sheets and fichas pick the language. Every text a conventional system shows in its guide (step titles, cables, notes, fact labels and values, map warning, info items) has Spanish (test); so do the terminal notes of the Lennox and RDS profiles. Other profile text is EN in v0.2.
+- Language EN/ES via `frontend/shared/i18n.js`; inside FieldOps reads the global setting. Step text authored EN/ES. A data text may be a plain string (the same in both languages) or `{ en, es }`; the drawing, sheets and fichas pick the language. Every text a conventional system shows in its guide (step titles, cables, notes, fact labels and values, map warning, info items) has Spanish (test); so do the terminal notes of the Lennox, RDS, Trane and MCB profiles. Other profile text is EN in v0.2.
 
 ## FieldOps integration
 
@@ -361,12 +390,13 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 | 10 | Context from call (recomputed on open, system selector) + equipment picker + catalog snapshot for standalone | Both entry paths produce the same diagram for the same selection (done) |
 | 11 | Conventional systems (Goodman GR9S80 / GR9S96, CHPTA, GLXS4B / GLXS5B, Honeywell wall plate, ecobee, DH90, float switch, fresh air) by function + company wiring (jumpers, G not landed, back-feed check) | Every supported conventional composition draws with valid steps; catalog migration 050 after the reservation (see Conventional systems) |
 | 12 | Lennox conventional (six boards, CK40HT, ML14KC1, RDS 27A02 when the board has no sensor input) | Every Lennox board × thermostat × accessory draws with valid steps; no jumper on Lennox; RDS only without a sensor input; catalog migration 051 after the reservation |
+| 14 | Trane conventional (S8X1, 5TXC with the MCB, 5TTR5 / 5TTR6) | Every Trane thermostat × accessory set draws with valid steps; MCB only with a Trane coil; no RDS; catalog migration 052 |
 
 ## Roadmap
 
 - **Next:** the second-round items in Open items (SPECS button, per-terminal sheet → Learning, animated flow, Spanish equipment names, footer ellipsis).
 - **After the pilot:** merge Guided to `main`; FieldOps second-round items 22–23; the 11 Trane outdoor models.
-- **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands (Trane — float switch in series on R); Trane profiles (the 5TXC harness manual, `docs/Manuals/Indoor_Units/trane_5txc-installation.pdf`, is available); air handlers / heat pumps.
+- **Growth:** dehumidifier; other zone boards (HZ322, Harmony); other brands; air handlers / heat pumps.
 - **Future:** "The Perfect Start Up Process"; Simulation; LP conversion visual guide (orifices and gas-valve spring, natural gas → LP).
 
 ## Open items

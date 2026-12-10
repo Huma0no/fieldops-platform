@@ -1,0 +1,32 @@
+{
+  "name": "Trane 5TTR5 / 5TTR6 air conditioner",
+  "maker": "Trane",
+  "kind": "condenser",
+  "control": "conventional",
+  "status": "ok",
+  "src": "5TTR5 install 18-AC129D1-1C; 5TTR6 install ODR-SVX023A-EN",
+  "spec": {
+    "refrigerant": { "en": "R-454B (A2L): the indoor coil's Mitigation Control Board is required (18-AC129D1-1C p11)", "es": "R-454B (A2L): se requiere la Mitigation Control Board del coil interior (18-AC129D1-1C p11)" },
+    "control": { "en": "Single stage: two contactor pigtails, spliced with field wirenuts: yellow Y, blue B (18-AC129D1-1C p20; ODR-SVX023A-EN p26)", "es": "Una etapa: dos pigtails del contactor, empalmados con wirenuts: amarillo Y, azul B (18-AC129D1-1C p20; ODR-SVX023A-EN p26)" }
+  },
+  "terminals": {
+    "Y": {
+      "fn": "Cooling call",
+      "splice": true,
+      "function": "cool-1",
+      "desc": { "en": "Contactor pigtail (yellow) through the pressure switches, wirenut-spliced to the field Y wire.", "es": "Pigtail del contactor (amarillo) a través de los presostatos, empalmado con wirenut al cable Y de campo." },
+      "exp": "24 VAC to B on a cooling call",
+      "src": "18-AC129D1-1C p10, p20; ODR-SVX023A-EN p26"
+    },
+    "B": {
+      "fn": "Common",
+      "splice": true,
+      "function": "common",
+      "desc": { "en": "Contactor pigtail (blue), wirenut-spliced to the field C wire.", "es": "Pigtail del contactor (azul), empalmado con wirenut al cable C de campo." },
+      "exp": "0 V reference",
+      "src": "18-AC129D1-1C p10, p20; ODR-SVX023A-EN p26"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

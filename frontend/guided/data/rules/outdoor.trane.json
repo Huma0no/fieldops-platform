@@ -1,0 +1,86 @@
+{
+  "id": "outdoor.trane",
+  "order": 32,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": {
+      "kind": "furnace",
+      "control": "conventional",
+      "maker": "Trane",
+      "sensorInput": false
+    },
+    "coil": {
+      "key": "trane.coil.conventional"
+    },
+    "thermostat": {
+      "control": "conventional"
+    },
+    "outdoor": {
+      "control": "conventional"
+    }
+  },
+  "contributes": {
+    "devices": [
+      {
+        "id": "outdoor",
+        "order": 100,
+        "component": {
+          "role": "outdoor"
+        },
+        "column": "outer",
+        "anchor": "furnace.lv"
+      }
+    ],
+    "wires": [
+      {
+        "order": 311,
+        "from": "mcbTstat.tstat.Yo",
+        "to": "outdoor.@cool-1",
+        "color": "yellow/black"
+      },
+      {
+        "order": 312,
+        "from": "outdoor.@common",
+        "to": "furnace.@common",
+        "color": "blue"
+      }
+    ]
+  },
+  "step": {
+    "id": "outdoorMcb",
+    "title": {
+      "en": "Outdoor unit → harness Yo and furnace B/C",
+      "es": "Unidad exterior → Yo del arnés y B/C del furnace"
+    },
+    "cable": {
+      "en": "18 AWG outdoor cable: Y yellow · C blue. Harness lead \"To Outdoor\": Yo yellow/black",
+      "es": "Cable de la exterior 18 AWG: Y amarillo · C azul. Cable del arnés \"To Outdoor\": Yo amarillo/negro"
+    },
+    "notes": [
+      {
+        "en": "Inside the furnace cabinet, splice the harness Yo to the outdoor cable Y; at the unit, splice Y to the yellow pigtail.",
+        "es": "Dentro del gabinete del furnace, empalma Yo del arnés con el Y del cable de la exterior; en la unidad, empalma Y con el pigtail amarillo."
+      },
+      {
+        "en": "Outdoor cable C to the furnace B/C; at the unit, splice it to the blue pigtail.",
+        "es": "C del cable de la exterior al B/C del furnace; en la unidad, empálmalo con el pigtail azul."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "@outdoor.spec.control",
+        "label": {
+          "en": "Unit leads",
+          "es": "Cables de la unidad"
+        }
+      },
+      {
+        "ref": "@outdoor.spec.refrigerant",
+        "label": {
+          "en": "Refrigerant",
+          "es": "Refrigerante"
+        }
+      }
+    ]
+  }
+}

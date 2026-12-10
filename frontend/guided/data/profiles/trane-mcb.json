@@ -1,0 +1,153 @@
+{
+  "name": "Trane 5TXC MCB",
+  "maker": "Trane",
+  "kind": "mitigation-control",
+  "status": "ok",
+  "src": "5TXC Installer's Guide 18-AD47D1-1C (Mitigation Control Board)",
+  "spec": {
+    "leak": {
+      "en": "On a leak the MCB runs the blower (Gi), opens zoning dampers and stops the compressor (Yo) (p12)",
+      "es": "Ante una fuga el MCB enciende el blower (Gi), abre los dampers de zonificación y apaga el compresor (Yo) (p12)"
+    },
+    "power": {
+      "en": "Powered from the furnace R and B/C through the harness: it must stay powered (p12, p16)",
+      "es": "Se alimenta de R y B/C del furnace por el arnés: debe quedar siempre energizado (p12, p16)"
+    },
+    "harness": {
+      "en": "Factory 24 V harness, wired in the field: R red · C blue · G green · Y yellow · BK white with a black stripe · Yo yellow/black",
+      "es": "Arnés de 24 V de fábrica, cableado en campo: R rojo · C azul · G verde · Y amarillo · BK blanco con raya negra · Yo amarillo/negro"
+    }
+  },
+  "blocks": {
+    "tstat": {
+      "title": "Thermostat side",
+      "short": "TSTAT",
+      "terminals": {
+        "R": {
+          "fn": "24 VAC to the thermostat",
+          "function": "24v-hot",
+          "direction": "out",
+          "desc": { "en": "Harness R (red), spliced to the thermostat R. A float switch breaks this wire, between the thermostat and the harness (p16).", "es": "R del arnés (rojo), empalmado al R del termostato. Un float switch interrumpe este cable, entre el termostato y el arnés (p16)." },
+          "exp": "24 VAC to C",
+          "splice": true,
+          "src": "18-AD47D1-1C p13, p14, p16"
+        },
+        "B/C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": { "en": "Harness C (blue), spliced to the thermostat C.", "es": "C del arnés (azul), empalmado al C del termostato." },
+          "exp": "0 V reference",
+          "splice": true,
+          "src": "18-AD47D1-1C p13, p14"
+        },
+        "G": {
+          "fn": "Fan call in",
+          "function": "fan-call",
+          "desc": { "en": "Harness G (green). Company wiring: spliced with the harness Y to the thermostat Y, so a cooling call is Y and G together (Trane lands it on thermostat G, p14).", "es": "G del arnés (verde). Cableado de la empresa: empalmado con Y del arnés al Y del termostato, así una llamada de frío es Y y G juntos (Trane lo conecta al G del termostato, p14)." },
+          "exp": "24 VAC to C on a cooling call",
+          "src": "18-AD47D1-1C p14; S8X1 18-CE04D1-1D p60"
+        },
+        "Y1": {
+          "fn": "Cooling call in",
+          "function": "cool-1",
+          "desc": { "en": "Harness Y (yellow), spliced to the thermostat Y.", "es": "Y del arnés (amarillo), empalmado al Y del termostato." },
+          "exp": "24 VAC to C on a cooling call",
+          "src": "18-AD47D1-1C p14"
+        },
+        "BK": {
+          "fn": "Not used · capped",
+          "function": "blower-control",
+          "desc": { "en": "Harness BK (white with a black stripe): not used with the S8X1. Cap it with a wirenut.", "es": "BK del arnés (blanco con raya negra): no se usa con el S8X1. Ponle un capuchón." },
+          "exp": "Capped",
+          "src": "18-AD47D1-1C p14; S8X1 18-CE04D1-1D p59 (no BK on the S8X1 strip)"
+        },
+        "Yo": {
+          "fn": "Compressor call out",
+          "function": "compressor-call",
+          "direction": "out",
+          "desc": { "en": "Harness Yo (yellow/black), \"To Outdoor\": spliced to the outdoor Y. The MCB opens it on a leak.", "es": "Yo del arnés (amarillo/negro), \"To Outdoor\": empalmado al Y de la exterior. El MCB lo abre ante una fuga." },
+          "exp": "24 VAC to C on a cooling call; 0 V on a leak",
+          "splice": true,
+          "src": "18-AD47D1-1C p12, p13, p14"
+        },
+        "SENSOR": {
+          "fn": "A2L sensor",
+          "function": "refrigerant-sensor",
+          "desc": { "en": "Red A2L sensor header: the coil's sensor harness plugs in here (factory).", "es": "Conector rojo del sensor A2L: aquí se conecta el arnés del sensor del coil (de fábrica)." },
+          "exp": "Plugged in and locked",
+          "src": "18-AD47D1-1C p17"
+        }
+      }
+    },
+    "furnace": {
+      "title": "Furnace side",
+      "short": "FURNACE",
+      "terminals": {
+        "R": {
+          "fn": "24 VAC in (MCB power)",
+          "function": "24v-hot",
+          "desc": { "en": "Harness R (red) \"To Furnace\": to the furnace R. Never break this wire: the MCB must stay powered (p16).", "es": "R del arnés (rojo) \"To Furnace\": al R del furnace. Nunca interrumpas este cable: el MCB debe quedar siempre energizado (p16)." },
+          "exp": "24 VAC to B/C",
+          "src": "18-AD47D1-1C p13, p14, p16"
+        },
+        "B/C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": { "en": "Harness C (blue) to the furnace B/C.", "es": "C del arnés (azul) al B/C del furnace." },
+          "exp": "0 V reference",
+          "src": "18-AD47D1-1C p14"
+        },
+        "Gi": {
+          "fn": "Blower call out",
+          "function": "fan-call",
+          "direction": "out",
+          "desc": { "en": "Harness G (green) to the furnace G: the cooling call, and the leak-purge blower call from the MCB.", "es": "G del arnés (verde) al G del furnace: la llamada de frío y la llamada del blower para purgar una fuga, desde el MCB." },
+          "exp": "24 VAC to B/C on a cooling call or a leak",
+          "src": "18-AD47D1-1C p12, p14"
+        },
+        "Yi": {
+          "fn": "Cooling call out",
+          "function": "cool-1",
+          "direction": "out",
+          "desc": { "en": "Harness Y (yellow) to the furnace Y/Y1: the cooling airflow call.", "es": "Y del arnés (amarillo) al Y/Y1 del furnace: la llamada de flujo de frío." },
+          "exp": "24 VAC to B/C on a cooling call",
+          "src": "18-AD47D1-1C p14"
+        },
+        "BKi": {
+          "fn": "Not used · capped",
+          "function": "blower-control",
+          "desc": { "en": "Harness BKi (white with a black stripe): not used with the S8X1. Cap it with a wirenut.", "es": "BKi del arnés (blanco con raya negra): no se usa con el S8X1. Ponle un capuchón." },
+          "exp": "Capped",
+          "src": "18-AD47D1-1C p14; S8X1 18-CE04D1-1D p59"
+        }
+      }
+    },
+    "splice": {
+      "title": "Wirenut splice",
+      "short": "SPLICE",
+      "terminals": {
+        "J": {
+          "fn": "Three-wire splice",
+          "function": "splice",
+          "desc": { "en": "One wirenut: harness G (green), harness Y (yellow) and the thermostat Y (company wiring).", "es": "Un capuchón: G del arnés (verde), Y del arnés (amarillo) y el Y del termostato (cableado de la empresa)." },
+          "exp": "24 VAC to C on a cooling call",
+          "src": "Company wiring (Kristo, 2026-12-09); 18-AD47D1-1C p13, p14"
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "mcbService",
+      "type": "info",
+      "title": { "en": "MCB test and LEDs", "es": "Prueba y LEDs del MCB" },
+      "setting": { "en": "Short the two TEST pins: 2 min forced mitigation", "es": "Puentea los dos pines TEST: 2 min de mitigación forzada" },
+      "desc": {
+        "en": "Test: jumper the TEST pins: blower on, compressor off for 2 min, or until the jumper is removed. Clear alarms: power off, jumper the TEST pins, power on, wait for boot (about 20 s), remove the jumper. Amber LED: on = 24 V mode; fast blink = communication lost. Green LED: on = start-up; slow blink = normal; 3 flashes = active leak or sensor alarm; 4 = past leak; 5 = past sensor communication error; 6 = past sensor failure (past codes stay 30 days).",
+        "es": "Prueba: puentea los pines TEST: blower encendido, compresor apagado por 2 min o hasta quitar el puente. Borrar alarmas: apaga la energía, puentea los pines TEST, enciende, espera el arranque (unos 20 s) y quita el puente. LED ámbar: encendido = modo 24 V; parpadeo rápido = comunicación perdida. LED verde: encendido = arranque; parpadeo lento = normal; 3 destellos = alarma activa de fuga o sensor; 4 = fuga pasada; 5 = error pasado de comunicación del sensor; 6 = falla pasada del sensor (los códigos pasados duran 30 días)."
+      },
+      "src": "18-AD47D1-1C p17, p18 (table 1)"
+    }
+  ],
+  "leds": []
+}

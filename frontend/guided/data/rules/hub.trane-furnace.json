@@ -1,0 +1,63 @@
+{
+  "id": "hub.trane-furnace",
+  "order": 6,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": {
+      "key": "trane.furnace.conventional.1"
+    },
+    "thermostat": {
+      "control": "conventional"
+    }
+  },
+  "contributes": {
+    "map": {
+      "warning": {
+        "en": "Wire everything with power OFF. The MCB must stay powered: nothing in series between the furnace and the MCB.",
+        "es": "Cablea todo con la energía APAGADA. El MCB debe quedar siempre energizado: nada en serie entre el furnace y el MCB."
+      }
+    },
+    "title": "Trane · conventional",
+    "setup": "conventional",
+    "maxZones": 1,
+    "board": {
+      "component": {
+        "role": "indoor"
+      },
+      "node": "furnace"
+    },
+    "blocks": [
+      {
+        "id": "line",
+        "type": "line",
+        "side": "left",
+        "terminals": [
+          "LINE",
+          "NEUTRAL"
+        ]
+      },
+      {
+        "id": "acc",
+        "type": "acc",
+        "side": "left",
+        "terminals": [
+          "EAC",
+          "HUM"
+        ]
+      },
+      {
+        "id": "lv",
+        "type": "lv",
+        "side": "right",
+        "terminals": [
+          "W",
+          "R",
+          "G",
+          "B/C",
+          "Y2",
+          "Y/Y1"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Trane 5TXC coil",
+  "maker": "Trane",
+  "kind": "coil",
+  "control": "conventional",
+  "status": "ok",
+  "src": "5TXC Installer's Guide 18-AD47D1-1C",
+  "spec": {
+    "refrigerant": { "en": "R-454B (A2L): factory refrigerant sensor and Mitigation Control Board (MCB) on the coil (18-AD47D1-1C p12)", "es": "R-454B (A2L): sensor de refrigerante y Mitigation Control Board (MCB) de fábrica en el coil (18-AD47D1-1C p12)" },
+    "sensorCheck": { "en": "Red A2L sensor plug fully seated at the MCB; black sensor connector locked with its grey tab (p17)", "es": "Conector rojo del sensor A2L bien asentado en el MCB; conector negro del sensor asegurado con su pestaña gris (p17)" }
+  },
+  "terminals": {
+    "SENSOR": {
+      "fn": "A2L sensor harness",
+      "function": "refrigerant-sensor",
+      "desc": { "en": "Factory sensor harness: its red connector plugs into the MCB A2L sensor header. No field wires on the coil.", "es": "Arnés de fábrica del sensor: su conector rojo va al conector de sensor A2L del MCB. El coil no lleva cables de campo." },
+      "exp": "Plugged in and locked",
+      "src": "18-AD47D1-1C p13, p17"
+    }
+  },
+  "parts": [
+    {
+      "id": "horizontalSensor",
+      "type": "info",
+      "title": { "en": "Horizontal install", "es": "Instalación horizontal" },
+      "setting": { "en": "Sensor on the secondary drain pan", "es": "Sensor en la charola de drenaje secundaria" },
+      "desc": {
+        "en": "Upflow and downflow: the sensor stays where it is. Horizontal: move the refrigerant sensor and its clip to the secondary drain pan, pointing in toward the coil, or leaks are not detected.",
+        "es": "Upflow y downflow: el sensor se queda donde está. Horizontal: mueve el sensor de refrigerante y su clip a la charola de drenaje secundaria, apuntando hacia el coil, o no detecta fugas."
+      },
+      "src": "18-AD47D1-1C p2, p7, p21"
+    }
+  ],
+  "leds": []
+}

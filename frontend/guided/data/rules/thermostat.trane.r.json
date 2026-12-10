@@ -1,0 +1,35 @@
+{
+  "id": "thermostat.trane.r",
+  "stepWith": "thermostat.trane",
+  "order": 25,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": {
+      "kind": "furnace",
+      "control": "conventional",
+      "maker": "Trane",
+      "sensorInput": false
+    },
+    "coil": {
+      "key": "trane.coil.conventional"
+    },
+    "thermostat": {
+      "control": "conventional"
+    },
+    "noAccessory": [
+      {
+        "kind": "float-switch"
+      }
+    ]
+  },
+  "contributes": {
+    "wires": [
+      {
+        "order": 300,
+        "from": "tstat1.@24v-hot",
+        "to": "mcbTstat.tstat.R",
+        "color": "red"
+      }
+    ]
+  }
+}

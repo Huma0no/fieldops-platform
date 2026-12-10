@@ -30,5 +30,9 @@
   "lennox.furnace.conventional.2.f.json",
   "lennox.coil.conventional.json",
   "lennox.condenser.conventional.1.json",
-  "rds-27a02.json"
+  "rds-27a02.json",
+  "trane.furnace.conventional.1.json",
+  "trane.coil.conventional.json",
+  "trane.condenser.conventional.1.json",
+  "trane-mcb.json"
 ]

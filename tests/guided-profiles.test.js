@@ -49,7 +49,8 @@ describe('Guided profile files', () => {
         'goodman.furnace.conventional.1', 'goodman.coil.conventional', 'goodman.condenser.conventional.1',
         'goodman.condenser.conventional.2', 'honeywell-pro-wallplate', 'ecobee', 'honeywell-dh90',
         'lennox.furnace.conventional.1.a', 'lennox.furnace.conventional.1.b', 'lennox.furnace.conventional.1.c', 'lennox.furnace.conventional.2.d',
-        'lennox.furnace.conventional.1.e', 'lennox.furnace.conventional.2.f', 'lennox.coil.conventional', 'lennox.condenser.conventional.1', 'rds-27a02']);
+        'lennox.furnace.conventional.1.e', 'lennox.furnace.conventional.2.f', 'lennox.coil.conventional', 'lennox.condenser.conventional.1', 'rds-27a02',
+        'trane.furnace.conventional.1', 'trane.coil.conventional', 'trane.condenser.conventional.1', 'trane-mcb']);
     expect(Object.values(components).every(Boolean)).toBe(true);
   });
 });

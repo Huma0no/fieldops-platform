@@ -1,0 +1,108 @@
+{
+  "name": "Trane S8X1 furnace",
+  "maker": "Trane",
+  "kind": "furnace",
+  "control": "conventional",
+  "refrigerantSensorInput": false,
+  "status": "ok",
+  "src": "S8X1 / S8X2 install 18-CE04D1-1D; S8X1 / S8X2 product data 22-1644-1B",
+  "spec": {
+    "board": { "en": "Integrated furnace control (IFC), single-stage heat", "es": "Control integrado del furnace (IFC), calefacción de una etapa" },
+    "transformer": { "en": "24 VAC; 450 mA for the thermostat and accessories, plus the gas valve (22-1644-1B p15)", "es": "24 VAC; 450 mA para el termostato y los accesorios, más la válvula de gas (22-1644-1B p15)" },
+    "blower": { "en": "A cooling call is Y1 and G together: the IFC runs the cooling airflow, CP1 on the display (18-CE04D1-1D p60)", "es": "Una llamada de frío es Y1 y G juntos: el IFC da el flujo de frío, CP1 en la pantalla (18-CE04D1-1D p60)" },
+    "a2l": { "en": "No refrigerant sensor input: the 5TXC coil's MCB handles leak mitigation", "es": "Sin entrada de sensor de refrigerante: el MCB del coil 5TXC se encarga de la mitigación de fugas" }
+  },
+  "blocks": {
+    "line": {
+      "title": "120 V · POWER OFF",
+      "short": "120V",
+      "terminals": {
+        "LINE": {
+          "fn": "120 VAC line",
+          "function": "line",
+          "desc": { "en": "Line voltage — power off before connecting. The IFC is polarity sensitive: hot to the black lead.", "es": "Voltaje de línea: apaga la energía antes de conectar. El IFC es sensible a la polaridad: la fase al cable negro." },
+          "exp": "120 VAC to NEUTRAL",
+          "src": "18-CE04D1-1D p41, p59"
+        },
+        "NEUTRAL": {
+          "fn": "Neutral",
+          "function": "neutral",
+          "desc": { "en": "Line voltage — power off before connecting. Neutral connections of the IFC.", "es": "Voltaje de línea: apaga la energía antes de conectar. Conexiones de neutro del IFC." },
+          "exp": "About 0 VAC to ground",
+          "src": "18-CE04D1-1D p59"
+        }
+      }
+    },
+    "acc": {
+      "title": "EAC · HUM DRY CONTACTS",
+      "short": "ACC",
+      "terminals": {
+        "EAC": {
+          "fn": "Air cleaner dry contact",
+          "desc": { "en": "Dry contact, 1 A max, 24 or 120 VAC: closes about 2 s after the blower starts.", "es": "Contacto seco, 1 A máx., 24 o 120 VAC: cierra unos 2 s después de que arranca el blower." },
+          "exp": "Closed while the blower runs",
+          "src": "22-1644-1B p15; 18-CE04D1-1D p60",
+          "shown": true
+        },
+        "HUM": {
+          "fn": "Humidifier dry contact",
+          "desc": { "en": "Dry contact, 1 A max, 24 or 120 VAC: closes on a heating call about 1 s after the blower starts.", "es": "Contacto seco, 1 A máx., 24 o 120 VAC: cierra en llamada de calor, alrededor de 1 s después de que arranca el blower." },
+          "exp": "Closed on a heating call",
+          "src": "22-1644-1B p15; 18-CE04D1-1D p60",
+          "shown": true
+        }
+      }
+    },
+    "lv": {
+      "title": "24 V TERMINALS",
+      "short": "24V",
+      "terminals": {
+        "W": {
+          "fn": "Heat call",
+          "function": "heat-1",
+          "desc": { "en": "Thermostat heat call (W1). Single-stage heat: no W2 on the S8X1.", "es": "Llamada de calor del termostato (W1). Calefacción de una etapa: el S8X1 no tiene W2." },
+          "exp": "24 VAC to B/C on a heat call",
+          "src": "18-CE04D1-1D p41, p59, p60"
+        },
+        "R": {
+          "fn": "24 VAC",
+          "function": "24v-hot",
+          "desc": { "en": "24 V from the furnace transformer; powers the MCB through the harness furnace branch.", "es": "24 V del transformador del furnace; alimenta el MCB por la rama del furnace del arnés." },
+          "exp": { "en": "24 VAC (to B/C)", "es": "24 VAC (a B/C)" },
+          "src": "18-CE04D1-1D p41, p59; 5TXC 18-AD47D1-1C p14"
+        },
+        "G": {
+          "fn": "Fan",
+          "function": "fan-call",
+          "desc": { "en": "Fan input. Here it takes the MCB Gi: the cooling call, and the leak-purge blower call from the MCB.", "es": "Entrada de ventilador. Aquí recibe Gi del MCB: la llamada de frío y la llamada del blower para purgar una fuga." },
+          "exp": "24 VAC to B/C on a fan call",
+          "src": "18-CE04D1-1D p60; 5TXC 18-AD47D1-1C p12, p14"
+        },
+        "B/C": {
+          "fn": "Common",
+          "function": "common",
+          "desc": { "en": "24 V common: MCB, thermostat and outdoor unit.", "es": "Común de 24 V: MCB, termostato y unidad exterior." },
+          "exp": "0 V reference",
+          "src": "18-CE04D1-1D p41, p59"
+        },
+        "Y2": {
+          "fn": "Cooling stage 2 airflow",
+          "function": "cool-2",
+          "desc": { "en": "Second-stage cooling airflow. Not used with the single-stage 5TTR5 / 5TTR6.", "es": "Flujo de frío de segunda etapa. No se usa con 5TTR5 / 5TTR6 de una etapa." },
+          "exp": "24 VAC to B/C on a stage 2 call",
+          "src": "18-CE04D1-1D p41 note 2, p60",
+          "shown": true
+        },
+        "Y/Y1": {
+          "fn": "Cooling call",
+          "function": "cool-1",
+          "desc": { "en": "Cooling call from the MCB Yi: the IFC ramps to the cooling airflow.", "es": "Llamada de frío desde Yi del MCB: el IFC sube al flujo de frío." },
+          "exp": "24 VAC to B/C on a cooling call",
+          "src": "18-CE04D1-1D p59, p60; 5TXC 18-AD47D1-1C p14"
+        }
+      }
+    }
+  },
+  "parts": [],
+  "leds": []
+}

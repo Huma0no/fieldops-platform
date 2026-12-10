@@ -1,0 +1,90 @@
+{
+  "id": "float-switch.trane",
+  "order": 73,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": {
+      "kind": "furnace",
+      "control": "conventional",
+      "maker": "Trane",
+      "sensorInput": false
+    },
+    "coil": {
+      "key": "trane.coil.conventional"
+    },
+    "thermostat": {
+      "control": "conventional"
+    },
+    "accessory": [
+      {
+        "kind": "float-switch"
+      }
+    ]
+  },
+  "contributes": {
+    "devices": [
+      {
+        "id": "floatSwitch",
+        "order": 85,
+        "component": {
+          "accessory": {
+            "kind": "float-switch"
+          }
+        },
+        "column": "outer",
+        "anchor": "furnace.lv"
+      }
+    ],
+    "wires": [
+      {
+        "order": 330,
+        "from": "tstat1.@24v-hot",
+        "to": "floatSwitch.@series-in",
+        "color": "red"
+      },
+      {
+        "order": 331,
+        "from": "floatSwitch.@series-out",
+        "to": "mcbTstat.tstat.R",
+        "color": "red"
+      }
+    ]
+  },
+  "step": {
+    "id": "floatSwitch",
+    "title": {
+      "en": "Float switch in series on R, before the MCB harness",
+      "es": "Float switch en serie en R, antes del arnés del MCB"
+    },
+    "cable": {
+      "en": "Float switch leads · 2 conductors, wirenuts on the red (R) wire",
+      "es": "Cables del float switch · 2 conductores, con capuchones en el cable rojo (R)"
+    },
+    "notes": [
+      {
+        "en": "Cut the red R wire between the thermostat and the harness R splice. Non-ribbed lead (NC) to the thermostat side, ribbed lead (COM) to the harness side (AquaGuard p1; 5TXC p16).",
+        "es": "Corta el cable rojo R entre el termostato y el empalme con R del arnés. Cable liso (NC) al lado del termostato, cable con relieve (COM) al lado del arnés (AquaGuard p1; 5TXC p16)."
+      },
+      {
+        "en": "Never between the MCB and the furnace: the MCB must stay powered.",
+        "es": "Nunca entre el MCB y el furnace: el MCB debe quedar siempre energizado."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "@floatSwitch.spec.thirdLead",
+        "label": {
+          "en": "Third lead",
+          "es": "Tercer cable"
+        }
+      },
+      {
+        "ref": "@floatSwitch.spec.test",
+        "label": {
+          "en": "Test",
+          "es": "Prueba"
+        }
+      }
+    ]
+  }
+}

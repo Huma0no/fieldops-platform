@@ -38,5 +38,12 @@
   "thermostat.rds.json",
   "outdoor.rds.json",
   "coil.rds-sensor.json",
-  "float-switch.rds.json"
+  "float-switch.rds.json",
+  "hub.trane-furnace.json",
+  "mcb.trane.json",
+  "thermostat.trane.r.json",
+  "thermostat.trane.json",
+  "outdoor.trane.json",
+  "coil.trane-sensor.json",
+  "float-switch.trane.json"
 ]

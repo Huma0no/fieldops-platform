@@ -22,6 +22,7 @@ function conventionalSystems (profiles) {
       .map(outdoor => ({ name: `Goodman ${outdoor.slice(-1)}-stage`, indoor: 'goodman.furnace.conventional.1', coil, outdoor })),
     ...['1.a', '1.b', '1.c', '2.d', '1.e', '2.f']
       .map(board => ({ name: `Lennox ${board}`, indoor: `lennox.furnace.conventional.${board}`, coil: 'lennox.coil.conventional', outdoor: 'lennox.condenser.conventional.1' })),
+    { name: 'Trane S8X1 + 5TXC MCB', indoor: 'trane.furnace.conventional.1', coil: 'trane.coil.conventional', outdoor: 'trane.condenser.conventional.1' },
   ];
 }
 
@@ -134,7 +135,7 @@ describe('Guided drawing: wires never share a run or touch', () => {
   });
 
   it('checks every brand and system in the matrix', () => {
-    expect(cases.length).toBe(6 + 6 + 8 * 2 * 6);
+    expect(cases.length).toBe(6 + 6 + 9 * 2 * 6);
   });
 
   it('draws every composition with no shared run, no touch and no wire over a foreign terminal', () => {
@@ -147,6 +148,21 @@ describe('Guided drawing: wires never share a run or touch', () => {
       if (problems.length) report[name] = problems;
     }
     expect(report).toEqual({});
+  });
+
+  it('joins the Trane harness G and Y with the thermostat Y in one wirenut, and caps BK, BKi and the thermostat G', () => {
+    const selection = { indoor: 'trane.furnace.conventional.1', coil: 'trane.coil.conventional', outdoor: 'trane.condenser.conventional.1', thermostat: 'honeywell-pro-wallplate', accessories: ['float-switch'] };
+    const result = composeSystem({ ...selection, zones: 1, options: { dapc: false } }, profiles, rules);
+    const model = buildModel(library, systemWithComponentIds(result.system), { zones: 1, dapc: false });
+    const layout = computeLayout(model);
+    const splice = layout.pins.get(pinKey('ySplice', 'splice.J'));
+    expect(layout.splices).toContain(splice);
+    expect(model.wires.filter(w => w.to?.node === 'ySplice').map(w => w.from.node + '.' + w.from.terminal).sort())
+      .toEqual(['mcbTstat.tstat.G', 'mcbTstat.tstat.Y1', 'tstat1.Y']);
+    for (const id of ['mcbTstat.tstat.BK>open', 'mcbFurnace.furnace.BKi>open', 'tstat1.G>open']) {
+      const stub = layout.wirePaths.get(id);
+      expect({ id, length: Math.abs(stub[stub.length - 1].x - stub[0].x) }).toEqual({ id, length: 12 + 7 });
+    }
   });
 
   it('marks the leads joined with a wirenut as splices, and ends the open G in a wirenut', () => {

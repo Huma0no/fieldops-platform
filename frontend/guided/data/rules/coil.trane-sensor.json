@@ -1,0 +1,85 @@
+{
+  "id": "coil.trane-sensor",
+  "order": 41,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": {
+      "kind": "furnace",
+      "control": "conventional",
+      "maker": "Trane",
+      "sensorInput": false
+    },
+    "coil": {
+      "key": "trane.coil.conventional"
+    },
+    "thermostat": {
+      "control": "conventional"
+    }
+  },
+  "contributes": {
+    "devices": [
+      {
+        "id": "coil",
+        "order": 90,
+        "component": {
+          "role": "coil"
+        },
+        "column": "outer",
+        "anchor": "furnace.lv"
+      }
+    ],
+    "boardItems": [
+      {
+        "kind": "part",
+        "id": "horizontalSensor",
+        "at": "coil",
+        "label": {
+          "en": "Horizontal install",
+          "es": "Instalación horizontal"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "order": 320,
+        "from": "coil.@refrigerant-sensor",
+        "to": "mcbTstat.tstat.SENSOR",
+        "type": "cable",
+        "color": "black"
+      }
+    ]
+  },
+  "step": {
+    "id": "mcbSensor",
+    "title": {
+      "en": "Coil A2L sensor → MCB",
+      "es": "Sensor A2L del coil → MCB"
+    },
+    "cable": {
+      "en": "Factory sensor harness (on the coil)",
+      "es": "Arnés de fábrica del sensor (en el coil)"
+    },
+    "notes": [
+      {
+        "en": "Plug the red sensor connector into the MCB A2L header; lock the black sensor connector with its grey tab (5TXC p17).",
+        "es": "Conecta el conector rojo del sensor en el conector A2L del MCB; asegura el conector negro del sensor con su pestaña gris (5TXC p17)."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "@coil.spec.sensorCheck",
+        "label": {
+          "en": "Check",
+          "es": "Verifica"
+        }
+      },
+      {
+        "ref": "@mcbTstat.spec.leak",
+        "label": {
+          "en": "On a leak",
+          "es": "Ante una fuga"
+        }
+      }
+    ]
+  }
+}

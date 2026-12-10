@@ -1,0 +1,175 @@
+{
+  "id": "mcb.trane",
+  "order": 24,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": {
+      "kind": "furnace",
+      "control": "conventional",
+      "maker": "Trane",
+      "sensorInput": false
+    },
+    "coil": {
+      "key": "trane.coil.conventional"
+    },
+    "thermostat": {
+      "control": "conventional"
+    }
+  },
+  "implies": [
+    "trane-mcb"
+  ],
+  "contributes": {
+    "devices": [
+      {
+        "id": "mcbFurnace",
+        "order": 78,
+        "component": "trane-mcb",
+        "section": "mcbFurnace",
+        "column": "mid",
+        "anchor": "furnace.lv",
+        "in": [
+          "furnace.R",
+          "furnace.B/C",
+          "furnace.Gi",
+          "furnace.Yi",
+          "furnace.BKi"
+        ],
+        "labels": {
+          "furnace.R": "R",
+          "furnace.B/C": "B/C",
+          "furnace.Gi": "Gi",
+          "furnace.Yi": "Yi",
+          "furnace.BKi": "BKi"
+        }
+      },
+      {
+        "id": "mcbTstat",
+        "order": 79,
+        "component": "trane-mcb",
+        "section": "mcbTstat",
+        "column": "mid",
+        "anchor": "furnace.lv",
+        "out": [
+          "tstat.R",
+          "tstat.B/C",
+          "tstat.G",
+          "tstat.Y1",
+          "tstat.BK",
+          "tstat.Yo",
+          "tstat.SENSOR"
+        ],
+        "labels": {
+          "tstat.R": "R",
+          "tstat.B/C": "B/C",
+          "tstat.G": "G",
+          "tstat.Y1": "Y1",
+          "tstat.BK": "BK",
+          "tstat.Yo": "Yo",
+          "tstat.SENSOR": "A2L SENSOR"
+        }
+      },
+      {
+        "id": "ySplice",
+        "order": 80,
+        "component": "trane-mcb",
+        "column": "mid",
+        "anchor": "furnace.lv",
+        "splice": [
+          "mcbTstat.tstat.G",
+          "mcbTstat.tstat.Y1"
+        ],
+        "out": [
+          "splice.J"
+        ],
+        "labels": {
+          "splice.J": ""
+        }
+      }
+    ],
+    "boardItems": [
+      {
+        "kind": "part",
+        "id": "mcbService",
+        "at": "mcbTstat",
+        "label": {
+          "en": "Test pins · LEDs",
+          "es": "Pines TEST · LEDs"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "order": 306,
+        "from": "mcbFurnace.furnace.R",
+        "to": "furnace.@24v-hot",
+        "color": "red"
+      },
+      {
+        "order": 307,
+        "from": "mcbFurnace.furnace.B/C",
+        "to": "furnace.@common",
+        "color": "blue"
+      },
+      {
+        "order": 308,
+        "from": "mcbFurnace.furnace.Gi",
+        "to": "furnace.@fan-call",
+        "color": "green"
+      },
+      {
+        "order": 309,
+        "from": "mcbFurnace.furnace.Yi",
+        "to": "furnace.@cool-1",
+        "color": "yellow"
+      },
+      {
+        "order": 310,
+        "from": "mcbFurnace.furnace.BKi",
+        "type": "open",
+        "color": "white/black"
+      }
+    ]
+  },
+  "step": {
+    "id": "mcbFurnace",
+    "title": {
+      "en": "MCB harness · furnace branch → furnace 24 V",
+      "es": "Arnés del MCB · rama del furnace → 24 V del furnace"
+    },
+    "cable": {
+      "en": "Harness leads \"To Furnace\": R red · C blue · G green · Y yellow · BKi white with a black stripe",
+      "es": "Cables del arnés \"To Furnace\": R rojo · C azul · G verde · Y amarillo · BKi blanco con raya negra"
+    },
+    "notes": [
+      {
+        "en": "Harness R, C, G and Y to the furnace R, B/C, G and Y/Y1.",
+        "es": "R, C, G y Y del arnés al R, B/C, G y Y/Y1 del furnace."
+      },
+      {
+        "en": "Cap BKi with a wirenut.",
+        "es": "Ponle un capuchón a BKi."
+      },
+      {
+        "en": "Nothing in series on the harness R or C to the furnace: the MCB must stay powered (5TXC p16).",
+        "es": "Nada en serie en R o C del arnés hacia el furnace: el MCB debe quedar siempre energizado (5TXC p16)."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "@mcbFurnace.spec.power",
+        "label": {
+          "en": "MCB power",
+          "es": "Energía del MCB"
+        }
+      },
+      {
+        "ref": "@furnace.spec.transformer",
+        "label": {
+          "en": "Furnace transformer",
+          "es": "Transformador del furnace"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "thermostat.trane",
+  "order": 26,
+  "requires": {
+    "zoneBoard": null,
+    "indoor": {
+      "kind": "furnace",
+      "control": "conventional",
+      "maker": "Trane",
+      "sensorInput": false
+    },
+    "coil": {
+      "key": "trane.coil.conventional"
+    },
+    "thermostat": {
+      "control": "conventional"
+    }
+  },
+  "contributes": {
+    "devices": [
+      {
+        "id": "tstat1",
+        "order": 81,
+        "component": {
+          "role": "thermostat"
+        },
+        "column": "outer",
+        "anchor": "furnace.lv"
+      }
+    ],
+    "wires": [
+      {
+        "order": 301,
+        "from": "tstat1.@common",
+        "to": "mcbTstat.tstat.B/C",
+        "color": "blue"
+      },
+      {
+        "order": 302,
+        "from": "tstat1.@heat-1",
+        "to": "furnace.@heat-1",
+        "color": "white"
+      },
+      {
+        "order": 303,
+        "from": "tstat1.@cool-1",
+        "to": "ySplice.splice.J",
+        "color": "yellow"
+      },
+      {
+        "order": 304,
+        "from": "mcbTstat.tstat.G",
+        "to": "ySplice.splice.J",
+        "type": "lead",
+        "color": "green"
+      },
+      {
+        "order": 305,
+        "from": "mcbTstat.tstat.Y1",
+        "to": "ySplice.splice.J",
+        "type": "lead",
+        "color": "yellow"
+      },
+      {
+        "order": 306,
+        "from": "mcbTstat.tstat.BK",
+        "type": "open",
+        "color": "white/black"
+      },
+      {
+        "order": 307,
+        "from": "tstat1.@fan-call",
+        "type": "open",
+        "color": "green"
+      }
+    ]
+  },
+  "step": {
+    "id": "tstatMcb",
+    "title": {
+      "en": "Thermostat cable → MCB harness · thermostat branch",
+      "es": "Cable del termostato → arnés del MCB · rama del termostato"
+    },
+    "cable": {
+      "en": "18 AWG thermostat cable: R red · C blue · W white · Y yellow · G green. Harness leads \"To Thermostat\": R red · C blue · G green · Y yellow · BK white with a black stripe",
+      "es": "Cable de termostato 18 AWG: R rojo · C azul · W blanco · Y amarillo · G verde. Cables del arnés \"To Thermostat\": R rojo · C azul · G verde · Y amarillo · BK blanco con raya negra"
+    },
+    "notes": [
+      {
+        "en": "Inside the furnace cabinet, splice the harness R and C to the thermostat R and C.",
+        "es": "Dentro del gabinete del furnace, empalma R y C del arnés con R y C del termostato."
+      },
+      {
+        "en": "One wirenut: harness G, harness Y and the thermostat Y (company wiring).",
+        "es": "Un solo capuchón: G del arnés, Y del arnés y Y del termostato (cableado de la empresa)."
+      },
+      {
+        "en": "Thermostat W straight to the furnace W, not through the harness.",
+        "es": "W del termostato directo al W del furnace, no por el arnés."
+      },
+      {
+        "en": "Cap the harness BK and the thermostat G with wirenuts.",
+        "es": "Ponle capuchón a BK del arnés y a G del termostato."
+      }
+    ],
+    "facts": [
+      {
+        "ref": "@tstat1.spec.wiring",
+        "label": {
+          "en": "Run",
+          "es": "Tramo"
+        }
+      },
+      {
+        "ref": "@mcbTstat.spec.harness",
+        "label": {
+          "en": "Harness colors",
+          "es": "Colores del arnés"
+        }
+      }
+    ]
+  }
+}
