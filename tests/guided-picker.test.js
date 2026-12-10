@@ -46,7 +46,7 @@ describe('Guided equipment picker', () => {
     expect(lists.call.every(row => row.fromCall && row.selected)).toBe(true);
     // Another fresh air unit replaces the FIN180P, so it is compatible too.
     expect(sorted(names(lists.compatible))).toEqual(['AprilAir', 'FIN6-MD', 'eBypass']);
-    expect(names(lists.rest)).toEqual(expect.arrayContaining(['Ecobee', 'HZ322', 'Dehum', 'EEV Wire']));
+    expect(names(lists.rest)).toEqual(expect.arrayContaining(['Ecobee', 'HZ322', 'Dehum', 'EEV Wire', 'RDS']));
     expect(names([...lists.call, ...lists.compatible, ...lists.rest]).filter(name => name === 'UT3000')).toHaveLength(1);
 
     // Equipment rows are families; a call row carries the call's exact model.
@@ -54,12 +54,14 @@ describe('Guided equipment picker', () => {
     expect(indoor.call.map(row => [row.entry.name, row.entry.unitType, row.model])).toEqual([
       ['Daikin DR96TC/DD96TC', 'furnace', 'DR96TC0603BN'], ['Daikin CHPEA', 'coil', 'CHPEA3626C3'],
     ]);
-    expect(indoor.compatible).toEqual([]);
-    expect(names(indoor.rest)).toEqual(expect.arrayContaining(['Goodman GR9S80', 'Lennox CBA25UH', 'Lennox ML180UHV (DIP SWITCH)']));
+    // Equipment is compatible when it has a diagram (migrations 050 and 051: Goodman and Lennox families).
+    expect(names(indoor.compatible)).toEqual(expect.arrayContaining(['Goodman GR9S80', 'Goodman CHPTA', 'Lennox ML180UHV (DIP SWITCH)', 'Lennox CK40HT']));
+    expect(indoor.compatible.every(row => row.entry.profile && row.selectable && !row.model)).toBe(true);
+    expect(names(indoor.rest)).toEqual(expect.arrayContaining(['Lennox CBA25UH', 'Trane S8X1/S8X2-S8B1']));
     expect(indoor.rest.every(row => !row.entry.profile && !row.selectable && row.reason === 'noDiagram' && !row.model)).toBe(true);
     const outdoor = pickerLists('outdoor', emptySelection(), catalog);
-    expect(names(outdoor.compatible)).toEqual(['Daikin DC6VSS']);
-    expect(names(outdoor.rest)).toEqual(expect.arrayContaining(['Goodman GLXS4BA', 'Trane 4TTR', 'Goodman GLZS4BA']));
+    expect(names(outdoor.compatible)).toEqual(['Daikin DC6VSS', 'Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1']);
+    expect(names(outdoor.rest)).toEqual(expect.arrayContaining(['Lennox ML17XC1', 'Trane 4TTR', 'Goodman GLZS4BA']));
   });
 
   it('groups models into families by brand and series; every model of a family has the same profile', async () => {
@@ -95,13 +97,13 @@ describe('Guided equipment picker', () => {
   it('greys entries without a diagram in Show all; they cannot be selected', () => {
     const rest = pickerLists('accessories', emptySelection(), catalog).rest;
     const byName = Object.fromEntries(rest.map(row => [row.entry.name, row]));
-    expect(byName.Ecobee).toMatchObject({ selectable: false, reason: 'noDiagram' });
+    expect(byName.RDS).toMatchObject({ selectable: false, reason: 'noDiagram' });
     expect(byName.HZ322).toMatchObject({ selectable: false, reason: 'noDiagram' });
     expect(byName['EEV Wire']).toMatchObject({ selectable: false, reason: 'chargeOnly' });
     expect(byName.DAPC).toMatchObject({ selectable: true });
-    expect(toggleEntry(emptySelection(), entry('Ecobee'), catalog)).toEqual(emptySelection());
-    // Outdoor Show all lists families: every condenser and heat pump series except the DC6VSS.
-    expect(pickerLists('outdoor', emptySelection(), catalog).rest).toHaveLength(10);
+    expect(toggleEntry(emptySelection(), entry('RDS'), catalog)).toEqual(emptySelection());
+    // Outdoor Show all lists families: every condenser and heat pump series without a diagram.
+    expect(pickerLists('outdoor', emptySelection(), catalog).rest).toHaveLength(7);
   });
 
   it('is single-select per indoor kind and for the outdoor unit, multi-select for accessories', () => {

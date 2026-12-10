@@ -258,10 +258,39 @@ describe('Guided Lennox conventional systems', () => {
     }
   });
 
-  describe('catalog (migration 051, pending the 050–059 reservation on main)', () => {
-    it.todo('every in-scope Lennox furnace row has its board and sensor-input flag, and resolves to a board profile');
-    it.todo('the sensor-input flag of each row equals its board profile\'s refrigerantSensorInput');
-    it.todo('K models are their own series: no family mixes boards');
-    it.todo('CK40HT and ML14KC1 rows resolve to lennox.coil.conventional and lennox.condenser.conventional.1');
+  describe('catalog (migration 051)', () => {
+    let snapshot, equipmentProfileKey, familyName;
+    beforeAll(async () => {
+      snapshot = readJson('catalog.snapshot.json');
+      ({ equipmentProfileKey } = await import('../frontend/guided/src/profile-key.mjs'));
+      ({ familyName } = await import('../frontend/guided/src/catalog.mjs'));
+    });
+    const furnaces = () => snapshot.equipment.filter(row => row.brand === 'Lennox' && row.unit_type === 'furnace');
+
+    it('every in-scope Lennox furnace row has its board and resolves to that board profile', () => {
+      const withBoard = furnaces().filter(row => row.board);
+      expect(withBoard).toHaveLength(54);
+      for (const row of withBoard) expect([row.model, equipmentProfileKey(row)]).toEqual([row.model, BOARDS[row.board]]);
+      // K models carry the sensor input (b, c, d); the others do not (a, e, f).
+      for (const row of withBoard) expect([row.model, K.includes(row.board)]).toEqual([row.model, /K$/.test(row.model)]);
+      // The catalog's sensor-input flag itself is checked against the profiles in guided-catalog.test.js (it is not shipped).
+    });
+
+    it('K models are their own series: no family mixes boards', () => {
+      const families = {};
+      for (const row of furnaces().filter(row => row.board)) (families[familyName(row)] ??= new Set()).add(row.board);
+      expect(Object.fromEntries(Object.entries(families).map(([name, boards]) => [name, [...boards]]))).toEqual({
+        'Lennox ML180UH': ['a'], 'Lennox ML196UH (HIGH EFFICIENCY)': ['a'], 'Lennox EL196UH': ['b'],
+        'Lennox ML180UHEK': ['b'], 'Lennox ML180UHVK': ['c'], 'Lennox ML296UHVK': ['d'],
+        'Lennox ML180UHV (DIP SWITCH)': ['e'], 'Lennox ML296UH': ['f'],
+      });
+    });
+
+    it('CK40HT and ML14KC1 rows resolve to lennox.coil.conventional and lennox.condenser.conventional.1', () => {
+      const keysOf = re => [...new Set(snapshot.equipment.filter(row => re.test(row.model)).map(equipmentProfileKey))];
+      expect(keysOf(/^CK40HT/)).toEqual([COIL]);
+      expect(keysOf(/^ML14KC1/)).toEqual([OUTDOOR]);
+      expect(snapshot.equipment.filter(row => /^CK40HT/.test(row.model))).toHaveLength(14);
+    });
   });
 });

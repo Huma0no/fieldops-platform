@@ -158,16 +158,16 @@ describe('Guided context from the call (module side)', () => {
   it('names a model that is not in the catalog and an entry without a diagram', () => {
     const odd = {
       ...detail,
-      systems: [{ systemNumber: 1, indoorModel: 'XYZ-123', outdoorModel: 'GLXS4BA3610AA', coilModel: 'CHPEA3626C3' }],
-      items: [thermostat('Daikin One', 1), { itemName: 'Dehum', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
+      systems: [{ systemNumber: 1, indoorModel: 'XYZ-123', outdoorModel: 'ML17XC1-036', coilModel: 'CHPEA3626C3' }],
+      items: [thermostat('Daikin One', 1), { itemName: 'RDS', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
     };
     const context = contextOf(odd);
     expect(context.selection).toMatchObject({ indoor: null, outdoor: null, coil: 'Daikin CHPEA', accessories: ['Daikin One'] });
-    expect(context.callModels).toMatchObject({ 'Goodman GLXS4BA': 'GLXS4BA3610AA' });
+    expect(context.callModels).toMatchObject({ 'Lennox ML17XC1': 'ML17XC1-036' });
     expect(context.notices).toEqual([
       { type: 'notInCatalog', name: 'XYZ-123', tab: 'indoor' },
-      { type: 'noDiagram', name: 'Goodman GLXS4BA', tab: 'outdoor' },
-      { type: 'noDiagram', name: 'Dehum', tab: 'accessories' },
+      { type: 'noDiagram', name: 'Lennox ML17XC1', tab: 'outdoor' },
+      { type: 'noDiagram', name: 'RDS', tab: 'accessories' },
       { type: 'notInCatalog', name: 'Mystery Box', tab: 'accessories' },
     ]);
   });
@@ -184,6 +184,31 @@ describe('Guided context from the call (module side)', () => {
       { label: '2 · 2 ton', models: 'DC6VSS2410 · DR96TC0403BN' },
       { label: '3', models: 'XYZ-999 · DR96TC0403BN' },
     ]);
+  });
+
+  // Phase 13: with the real catalog rows (migrations 050 and 051), each title names only the call's own model.
+  it.each([
+    ['Goodman', { indoorModel: 'GR9S960804CN', coilModel: 'CHPTA3630C3', outdoorModel: 'GLXS5BA6010AA' }, 'S1200', {
+      'goodman.furnace.conventional.1': 'Goodman GR9S960804CN',
+      'goodman.coil.conventional': 'Goodman CHPTA3630C3',
+      'goodman.condenser.conventional.2': 'Goodman GLXS5BA6010AA',
+    }],
+    ['Lennox K', { indoorModel: 'ML296UH070XV36BK', coilModel: 'CK40HT-36B', outdoorModel: 'ML14KC1-036' }, 'Ecobee', {
+      'lennox.furnace.conventional.2.d': 'Lennox ML296UH070XV36BK',
+      'lennox.coil.conventional': 'Lennox CK40HT-36B',
+      'lennox.condenser.conventional.1': 'Lennox ML14KC1-036',
+    }],
+    ['Lennox non-K', { indoorModel: 'ML180UH070E36B', coilModel: 'CK40HT-36B', outdoorModel: 'ML14KC1-036' }, 'T-6', {
+      'lennox.furnace.conventional.1.a': 'Lennox ML180UH070E36B',
+      'lennox.coil.conventional': 'Lennox CK40HT-36B',
+      'lennox.condenser.conventional.1': 'Lennox ML14KC1-036',
+    }],
+  ])('titles a %s call from the real catalog with its own models only', async (_, models, stat, expected) => {
+    const { callTitles } = await import('../frontend/guided/src/context.mjs');
+    const context = contextOf({ ...detail, systems: [{ systemNumber: 1, ...models }], items: [thermostat(stat, 1)] });
+    expect(context.notices).toEqual([]);
+    expect(callTitles(context.selection, context.callModels, catalog)).toEqual(expected);
+    expect(composeSystem(composerSelection(context.selection, catalog), profiles, rules)).toMatchObject({ supported: true });
   });
 
   it('titles the call equipment with its brand and the call\'s model; without a call the family name stays', async () => {

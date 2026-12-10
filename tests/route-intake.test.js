@@ -59,11 +59,12 @@ it('reads an image-only CP3000 route sheet and keeps every field it read', async
   expect(calls[1].systems.map(sys => sys.outdoorModel)).toEqual(['5TTR5024', '5TTR5036']);
   expect(calls[1].companyNotes).toMatch(/#1210 filter note/);
   expect(calls[1].preIdentifiedAccessories).toEqual(['Dehum', 'FIN180P']);
-  // Block continued across the page break; truncated subdivision and unknown models flagged.
+  // Block continued across the page break; truncated subdivision flagged.
   expect(calls[2].companyNotes).toMatch(/BLOCK CONTINUES FROM PAGE 1/);
   expect(calls[2].systems).toEqual([{ indoorModel: 'GR9S960804CN', coilModel: 'CHPTA4830C*3', outdoorModel: 'GLXS5BA4210' }]);
   expect(calls[2].flags.subdivision).toMatch(/truncated/);
-  expect(calls[2].flags['systems.0.indoorModel']).toMatch(/not in catalog/);
+  // GR9S96 furnaces are catalog rows since migration 050 (Guided).
+  expect(calls[2].flags['systems.0.indoorModel']).toBeUndefined();
   // Time line not in the sheet: still a call, anchored on the job number, flagged.
   expect(calls[3]).toMatchObject({ scheduledTime: '', address: '404 FICTION WAY', builder: 'STONEBRIDGE' });
   expect(calls[3].flags.scheduledTime).toMatch(/time line not read/);

@@ -260,9 +260,41 @@ describe('Guided conventional systems', () => {
     expect(names(pickerLists('outdoor', selection, catalog).compatible)).toEqual(['Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE']);
   });
 
-  describe('catalog (migration 050, pending the 050–059 reservation on main)', () => {
-    it.todo('every Goodman GR9S80 / GR9S96 / GLXS and CHPTA row resolves to a profile');
-    it.todo('stages per model match the sheets (GLXS5BA6010 two-stage, the other GLXS single-stage)');
-    it.todo('S1200, S900B and T-6 resolve to honeywell-pro-wallplate, Ecobee to ecobee, Dehum to honeywell-dh90');
+  describe('catalog (migration 050)', () => {
+    let snapshot, equipmentProfileKey, familyName;
+    beforeAll(async () => {
+      snapshot = readJson('catalog.snapshot.json');
+      ({ equipmentProfileKey } = await import('../frontend/guided/src/profile-key.mjs'));
+      ({ familyName } = await import('../frontend/guided/src/catalog.mjs'));
+    });
+    const goodman = () => snapshot.equipment.filter(row => /^(GR9S80|GR9S96|GLXS4BA|GLXS5BA|CHPTA)/.test(row.model));
+
+    it('every Goodman GR9S80 / GR9S96 / GLXS and CHPTA row resolves to a profile', () => {
+      expect(goodman()).toHaveLength(37);
+      for (const row of goodman()) {
+        expect([row.model, row.brand]).toEqual([row.model, 'Goodman']);
+        expect([row.model, profiles[equipmentProfileKey(row)] ? 'profile' : 'none']).toEqual([row.model, 'profile']);
+      }
+      const keyOf = model => equipmentProfileKey(snapshot.equipment.find(row => row.model === model));
+      expect(['GR9S800603AU', 'GR9S960804CN', 'CHPTA3630C3'].map(keyOf)).toEqual([FURNACE, FURNACE, COIL]);
+    });
+
+    it('stages per model match the sheets (GLXS5BA6010 two-stage, the other GLXS single-stage)', () => {
+      const glxs = snapshot.equipment.filter(row => /^GLXS[45]BA/.test(row.model));
+      expect(glxs.filter(row => row.stages === '2').map(row => row.model)).toEqual(['GLXS5BA6010AA']);
+      expect(glxs.filter(row => row.stages !== '2').every(row => row.stages === '1')).toBe(true);
+      // A family is one profile: the two-stage model is its own family.
+      const families = {};
+      for (const row of goodman()) (families[familyName(row)] ??= new Set()).add(equipmentProfileKey(row));
+      expect(Object.fromEntries(Object.entries(families).map(([name, keys]) => [name, [...keys]]))).toEqual({
+        'Goodman GR9S80': [FURNACE], 'Goodman GR9S96': [FURNACE], 'Goodman CHPTA': [COIL],
+        'Goodman GLXS4BA': [SINGLE], 'Goodman GLXS5BA': [SINGLE], 'Goodman GLXS5BA 2-STAGE': [TWO],
+      });
+    });
+
+    it('S1200, S900B and T-6 resolve to honeywell-pro-wallplate, Ecobee to ecobee, Dehum to honeywell-dh90', () => {
+      const profileOf = name => snapshot.items.find(row => row.item_name === name)?.wiring_profile;
+      expect(['S1200', 'S900B', 'T-6', 'Ecobee', 'Dehum'].map(profileOf)).toEqual([HONEYWELL, HONEYWELL, HONEYWELL, ECOBEE, DEHUM]);
+    });
   });
 });

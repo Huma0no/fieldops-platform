@@ -13,13 +13,13 @@ const profilesDir = path.join(__dirname, '../frontend/guided/data/profiles');
 
 afterAll(async () => { await Promise.all([pool.end(), appPool.end()]); });
 
-const COLUMNS = 'SELECT model, unit_type, brand, series, control, stages FROM catalog_equipment ORDER BY model';
+const COLUMNS = 'SELECT model, unit_type, brand, series, control, stages, board, refrigerant_sensor_input FROM catalog_equipment ORDER BY model';
 const ITEMS = 'SELECT item_name, wiring_profile FROM catalog_items ORDER BY item_name';
 
 describe('Guided catalog values', () => {
   let seeded, migrated, snapshotOfSeed, equipmentProfileKey;
 
-  // The real seed and migrations 038 and 039 run in a transaction that is rolled back.
+  // The real seed and migrations 038, 039, 050 and 051 run in a transaction that is rolled back.
   beforeAll(async () => {
     ({ equipmentProfileKey } = await import('../frontend/guided/src/profile-key.mjs'));
     const client = await pool.connect();
@@ -34,10 +34,14 @@ describe('Guided catalog values', () => {
       const { catalogSnapshot } = await import('../scripts/guided-catalog-snapshot.mjs');
       snapshotOfSeed = await catalogSnapshot(client);
       // Back to the catalog of a database built before 038, then migrate it twice.
-      await client.query(`DELETE FROM catalog_equipment WHERE unit_type = 'coil';
-        UPDATE catalog_equipment SET control = NULL, stages = NULL;
+      await client.query(`DELETE FROM catalog_equipment
+          WHERE unit_type = 'coil' OR series IN ('GR9S96 SERIES', 'ML180UHEK SERIES', 'ML180UHVK SERIES', 'ML296UHVK SERIES');
+        UPDATE catalog_equipment SET series = 'GLXS5BA' WHERE model = 'GLXS5BA6010AA';
+        UPDATE catalog_equipment SET control = NULL, stages = NULL, board = NULL, refrigerant_sensor_input = NULL;
+        DELETE FROM catalog_items WHERE item_name = 'S900B';
         UPDATE catalog_items SET wiring_profile = NULL`);
-      for (const file of ['038_guided_wiring_profile_fields.sql', '039_guided_fresh_air_items.sql']) {
+      for (const file of ['038_guided_wiring_profile_fields.sql', '039_guided_fresh_air_items.sql',
+        '050_guided_goodman_conventional.sql', '051_guided_lennox_conventional.sql']) {
         await client.query(read(`src/db/migrations/${file}`));
         await client.query(read(`src/db/migrations/${file}`));
       }
@@ -48,25 +52,79 @@ describe('Guided catalog values', () => {
     }
   });
 
-  it('migrations 038 and 039 write the same values as the seed', () => {
+  it('migrations 038, 039, 050 and 051 write the same values as the seed', () => {
     expect(migrated).toEqual(seeded);
   });
 
-  it('resolves every DR96TC, DC6VSS and CHPEA row to an existing profile; no other equipment has one', () => {
+  it('resolves every in-scope row to an existing profile; no other equipment has one', () => {
     const keys = {};
     for (const row of seeded.equipment) {
       const key = equipmentProfileKey(row);
       if (key) (keys[key] ??= []).push(row.model);
     }
-    expect(Object.fromEntries(Object.entries(keys).map(([key, models]) => [key, models.length]))).toEqual({
+    const count = Object.fromEntries(Object.entries(keys).map(([key, models]) => [key, models.length]));
+    expect(count).toEqual({
       'daikin.furnace.communicating.2': 12,
       'daikin.condenser.communicating.variable': 6,
       'daikin.coil.communicating': 9,
+      // Migration 050: Goodman (Phase 11).
+      'goodman.furnace.conventional.1': 12,
+      'goodman.coil.conventional': 11,
+      'goodman.condenser.conventional.1': 13,
+      'goodman.condenser.conventional.2': 1,
+      // Migration 051: Lennox boards a–f (Phase 12).
+      'lennox.furnace.conventional.1.a': 16,
+      'lennox.furnace.conventional.1.b': 16,
+      'lennox.furnace.conventional.1.c': 8,
+      'lennox.furnace.conventional.2.d': 4,
+      'lennox.furnace.conventional.1.e': 6,
+      'lennox.furnace.conventional.2.f': 4,
+      'lennox.coil.conventional': 14,
+      'lennox.condenser.conventional.1': 10,
     });
     for (const key of Object.keys(keys)) expect(fs.existsSync(path.join(profilesDir, `${key}.json`))).toBe(true);
-    expect(keys['daikin.furnace.communicating.2'].every(model => /^D[RD]96TC/.test(model))).toBe(true);
-    expect(keys['daikin.condenser.communicating.variable'].every(model => model.startsWith('DC6VSS'))).toBe(true);
-    expect(keys['daikin.coil.communicating'].every(model => model.startsWith('CHPEA'))).toBe(true);
+    const all = (key, re) => expect(keys[key].filter(model => !re.test(model))).toEqual([]);
+    all('daikin.furnace.communicating.2', /^D[RD]96TC/);
+    all('daikin.condenser.communicating.variable', /^DC6VSS/);
+    all('daikin.coil.communicating', /^CHPEA/);
+    all('goodman.furnace.conventional.1', /^GR9S(80|96)/);
+    all('goodman.coil.conventional', /^CHPTA/);
+    all('goodman.condenser.conventional.1', /^GLXS(4BA|5BA(18|24|30|36|42|48))/);
+    expect(keys['goodman.condenser.conventional.2']).toEqual(['GLXS5BA6010AA']);
+    all('lennox.furnace.conventional.1.a', /^(ML180UH\d{3}E\d\d[A-D]|ML196UH\d{3}XE\d\d[A-D])$/); // ML180UHE, ML196UHE
+    all('lennox.furnace.conventional.1.b', /^(ML180UH\d{3}X?E\d\d[A-D]|EL196UH\d{3}XE\d\d[A-D])K$/); // ML180UHEK, EL196UHEK
+    all('lennox.furnace.conventional.1.c', /^ML180UH\d{3}V\d\d[A-D]K$/); // ML180UHVK
+    all('lennox.furnace.conventional.2.d', /^ML296UH\d{3}XV\d\d[A-D]K$/); // ML296UHVK
+    all('lennox.furnace.conventional.1.e', /^ML180UH\d{3}V\d\d[A-D]$/); // ML180UHV
+    all('lennox.furnace.conventional.2.f', /^ML296UH\d{3}XV\d\d[A-D]$/); // ML296UHV
+    all('lennox.coil.conventional', /^CK40HT-/);
+    all('lennox.condenser.conventional.1', /^ML14KC1-/);
+  });
+
+  // Kristo (2026-12-09): CHPTA is Goodman, CHPEA is Daikin.
+  it('brands CHPTA Goodman and CHPEA Daikin', () => {
+    const brands = series => [...new Set(seeded.equipment.filter(row => row.series === series).map(row => row.brand))];
+    expect(brands('CHPTA')).toEqual(['Goodman']);
+    expect(brands('CHPEA')).toEqual(['Daikin']);
+  });
+
+  // GUIDED-SPEC Lennox: the catalog flag agrees with the board profile; only K boards have a sensor input.
+  it('gives every Lennox furnace with a board the sensor-input flag of its board profile', () => {
+    const lennox = seeded.equipment.filter(row => row.brand === 'Lennox' && row.unit_type === 'furnace');
+    for (const row of lennox.filter(row => row.board)) {
+      const profile = JSON.parse(read(`frontend/guided/data/profiles/${equipmentProfileKey(row)}.json`));
+      expect([row.model, row.refrigerant_sensor_input]).toEqual([row.model, profile.refrigerantSensorInput]);
+      expect([row.model, row.refrigerant_sensor_input]).toEqual([row.model, /K$/.test(row.model)]);
+    }
+    expect(seeded.equipment.filter(row => !row.board && row.refrigerant_sensor_input !== null)).toEqual([]);
+    expect(seeded.equipment.filter(row => row.board && row.brand !== 'Lennox')).toEqual([]);
+  });
+
+  // No non-K Lennox coils or outdoor units, nor out-of-scope K ones (ML17KC2).
+  it('keeps every other Lennox outdoor unit and air handler without a profile', () => {
+    const lennoxWithout = seeded.equipment
+      .filter(row => row.brand === 'Lennox' && !equipmentProfileKey(row)).map(row => row.series);
+    expect([...new Set(lennoxWithout)].sort()).toEqual(['CBA25UH SERIES', 'CBK45UHET SERIES', 'EL17XP1', 'ML17KC2', 'ML17XC1', 'ML18XC2']);
   });
 
   it('resolves every item wiring_profile to an existing profile; "none" is charge only', () => {
@@ -76,6 +134,9 @@ describe('Guided catalog values', () => {
       FIN180P: 'fin180p', 'FIN6-MD': 'fin6-md', AprilAir: 'aprilaire-8145', 'Float Switch': 'float-switch',
       'EEV Wire': 'none', 'Weight-In-Data': 'none', 'Out of town fee': 'none', Other: 'none',
       'LP Kit Lennox 1stg': 'none', 'LP Kit Lennox 2stg': 'none', 'LP Kit Goodman': 'none', 'F/A': 'none',
+      // Migration 050.
+      S1200: 'honeywell-pro-wallplate', S900B: 'honeywell-pro-wallplate', 'T-6': 'honeywell-pro-wallplate',
+      Ecobee: 'ecobee', Dehum: 'honeywell-dh90',
     });
     for (const row of withProfile.filter(row => row.wiring_profile !== 'none')) {
       expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);
@@ -96,12 +157,15 @@ describe('Guided catalog values', () => {
     expect(seeded.equipment.filter(row => text.includes(row.model))).toEqual([]);
   });
 
-  it('rejects control and stages values outside the fixed sets', async () => {
+  it('rejects control, stages and board values outside the fixed sets', async () => {
     const insert = (control, stages) => pool.query(
       `INSERT INTO catalog_equipment (model, unit_type, brand, control, stages) VALUES ('GUIDED-CHECK', 'furnace', 'Test', $1, $2)`,
       [control, stages]);
     await expect(insert('wireless', '1')).rejects.toThrow(/check constraint/);
     await expect(insert('conventional', '3')).rejects.toThrow(/check constraint/);
+    await expect(pool.query(
+      `INSERT INTO catalog_equipment (model, unit_type, brand, board) VALUES ('GUIDED-CHECK', 'furnace', 'Test', 'g')`))
+      .rejects.toThrow(/check constraint/);
   });
 });
 

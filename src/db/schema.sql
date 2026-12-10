@@ -64,7 +64,9 @@ CREATE TABLE catalog_equipment (
   pesp                real,
   oem_subcooling_goal real,
   control             text CHECK (control IN ('communicating', 'conventional')),
-  stages              text CHECK (stages IN ('1', '2', 'variable'))
+  stages              text CHECK (stages IN ('1', '2', 'variable')),
+  board               text CHECK (board IN ('a', 'b', 'c', 'd', 'e', 'f')),
+  refrigerant_sensor_input boolean
 );
 
 -- 2. catalog_lineset_configs

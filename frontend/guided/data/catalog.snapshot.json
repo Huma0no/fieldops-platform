@@ -7,7 +7,8 @@
       "series": "4TTR",
       "btu": 42000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "4TTR5048A1000AA",
@@ -16,7 +17,8 @@
       "series": "4TTR",
       "btu": 48000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "4TTR5060A1000AA",
@@ -25,7 +27,8 @@
       "series": "4TTR",
       "btu": 60000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "4TTR6024N1000AA",
@@ -34,7 +37,8 @@
       "series": "4TTR",
       "btu": 24000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "5TTR5018",
@@ -43,7 +47,8 @@
       "series": "5TTR",
       "btu": 18000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "5TTR5024",
@@ -52,7 +57,8 @@
       "series": "5TTR",
       "btu": 24000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "5TTR5030",
@@ -61,7 +67,8 @@
       "series": "5TTR",
       "btu": 30000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "5TTR5036",
@@ -70,7 +77,8 @@
       "series": "5TTR",
       "btu": 36000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "5TTR5042",
@@ -79,7 +87,8 @@
       "series": "5TTR",
       "btu": 42000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "5TTR5048",
@@ -88,7 +97,8 @@
       "series": "5TTR",
       "btu": 48000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "5TTR5060",
@@ -97,7 +107,8 @@
       "series": "5TTR",
       "btu": 60000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST24BU",
@@ -106,7 +117,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST30BU",
@@ -115,7 +127,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST36BU",
@@ -124,7 +137,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST36CU",
@@ -133,7 +147,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST42CU",
@@ -142,7 +157,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST48CU",
@@ -151,7 +167,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST48DU",
@@ -160,7 +177,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "AMST60DU",
@@ -169,7 +187,8 @@
       "series": "AMSTU1300 SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBA25UH018",
@@ -178,7 +197,8 @@
       "series": "CBA25UH SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBA25UH024",
@@ -187,7 +207,8 @@
       "series": "CBA25UH SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBA25UH030",
@@ -196,7 +217,8 @@
       "series": "CBA25UH SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBA25UH036",
@@ -205,7 +227,8 @@
       "series": "CBA25UH SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBA25UH042",
@@ -214,7 +237,8 @@
       "series": "CBA25UH SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBA25UH048",
@@ -223,7 +247,8 @@
       "series": "CBA25UH SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBA25UH060",
@@ -232,7 +257,8 @@
       "series": "CBA25UH SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBK45UHET024",
@@ -241,7 +267,8 @@
       "series": "CBK45UHET SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBK45UHET030",
@@ -250,7 +277,8 @@
       "series": "CBK45UHET SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBK45UHET036",
@@ -259,7 +287,8 @@
       "series": "CBK45UHET SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBK45UHET042",
@@ -268,7 +297,8 @@
       "series": "CBK45UHET SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBK45UHET048",
@@ -277,7 +307,8 @@
       "series": "CBK45UHET SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CBK45UHET060",
@@ -286,7 +317,8 @@
       "series": "CBK45UHET SERIES",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA2422B3",
@@ -295,7 +327,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA3026B3",
@@ -304,7 +337,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA3026C3",
@@ -313,7 +347,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA3626B3",
@@ -322,7 +357,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA3626C3",
@@ -331,7 +367,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA4830C3",
@@ -340,7 +377,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA4830D3",
@@ -349,7 +387,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA6030C3",
@@ -358,7 +397,8 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "CHPEA6030D3",
@@ -367,7 +407,258 @@
       "series": "CHPEA",
       "btu": null,
       "control": "communicating",
-      "stages": null
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA1822A3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA1822B3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA2426B3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA2426C3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA3026B3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA3026C3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA3630B3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA3630C3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA4230C3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA4830C3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CHPTA6030D3",
+      "unit_type": "coil",
+      "brand": "Goodman",
+      "series": "CHPTA",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-18A",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-24A",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-24B",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-30A",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-30B",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-36A",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-36B",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-36C",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-42B",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-42C",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-48B",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-48C",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-51/61C",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "CK40HT-60D",
+      "unit_type": "coil",
+      "brand": "Lennox",
+      "series": "CK40HT",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
     },
     {
       "model": "DC6VSS2410",
@@ -376,7 +667,8 @@
       "series": "DC6VSS",
       "btu": 24000,
       "control": "communicating",
-      "stages": "variable"
+      "stages": "variable",
+      "board": null
     },
     {
       "model": "DC6VSS3010",
@@ -385,7 +677,8 @@
       "series": "DC6VSS",
       "btu": 30000,
       "control": "communicating",
-      "stages": "variable"
+      "stages": "variable",
+      "board": null
     },
     {
       "model": "DC6VSS3610",
@@ -394,7 +687,8 @@
       "series": "DC6VSS",
       "btu": 36000,
       "control": "communicating",
-      "stages": "variable"
+      "stages": "variable",
+      "board": null
     },
     {
       "model": "DC6VSS4210",
@@ -403,7 +697,8 @@
       "series": "DC6VSS",
       "btu": 42000,
       "control": "communicating",
-      "stages": "variable"
+      "stages": "variable",
+      "board": null
     },
     {
       "model": "DC6VSS4810",
@@ -412,7 +707,8 @@
       "series": "DC6VSS",
       "btu": 48000,
       "control": "communicating",
-      "stages": "variable"
+      "stages": "variable",
+      "board": null
     },
     {
       "model": "DC6VSS6010",
@@ -421,7 +717,8 @@
       "series": "DC6VSS",
       "btu": 60000,
       "control": "communicating",
-      "stages": "variable"
+      "stages": "variable",
+      "board": null
     },
     {
       "model": "DD96TC0403BN",
@@ -430,7 +727,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DD96TC0603BN",
@@ -439,7 +737,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DD96TC0804CN",
@@ -448,7 +747,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DD96TC1005CN",
@@ -457,7 +757,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DD96TC1205DN",
@@ -466,7 +767,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DR96TC0403BN",
@@ -475,7 +777,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DR96TC0603BN",
@@ -484,7 +787,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DR96TC0803BN",
@@ -493,7 +797,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DR96TC0804CN",
@@ -502,7 +807,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DR96TC1005CN",
@@ -511,7 +817,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DR96TC1005DN",
@@ -520,7 +827,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "DR96TC1205DN",
@@ -529,7 +837,8 @@
       "series": "DR96TC/DD96TC SERIES",
       "btu": null,
       "control": "communicating",
-      "stages": "2"
+      "stages": "2",
+      "board": null
     },
     {
       "model": "EL17XP1-18",
@@ -538,7 +847,8 @@
       "series": "EL17XP1",
       "btu": 18000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "EL17XP1-24",
@@ -547,7 +857,8 @@
       "series": "EL17XP1",
       "btu": 24000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "EL17XP1-30",
@@ -556,7 +867,8 @@
       "series": "EL17XP1",
       "btu": 30000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "EL17XP1-36",
@@ -565,7 +877,8 @@
       "series": "EL17XP1",
       "btu": 36000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "EL17XP1-42",
@@ -574,7 +887,8 @@
       "series": "EL17XP1",
       "btu": 42000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "EL17XP1-48",
@@ -583,7 +897,8 @@
       "series": "EL17XP1",
       "btu": 48000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "EL17XP1-60",
@@ -592,7 +907,8 @@
       "series": "EL17XP1",
       "btu": 60000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "EL196UH030XE36BK",
@@ -600,8 +916,9 @@
       "brand": "Lennox",
       "series": "EL196UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "EL196UH045XE36BK",
@@ -609,8 +926,9 @@
       "brand": "Lennox",
       "series": "EL196UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "EL196UH070XE36BK",
@@ -618,8 +936,9 @@
       "brand": "Lennox",
       "series": "EL196UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "EL196UH090XE48CK",
@@ -627,8 +946,9 @@
       "brand": "Lennox",
       "series": "EL196UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "EL196UH110XE60CK",
@@ -636,8 +956,9 @@
       "brand": "Lennox",
       "series": "EL196UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "GLXS4BA1810AA",
@@ -645,8 +966,9 @@
       "brand": "Goodman",
       "series": "GLXS4BA",
       "btu": 18000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS4BA2410AA",
@@ -654,8 +976,9 @@
       "brand": "Goodman",
       "series": "GLXS4BA",
       "btu": 24000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS4BA3010AA",
@@ -663,8 +986,9 @@
       "brand": "Goodman",
       "series": "GLXS4BA",
       "btu": 30000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS4BA3610AA",
@@ -672,8 +996,9 @@
       "brand": "Goodman",
       "series": "GLXS4BA",
       "btu": 36000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS4BA4210AA",
@@ -681,8 +1006,9 @@
       "brand": "Goodman",
       "series": "GLXS4BA",
       "btu": 42000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS4BA4810AA",
@@ -690,8 +1016,9 @@
       "brand": "Goodman",
       "series": "GLXS4BA",
       "btu": 48000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS4BA6010AA",
@@ -699,8 +1026,9 @@
       "brand": "Goodman",
       "series": "GLXS4BA",
       "btu": 60000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS5BA1810AA",
@@ -708,8 +1036,9 @@
       "brand": "Goodman",
       "series": "GLXS5BA",
       "btu": 18000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS5BA2410AA",
@@ -717,8 +1046,9 @@
       "brand": "Goodman",
       "series": "GLXS5BA",
       "btu": 24000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS5BA3010AA",
@@ -726,8 +1056,9 @@
       "brand": "Goodman",
       "series": "GLXS5BA",
       "btu": 30000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS5BA3610AA",
@@ -735,8 +1066,9 @@
       "brand": "Goodman",
       "series": "GLXS5BA",
       "btu": 36000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS5BA4210AA",
@@ -744,8 +1076,9 @@
       "brand": "Goodman",
       "series": "GLXS5BA",
       "btu": 42000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS5BA4810AA",
@@ -753,17 +1086,19 @@
       "brand": "Goodman",
       "series": "GLXS5BA",
       "btu": 48000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GLXS5BA6010AA",
       "unit_type": "condenser",
       "brand": "Goodman",
-      "series": "GLXS5BA",
+      "series": "GLXS5BA 2-STAGE",
       "btu": 60000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "2",
+      "board": null
     },
     {
       "model": "GLZS4BA1810AA",
@@ -772,7 +1107,8 @@
       "series": "GLZS4BA",
       "btu": 18000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "GLZS4BA2410AA",
@@ -781,7 +1117,8 @@
       "series": "GLZS4BA",
       "btu": 24000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "GLZS4BA3010AA",
@@ -790,7 +1127,8 @@
       "series": "GLZS4BA",
       "btu": 30000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "GLZS4BA3610AA",
@@ -799,7 +1137,8 @@
       "series": "GLZS4BA",
       "btu": 36000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "GLZS4BA4210AA",
@@ -808,7 +1147,8 @@
       "series": "GLZS4BA",
       "btu": 42000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "GLZS4BA4810AA",
@@ -817,7 +1157,8 @@
       "series": "GLZS4BA",
       "btu": 48000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "GLZS4BA6010AA",
@@ -826,7 +1167,8 @@
       "series": "GLZS4BA",
       "btu": 60000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "GR9S800403AU",
@@ -834,8 +1176,9 @@
       "brand": "Goodman",
       "series": "GR9S80 SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GR9S800603AU",
@@ -843,8 +1186,9 @@
       "brand": "Goodman",
       "series": "GR9S80 SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GR9S800604BU",
@@ -852,8 +1196,9 @@
       "brand": "Goodman",
       "series": "GR9S80 SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GR9S800804BU",
@@ -861,8 +1206,9 @@
       "brand": "Goodman",
       "series": "GR9S80 SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "GR9S800805CU",
@@ -870,8 +1216,79 @@
       "brand": "Goodman",
       "series": "GR9S80 SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "GR9S960403AN",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S96 SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "GR9S960603BN",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S96 SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "GR9S960803BN",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S96 SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "GR9S960804CN",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S96 SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "GR9S960805CN",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S96 SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "GR9S961005CN",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S96 SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "GR9S961205DN",
+      "unit_type": "furnace",
+      "brand": "Goodman",
+      "series": "GR9S96 SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-018",
@@ -879,8 +1296,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 18000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-024",
@@ -888,8 +1306,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 24000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-030",
@@ -897,8 +1316,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 30000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-036",
@@ -906,8 +1326,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 36000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-041",
@@ -915,8 +1336,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 41000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-042",
@@ -924,8 +1346,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 42000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-047",
@@ -933,8 +1356,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 47000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-048",
@@ -942,8 +1366,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 48000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-059",
@@ -951,8 +1376,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 59000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML14KC1-060",
@@ -960,8 +1386,9 @@
       "brand": "Lennox",
       "series": "ML14KC1",
       "btu": 60000,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": null
     },
     {
       "model": "ML17KC2-024",
@@ -970,7 +1397,8 @@
       "series": "ML17KC2",
       "btu": 24000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17KC2-036",
@@ -979,7 +1407,8 @@
       "series": "ML17KC2",
       "btu": 36000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17KC2-048",
@@ -988,7 +1417,8 @@
       "series": "ML17KC2",
       "btu": 48000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17KC2-060",
@@ -997,7 +1427,8 @@
       "series": "ML17KC2",
       "btu": 60000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17XC1-018",
@@ -1006,7 +1437,8 @@
       "series": "ML17XC1",
       "btu": 18000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17XC1-024",
@@ -1015,7 +1447,8 @@
       "series": "ML17XC1",
       "btu": 24000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17XC1-030",
@@ -1024,7 +1457,8 @@
       "series": "ML17XC1",
       "btu": 30000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17XC1-036",
@@ -1033,7 +1467,8 @@
       "series": "ML17XC1",
       "btu": 36000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17XC1-042",
@@ -1042,7 +1477,8 @@
       "series": "ML17XC1",
       "btu": 42000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17XC1-047",
@@ -1051,7 +1487,8 @@
       "series": "ML17XC1",
       "btu": 47000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML17XC1-059",
@@ -1060,7 +1497,8 @@
       "series": "ML17XC1",
       "btu": 59000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML180UH030V36A",
@@ -1068,8 +1506,19 @@
       "brand": "Lennox",
       "series": "ML180UHV SERIES(DIP SWITCH)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "e"
+    },
+    {
+      "model": "ML180UH030V36AK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
     },
     {
       "model": "ML180UH045E36A",
@@ -1077,8 +1526,19 @@
       "brand": "Lennox",
       "series": "ML180UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
+    },
+    {
+      "model": "ML180UH045E36AK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH045V36A",
@@ -1086,8 +1546,29 @@
       "brand": "Lennox",
       "series": "ML180UHV SERIES(DIP SWITCH)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "e"
+    },
+    {
+      "model": "ML180UH045V36AK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
+    },
+    {
+      "model": "ML180UH045XE36AK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH070E36A",
@@ -1095,8 +1576,19 @@
       "brand": "Lennox",
       "series": "ML180UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
+    },
+    {
+      "model": "ML180UH070E36AK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH070E36B",
@@ -1104,8 +1596,19 @@
       "brand": "Lennox",
       "series": "ML180UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
+    },
+    {
+      "model": "ML180UH070E36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH070V36A",
@@ -1113,8 +1616,29 @@
       "brand": "Lennox",
       "series": "ML180UHV SERIES(DIP SWITCH)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "e"
+    },
+    {
+      "model": "ML180UH070V36AK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
+    },
+    {
+      "model": "ML180UH070V36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
     },
     {
       "model": "ML180UH070V48B",
@@ -1122,8 +1646,29 @@
       "brand": "Lennox",
       "series": "ML180UHV SERIES(DIP SWITCH)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "e"
+    },
+    {
+      "model": "ML180UH070V48BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
+    },
+    {
+      "model": "ML180UH070XE36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH090E48B",
@@ -1131,8 +1676,19 @@
       "brand": "Lennox",
       "series": "ML180UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
+    },
+    {
+      "model": "ML180UH090E48BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH090E60C",
@@ -1140,8 +1696,19 @@
       "brand": "Lennox",
       "series": "ML180UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
+    },
+    {
+      "model": "ML180UH090E60CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH090V48B",
@@ -1149,8 +1716,29 @@
       "brand": "Lennox",
       "series": "ML180UHV SERIES(DIP SWITCH)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "e"
+    },
+    {
+      "model": "ML180UH090V48BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
+    },
+    {
+      "model": "ML180UH090XE48BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH110E60C",
@@ -1158,8 +1746,19 @@
       "brand": "Lennox",
       "series": "ML180UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
+    },
+    {
+      "model": "ML180UH110E60CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH110V60C",
@@ -1167,8 +1766,29 @@
       "brand": "Lennox",
       "series": "ML180UHV SERIES(DIP SWITCH)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "e"
+    },
+    {
+      "model": "ML180UH110V60CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
+    },
+    {
+      "model": "ML180UH110XE60CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
     },
     {
       "model": "ML180UH135E60D",
@@ -1176,8 +1796,29 @@
       "brand": "Lennox",
       "series": "ML180UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
+    },
+    {
+      "model": "ML180UH135E60DK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHEK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "b"
+    },
+    {
+      "model": "ML180UH135V60DK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML180UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": "c"
     },
     {
       "model": "ML18XC2-036",
@@ -1186,7 +1827,8 @@
       "series": "ML18XC2",
       "btu": 36000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML18XC2-048",
@@ -1195,7 +1837,8 @@
       "series": "ML18XC2",
       "btu": 48000,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "ML196UH030XE36B",
@@ -1203,8 +1846,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH045XE36B",
@@ -1212,8 +1856,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH070XE36B",
@@ -1221,8 +1866,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH070XE48B",
@@ -1230,8 +1876,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH090XE36C",
@@ -1239,8 +1886,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH090XE48C",
@@ -1248,8 +1896,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH090XE60C",
@@ -1257,8 +1906,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH110XE60C",
@@ -1266,8 +1916,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML196UH135XE60D",
@@ -1275,8 +1926,9 @@
       "brand": "Lennox",
       "series": "ML196UH SERIES(HIGH EFFICIENCY)",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "1",
+      "board": "a"
     },
     {
       "model": "ML296UH045XV36B",
@@ -1284,8 +1936,19 @@
       "brand": "Lennox",
       "series": "ML296UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "2",
+      "board": "f"
+    },
+    {
+      "model": "ML296UH045XV36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "2",
+      "board": "d"
     },
     {
       "model": "ML296UH070XV36B",
@@ -1293,8 +1956,19 @@
       "brand": "Lennox",
       "series": "ML296UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "2",
+      "board": "f"
+    },
+    {
+      "model": "ML296UH070XV36BK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "2",
+      "board": "d"
     },
     {
       "model": "ML296UH090XV48C",
@@ -1302,8 +1976,19 @@
       "brand": "Lennox",
       "series": "ML296UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "2",
+      "board": "f"
+    },
+    {
+      "model": "ML296UH090XV48CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "2",
+      "board": "d"
     },
     {
       "model": "ML296UH110XV60C",
@@ -1311,8 +1996,19 @@
       "brand": "Lennox",
       "series": "ML296UH SERIES",
       "btu": null,
-      "control": null,
-      "stages": null
+      "control": "conventional",
+      "stages": "2",
+      "board": "f"
+    },
+    {
+      "model": "ML296UH110XV60CK",
+      "unit_type": "furnace",
+      "brand": "Lennox",
+      "series": "ML296UHVK SERIES",
+      "btu": null,
+      "control": "conventional",
+      "stages": "2",
+      "board": "d"
     },
     {
       "model": "S8X1A040M3PSC",
@@ -1321,7 +2017,8 @@
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "S8X1B040M2PSC",
@@ -1330,7 +2027,8 @@
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "S8X1B060M4PSC",
@@ -1339,7 +2037,8 @@
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "S8X1B080M4PSC",
@@ -1348,7 +2047,8 @@
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "S8X1C080M5PSC",
@@ -1357,7 +2057,8 @@
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "S8X1C100M5PSC",
@@ -1366,7 +2067,8 @@
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     },
     {
       "model": "S8X1D120M5PSC",
@@ -1375,7 +2077,8 @@
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
       "control": null,
-      "stages": null
+      "stages": null,
+      "board": null
     }
   ],
   "items": [
@@ -1397,7 +2100,7 @@
     {
       "item_name": "Dehum",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-dh90"
     },
     {
       "item_name": "EEV Wire",
@@ -1492,12 +2195,17 @@
     {
       "item_name": "Ecobee",
       "category": "thermostat",
-      "wiring_profile": null
+      "wiring_profile": "ecobee"
     },
     {
       "item_name": "S1200",
       "category": "thermostat",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-pro-wallplate"
+    },
+    {
+      "item_name": "S900B",
+      "category": "thermostat",
+      "wiring_profile": "honeywell-pro-wallplate"
     },
     {
       "item_name": "T-10",
@@ -1512,7 +2220,7 @@
     {
       "item_name": "T-6",
       "category": "thermostat",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-pro-wallplate"
     },
     {
       "item_name": "T-8321",

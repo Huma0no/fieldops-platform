@@ -441,6 +441,133 @@ UPDATE catalog_items SET wiring_profile = 'none'           WHERE item_name = 'EE
 UPDATE catalog_items SET wiring_profile = 'none'
   WHERE item_name IN ('Weight-In-Data', 'Out of town fee', 'Other', 'LP Kit Lennox 1stg', 'LP Kit Lennox 2stg', 'LP Kit Goodman', 'F/A');
 
+-- Goodman conventional (same values as migration 050; GUIDED-SPEC Conventional systems).
+-- GR9S80: single-stage gas furnace, conventional 24 V.
+-- Source: Indoor_Units/Goodman_GR9S80_GD9S80-Install-Manual.pdf p17 fig. 6-7.
+UPDATE catalog_equipment SET control = 'conventional', stages = '1'
+WHERE brand = 'Goodman' AND series = 'GR9S80 SERIES';
+
+-- GR9S96 upflow furnaces: single-stage, the same board as GR9S80.
+-- Source: Indoor_Units/Goodman_GR9S96_GD9S96_GR9S92-Install-Manual.pdf p1, p13 (models), p27 fig. 34-35.
+INSERT INTO catalog_equipment (model, unit_type, brand, series, control, stages) VALUES
+  ('GR9S960403AN', 'furnace', 'Goodman', 'GR9S96 SERIES', 'conventional', '1'),
+  ('GR9S960603BN', 'furnace', 'Goodman', 'GR9S96 SERIES', 'conventional', '1'),
+  ('GR9S960803BN', 'furnace', 'Goodman', 'GR9S96 SERIES', 'conventional', '1'),
+  ('GR9S960804CN', 'furnace', 'Goodman', 'GR9S96 SERIES', 'conventional', '1'),
+  ('GR9S960805CN', 'furnace', 'Goodman', 'GR9S96 SERIES', 'conventional', '1'),
+  ('GR9S961005CN', 'furnace', 'Goodman', 'GR9S96 SERIES', 'conventional', '1'),
+  ('GR9S961205DN', 'furnace', 'Goodman', 'GR9S96 SERIES', 'conventional', '1')
+ON CONFLICT (model) DO UPDATE SET control = EXCLUDED.control, stages = EXCLUDED.stages;
+
+-- CHPTA coils (11 models, Goodman; CHPEA is Daikin), TXV, R-32 sensor to the furnace board.
+-- Source: Indoor_Units/CAPEA, CHPEA, CAPFA, CAPTA, CHPTA, CSCT, CAUTA and CAHEA.pdf (SS-FCoil-R32) p4.
+INSERT INTO catalog_equipment (model, unit_type, brand, series, control) VALUES
+  ('CHPTA1822A3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA1822B3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA2426B3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA2426C3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA3026B3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA3026C3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA3630B3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA3630C3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA4230C3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA4830C3', 'coil', 'Goodman', 'CHPTA', 'conventional'),
+  ('CHPTA6030D3', 'coil', 'Goodman', 'CHPTA', 'conventional')
+ON CONFLICT (model) DO UPDATE SET control = EXCLUDED.control;
+
+-- GLXS4BA and GLXS5BA 1810-4810: single-stage. GLXS5BA6010: two-stage (Y1, Y2), its own
+-- series so that a picker family has one profile.
+-- Source: Outdoor_Units SS-GLXS4B-R32 p21-22; SS-GLXS5B-R32 p16, p20-21.
+UPDATE catalog_equipment SET control = 'conventional', stages = '1'
+WHERE brand = 'Goodman' AND series IN ('GLXS4BA', 'GLXS5BA') AND model <> 'GLXS5BA6010AA';
+UPDATE catalog_equipment SET control = 'conventional', stages = '2', series = 'GLXS5BA 2-STAGE'
+WHERE model = 'GLXS5BA6010AA';
+
+-- S900B: Honeywell Pro thermostat on the shared wall plate (Kristo, 2026-12-05).
+INSERT INTO catalog_items (item_name, category, default_price, tech_supplied, multiplies_by_system_count, custom_price)
+VALUES ('S900B', 'thermostat', 0, true, false, false)
+ON CONFLICT (item_name) DO NOTHING;
+
+-- Thermostats by terminal function; one dehumidifier profile (DR90A3000 / DHM090R4000).
+UPDATE catalog_items SET wiring_profile = 'honeywell-pro-wallplate' WHERE item_name IN ('S1200', 'S900B', 'T-6');
+UPDATE catalog_items SET wiring_profile = 'ecobee'                  WHERE item_name = 'Ecobee';
+UPDATE catalog_items SET wiring_profile = 'honeywell-dh90'          WHERE item_name = 'Dehum';
+
+-- Lennox conventional (same values as migration 051; GUIDED-SPEC Lennox).
+-- Board a (non-K, 103217 / 107163): ML180UHE, ML196UHE. Single-stage heat, no sensor input.
+-- Source: Indoor_Units/ML180UHE_Series_04-2024.pdf p25 fig. 30; lennox ML196UHE high efficiency.pdf p52.
+UPDATE catalog_equipment SET control = 'conventional', stages = '1', board = 'a', refrigerant_sensor_input = false
+WHERE brand = 'Lennox' AND series IN ('ML180UH SERIES', 'ML196UH SERIES(HIGH EFFICIENCY)');
+
+-- Board b (K, constant torque, 107792): EL196UHEK (catalog series EL196UH, K models only) and ML180UHEK.
+-- Source: Indoor_Units/EL196UHEK install.pdf p2 (models), p40 fig. 59; ML180UHEK service.pdf p10, p33-36.
+UPDATE catalog_equipment SET control = 'conventional', stages = '1', board = 'b', refrigerant_sensor_input = true
+WHERE brand = 'Lennox' AND series = 'EL196UH SERIES' AND model LIKE '%K';
+INSERT INTO catalog_equipment (model, unit_type, brand, series, control, stages, board, refrigerant_sensor_input) VALUES
+  ('ML180UH045E36AK',  'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH045XE36AK', 'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH070E36AK',  'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH070E36BK',  'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH070XE36BK', 'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH090E48BK',  'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH090E60CK',  'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH090XE48BK', 'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH110E60CK',  'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH110XE60CK', 'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+  ('ML180UH135E60DK',  'furnace', 'Lennox', 'ML180UHEK SERIES', 'conventional', '1', 'b', true),
+-- Board c (K, variable speed, 107791): ML180UHVK.
+-- Source: Indoor_Units/Lennox_ML180UHVK_install.pdf p24 fig. 30, p25 tables 8-9.
+  ('ML180UH030V36AK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+  ('ML180UH045V36AK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+  ('ML180UH070V36AK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+  ('ML180UH070V36BK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+  ('ML180UH070V48BK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+  ('ML180UH090V48BK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+  ('ML180UH110V60CK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+  ('ML180UH135V60DK',  'furnace', 'Lennox', 'ML180UHVK SERIES', 'conventional', '1', 'c', true),
+-- Board d (K, two-stage variable speed, 107629): ML296UHVK. Two-stage heat.
+-- Source: Indoor_Units/Lennox_ML296UHVK_install.pdf p2 (models), p40 fig. 59, p41.
+  ('ML296UH045XV36BK', 'furnace', 'Lennox', 'ML296UHVK SERIES', 'conventional', '2', 'd', true),
+  ('ML296UH070XV36BK', 'furnace', 'Lennox', 'ML296UHVK SERIES', 'conventional', '2', 'd', true),
+  ('ML296UH090XV48CK', 'furnace', 'Lennox', 'ML296UHVK SERIES', 'conventional', '2', 'd', true),
+  ('ML296UH110XV60CK', 'furnace', 'Lennox', 'ML296UHVK SERIES', 'conventional', '2', 'd', true)
+ON CONFLICT (model) DO UPDATE SET control = EXCLUDED.control, stages = EXCLUDED.stages,
+  board = EXCLUDED.board, refrigerant_sensor_input = EXCLUDED.refrigerant_sensor_input;
+
+-- Board e (non-K, variable speed): ML180UHV.
+-- Source: Indoor_Units/ML180UHV install.pdf p24 fig. 30.
+UPDATE catalog_equipment SET control = 'conventional', stages = '1', board = 'e', refrigerant_sensor_input = false
+WHERE brand = 'Lennox' AND series = 'ML180UHV SERIES(DIP SWITCH)';
+
+-- Board f (non-K, two-stage variable speed): ML296UHV. Two-stage heat.
+-- Source: Indoor_Units/ML296UHV install.pdf p45 fig. 62, p40 fig. 60.
+UPDATE catalog_equipment SET control = 'conventional', stages = '2', board = 'f', refrigerant_sensor_input = false
+WHERE brand = 'Lennox' AND series = 'ML296UH SERIES';
+
+-- CK40HT coils (R-454B, TXV, refrigerant sensor): model CK40HT-<size><cabinet>, minor revision omitted.
+-- Source: Indoor_Units/CK40HT Series Coils – R454B.pdf p1 (model number identification), p3-4 (sizes).
+INSERT INTO catalog_equipment (model, unit_type, brand, series, control) VALUES
+  ('CK40HT-18A',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-24A',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-24B',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-30A',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-30B',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-36A',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-36B',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-36C',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-42B',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-42C',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-48B',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-48C',    'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-51/61C', 'coil', 'Lennox', 'CK40HT', 'conventional'),
+  ('CK40HT-60D',    'coil', 'Lennox', 'CK40HT', 'conventional')
+ON CONFLICT (model) DO UPDATE SET control = EXCLUDED.control;
+
+-- ML14KC1: single-stage R-454B outdoor unit, Y1 and C.
+-- Source: Outdoor_Units/ML14KC1_lennox-Install.pdf p17 fig. 14.
+UPDATE catalog_equipment SET control = 'conventional', stages = '1'
+WHERE brand = 'Lennox' AND series = 'ML14KC1';
+
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 4c. catalog_manufacturers and catalog_equipment_charges (W3)

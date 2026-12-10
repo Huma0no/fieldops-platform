@@ -17,7 +17,7 @@ export const SNAPSHOT_FILE = fileURLToPath(new URL('../frontend/guided/data/cata
 // The rows Guided reads: the picker lists and the profile inputs.
 export async function catalogSnapshot (client) {
   const equipment = await client.query(
-    'SELECT model, unit_type, brand, series, btu, control, stages FROM catalog_equipment ORDER BY model')
+    'SELECT model, unit_type, brand, series, btu, control, stages, board FROM catalog_equipment ORDER BY model')
   const items = await client.query(
     "SELECT item_name, category, wiring_profile FROM catalog_items WHERE category IN ('thermostat', 'accessory') ORDER BY category, item_name")
   return { equipment: equipment.rows, items: items.rows }

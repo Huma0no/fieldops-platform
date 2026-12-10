@@ -45,7 +45,8 @@ Accessories, thermostats and zone boards don't fit the four values; their catalo
 
 ### Catalog changes (on the feature branch only)
 
-- Equipment gains **control** and **stages**, filled per series in the seed (Daikin); Goodman rows per model (Phase 11, migration 050).
+- Equipment gains **control** and **stages**, filled per series in the seed (Daikin); Goodman rows per model (Phase 11, migration 050). Lennox furnaces also gain **board** (`a`–`f`, part of the profile key) and **refrigerant_sensor_input** (K boards only; equal to the board profile's `refrigerantSensorInput`, test) (Phase 12, migration 051). The Guided snapshot ships `board`; the sensor flag stays in the catalog (the profile carries it for the drawing).
+- Migrations 050 and 051 add rows and split one series, all Guided-owned: GR9S96 upflow furnaces (7), CHPTA coils (11, Goodman), Lennox K furnaces ML180UHEK (11), ML180UHVK (8), ML296UHVK (4) in their own series, CK40HT coils (14; model `CK40HT-<size><cabinet>`, minor revision omitted as for ML14KC1), the S900B thermostat item; GLXS5BA6010AA moves to series `GLXS5BA 2-STAGE` so that every picker family has one profile. Call intake now finds these models in the catalog.
 - **Coils** become catalog entries (unit type `coil`, indoor). First entries: Daikin CHPEA (9 models). Call intake, Workspace systems and My Calls keep listing only furnaces and air handlers as indoor units. Coils are selectable in the existing Coil field of Corrections and visible in the Dispatch catalog editor.
 - Accessory / thermostat / zone-board items gain an optional **wiring profile** key. An item without one (e.g. charge-only items) adds nothing to the diagram.
 - `wiring_profile = 'none'` marks a **charge-only** item: never drawn and never reported as missing. `none` items (Kristo, 2026-12-03; migration 039 and the seed): `EEV Wire` (the charge for the two CHPEA harnesses, which are already drawn), Weight-In-Data, Out of town fee, Other, the three LP kits and F/A (obsolete fresh-air damper). `NULL` means no diagram yet; RDS (refrigerant detection), Bypass (HZ322 barometric) and Trane Harness stay `NULL`: wired devices for later.
@@ -218,9 +219,9 @@ Field practice is authoritative; the drawing follows it unless a manual contradi
 | Fresh air Y, W, R, C | Differs from the fresh air manuals (they wire R, C and the fan call; Y and W are optional sync) | FIN-6MD p2; Aprilaire 8145 p6 fig. 10; FIN-180P p12 |
 | GLXS5BA6010 two-stage | Agree with the wiring diagram | SS-GLXS5B-R32 p21: Y1, Y2, C at the junction box; compressor solenoid on Y2. The nomenclature (p2) reads position 4 "S" as single-stage for every model |
 
-### Catalog (pending)
+### Catalog
 
-Migration **050** (with its seed) sets `control = 'conventional'` and `stages` **per model** (not per series) for the Goodman rows, adds GR9S96 upflow furnaces and CHPTA coils, the S900B thermostat item, and the thermostat / dehumidifier profile keys. It waits until the 050–059 reservation for Guided is recorded in FIRST-LAUNCH-RUNBOOK §1 on `main`; until then the catalog tests for Phase 11 are pending and Goodman families show "No diagram yet" in the picker.
+Migration **050** (with its seed; Phase 13, after the 050–059 reservation in FIRST-LAUNCH-RUNBOOK §1 on `main`) sets `control = 'conventional'` and `stages` **per model** (not per series) for the Goodman rows (GLXS5BA6010AA two-stage, in series `GLXS5BA 2-STAGE`), adds GR9S96 upflow furnaces and CHPTA coils (Goodman), the S900B thermostat item, and the thermostat / dehumidifier profile keys (S1200, S900B, T-6 → `honeywell-pro-wallplate`; Ecobee → `ecobee`; Dehum → `honeywell-dh90`).
 
 ### Lennox (Phase 12)
 
@@ -287,7 +288,7 @@ Nothing contradicts a manual on safety.
 
 **Out of scope:** ML17KC2, ML17XC1, ML18XC2, Harmony, air handlers, heat pumps, non-K coils and outdoor units; a secondary refrigerant sensor (required for non-direct-vent furnaces with exposed line-set joints in the same space: ML180UHVK p17, EL196UHEK p16), not drawn.
 
-**Catalog (pending):** migration **051** adds per furnace model its board (a–f) and sensor-input flag, the K models as their own series, CK40HT and ML14KC1 rows (no non-K coils or outdoor units). Waits for the 050–059 reservation on `main`; until then its tests are pending.
+**Catalog:** migration **051** (Phase 13) adds per furnace model its board (a–f) and sensor-input flag, the K models as their own series (ML180UHEK, ML180UHVK, ML296UHVK; the catalog's EL196UH series holds only K models), CK40HT rows and `control` / `stages` on the ML14KC1 rows (no non-K coils or outdoor units; ML17KC2 stays out of scope).
 
 ## Context
 
