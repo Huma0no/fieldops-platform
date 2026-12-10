@@ -23,6 +23,7 @@ export const METRICS = {
   jumper: 7, // jumper offset from its strip's pins
   openStub: 12, // length of an open wire's stub before its wirenut
   wirenut: 7, // length of a wirenut cap or splice
+  spliceDx: 12, // a splice node's wirenut: this far out from its leads' pins
   slot: 7, // vertical step between wires that leave one terminal
   clear: 6, // closest two different wires may run (centerlines)
 }
@@ -91,6 +92,8 @@ function layoutPass (model, m, slots) {
     spans.set(node.id, Math.max(span.in, span.out))
   }
   const bodyOf = node => (spans.get(node.id) < 0 ? 0 : spans.get(node.id) + m.row)
+  // Items anchored to a device (an info sheet of that device) are rows below its terminals.
+  const itemsOf = id => (model.boardItems ?? []).filter(item => item.at === id)
 
   // ── Vertical placement ─────────────────────────────────
   let boardBottom = m.boardTitle
@@ -114,7 +117,7 @@ function layoutPass (model, m, slots) {
     for (const column of ['mid', 'outer']) {
       let prevBottom = -Infinity
       for (const device of devices.filter(d => d.side === side && d.column === column)) {
-        const h = m.deviceHead + bodyOf(device) + m.boxPad
+        const h = m.deviceHead + bodyOf(device) + itemsOf(device.id).length * m.itemRow + m.boxPad
         let y = Math.max(boxes.get(device.anchor).y, prevBottom + m.gapY)
         if (column === 'outer' && hasMid[side] && connectsToBoard(model, device.id)) {
           y = clearOfMidBoxes(y, h, devices, boxes, side, m.gapY)
@@ -127,7 +130,9 @@ function layoutPass (model, m, slots) {
 
   // ── Pins (y now, x after the columns are known) ────────
   const pins = new Map()
+  const spliceNodes = [...model.nodes.values()].filter(n => n.kind === 'splice')
   for (const node of model.nodes.values()) {
+    if (node.kind === 'splice') continue
     const box = boxes.get(node.id)
     for (const terminal of node.terminals) {
       const key = pinKey(node.id, terminal.id)
@@ -141,9 +146,16 @@ function layoutPass (model, m, slots) {
     }
   }
 
+  const leadPins = node => node.leads.map(end => pins.get(pinKey(end.node, end.terminal)))
+  for (const node of spliceNodes) {
+    const leads = leadPins(node)
+    const terminal = node.terminals[0]
+    pins.set(pinKey(node.id, terminal.id), { node: node.id, terminal: terminal.id, face: terminal.face, y: leads.reduce((sum, p) => sum + p.y, 0) / leads.length, x: 0 })
+  }
+
   // ── Routing: one gap per wire, lanes inside each gap ───
   // Jumpers and open wires are not routed through a gap (see their paths below).
-  const isLocal = wire => !wire.to || wire.type === 'jumper'
+  const isLocal = wire => !wire.to || wire.type === 'jumper' || wire.type === 'lead'
   const routes = model.wires.filter(wire => !isLocal(wire)).map(wire => {
     const a = { ...endpoint(model, wire.from), end: 'from' }
     const b = { ...endpoint(model, wire.to), end: 'to' }
@@ -161,12 +173,17 @@ function layoutPass (model, m, slots) {
   // Open wires end in a wirenut: the gap edge they sit on keeps its lanes clear of it.
   const margins = {}
   for (const side of SIDES) for (const k of [1, 2]) margins[`${side}:${k}`] = { near: m.gapMargin, far: m.gapMargin }
-  for (const wire of model.wires.filter(w => !w.to)) {
-    const node = model.nodes.get(wire.from.node)
-    if (node.kind !== 'device') continue
-    const gap = node.column === 'mid' ? `${node.side}:1` : `${node.side}:${hasMid[node.side] ? 2 : 1}`
-    margins[gap].far = Math.max(margins[gap].far, m.openStub + m.wirenut + m.clear + m.lane)
+  // So does the edge a splice node's wirenut sits on.
+  const keepClear = (end, width) => {
+    const e = endpoint(model, end)
+    const gap = gapFor(e, hasMid[e.side])
+    const edge = edgeOf(gap, e)
+    margins[gap][edge] = Math.max(margins[gap][edge], width + m.clear + m.lane)
   }
+  for (const wire of model.wires.filter(w => !w.to)) {
+    if (model.nodes.get(wire.from.node).kind === 'device') keepClear(wire.from, m.openStub + m.wirenut)
+  }
+  for (const node of spliceNodes) keepClear({ node: node.id, terminal: node.terminals[0].id }, m.spliceDx + m.wirenut)
   const gapWidth = {}
   for (const side of SIDES) {
     for (const k of [1, 2]) {
@@ -203,6 +220,7 @@ function layoutPass (model, m, slots) {
 
   const rects = new Map()
   for (const node of model.nodes.values()) {
+    if (node.kind === 'splice') continue
     const box = boxes.get(node.id)
     let nx
     if (node.kind === 'block') nx = node.side === 'left' ? board.x : board.x + board.w - m.blockW
@@ -212,19 +230,37 @@ function layoutPass (model, m, slots) {
 
   for (const pin of pins.values()) {
     const node = model.nodes.get(pin.node)
+    if (node.kind === 'splice') continue
     const rect = rects.get(pin.node)
     // Blocks face away from the board; device "in" faces the board, "out" faces away.
     if (node.kind === 'block') pin.x = node.side === 'left' ? rect.x : rect.x + rect.w
     else pin.x = (node.side === 'left') === (pin.face === 'in') ? rect.x + rect.w : rect.x
   }
 
-  // Anchored items stack in the board's center column, in the half next to their block.
+  // A splice node's wirenut sits just outside the box its leads leave from.
+  for (const node of spliceNodes) {
+    const lead = leadPins(node)[0]
+    const rect = rects.get(lead.node)
+    const out = lead.x >= rect.x + rect.w - 0.5 ? 1 : -1
+    const pin = pins.get(pinKey(node.id, node.terminals[0].id))
+    pin.x = lead.x + out * m.spliceDx
+    rects.set(node.id, { x: pin.x - m.wirenut, y: pin.y - m.wirenut, w: 2 * m.wirenut, h: 2 * m.wirenut })
+  }
+
+  // Anchored items stack in the board's center column, in the half next to their block;
+  // items anchored to a device are rows inside its box, below its terminals.
   const itemRects = new Map()
   const stacked = new Map()
   const half = m.boardCenter / 2
   const cellW = boardW / m.footerCols
+  const inDevice = new Map()
   for (const item of model.boardItems ?? []) {
-    if (item.at) {
+    if (item.at && model.nodes.get(item.at).kind === 'device') {
+      const rect = rects.get(item.at)
+      const i = inDevice.get(item.at) ?? 0
+      inDevice.set(item.at, i + 1)
+      itemRects.set(item.key, { x: rect.x + 2, y: rect.y + m.deviceHead + bodyOf(model.nodes.get(item.at)) + i * m.itemRow, w: rect.w - 4, h: m.itemRow - 2 })
+    } else if (item.at) {
       const block = rects.get(item.at)
       const i = stacked.get(item.at) ?? 0
       stacked.set(item.at, i + 1)
@@ -274,6 +310,12 @@ function layoutPass (model, m, slots) {
   for (const wire of model.wires.filter(isLocal)) {
     const p1 = pins.get(pinKey(wire.from.node, wire.from.terminal))
     const node = model.nodes.get(wire.from.node)
+    // A harness lead runs straight from its pin into the splice node's wirenut.
+    if (wire.type === 'lead') {
+      const p2 = pins.get(pinKey(wire.to.node, wire.to.terminal))
+      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x: p2.x, y: p2.y }])
+      continue
+    }
     const outward = (node.side === 'left') === (node.kind === 'block') ? -1 : 1
     const s1 = slotOf(wire, 'from')
     if (wire.to) {
@@ -282,10 +324,12 @@ function layoutPass (model, m, slots) {
       const jx = outward * Math.min(s1 ? fanDx(s1) : m.jumper, s2 ? fanDx(s2) : m.jumper)
       wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x: p1.x + jx, y: p1.y + s1 * m.slot }, { x: p1.x + jx, y: p2.y + s2 * m.slot }, { x: p2.x, y: p2.y }])
     } else {
-      const towardBoard = node.side === 'left' ? 1 : -1
-      const start = leave(p1, s1, towardBoard)
+      // Away from the box edge the pin is on (for a device's board face: toward the board).
+      const rect = rects.get(node.id)
+      const away = p1.x >= rect.x + rect.w - 0.5 ? 1 : -1
+      const start = leave(p1, s1, away)
       const y = p1.y + s1 * m.slot
-      wirePaths.set(wire.id, [...start, { x: p1.x + towardBoard * (m.openStub + m.wirenut), y }])
+      wirePaths.set(wire.id, [...start, { x: p1.x + away * (m.openStub + m.wirenut), y }])
     }
   }
 
@@ -293,7 +337,7 @@ function layoutPass (model, m, slots) {
   const splices = []
   for (const node of model.nodes.values()) {
     for (const terminal of node.terminals) {
-      if (terminal.fact?.splice) splices.push(pins.get(pinKey(node.id, terminal.id)))
+      if (terminal.fact?.splice || node.kind === 'splice') splices.push(pins.get(pinKey(node.id, terminal.id)))
     }
   }
 
@@ -307,7 +351,7 @@ function layoutPass (model, m, slots) {
 // down below, jumpers outermost; one stays straight. Keys are `${wire.id}|from|to`.
 function assignSlots (model, pins) {
   const at = new Map()
-  for (const wire of model.wires) {
+  for (const wire of model.wires.filter(w => w.type !== 'lead')) {
     const ends = [['from', wire.from], ['to', wire.to]].filter(([, end]) => end)
     for (const [i, [name, end]] of ends.entries()) {
       const key = pinKey(end.node, end.terminal)

@@ -847,6 +847,7 @@ const STYLES = `
 .gd-wire--jumper .gd-wire-halo{stroke-width:5;}
 .gd-wire--jumper .gd-wire-outline{stroke-width:3;}
 .gd-wire--jumper .gd-wire-core{stroke-width:1.6;}
+.gd-wire-stripe{fill:none;stroke-width:.8;stroke-linejoin:round;}
 .gd-wirenut{fill:#f2a81d;stroke:#2a2c30;stroke-width:.8;stroke-linejoin:round;}
 .gd-wirenut-rib{stroke:#2a2c30;stroke-width:.6;}
 .gd-wire--line .gd-wire-core{stroke-dasharray:6 3;}

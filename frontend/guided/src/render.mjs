@@ -19,6 +19,9 @@ export const WIRE_COLORS = {
   orange: '#e07a1f',
 }
 
+// A striped wire ("white/black"): its base color, with a thin stripe of the second.
+const stripeOf = color => (typeof color === 'string' && color.includes('/') ? color.split('/') : [color, null])
+
 // A wirenut: open end at (x, y), tip `length` further along `dir` (±1).
 function wirenut (parent, x, y, dir, length) {
   const at = (dx, dy) => `${x + dir * dx},${y + dy}`
@@ -75,7 +78,9 @@ export function renderDrawing (model, layout, { t, metrics, language = 'en' }) {
   const termEls = new Map()
   const nodesLayer = el('g', { class: 'gd-nodes' }, svg)
 
+  const spliceNodes = [...model.nodes.values()].filter(node => node.kind === 'splice')
   for (const node of model.nodes.values()) {
+    if (node.kind === 'splice') continue
     const rect = layout.rects.get(node.id)
     const classes = ['gd-node', `gd-node--${node.kind}`]
     if (node.kind === 'device' && node.column === 'mid') classes.push('gd-node--mid')
@@ -154,7 +159,9 @@ export function renderDrawing (model, layout, { t, metrics, language = 'en' }) {
       // The halo cuts a gap where a later wire crosses an earlier one, so crossings never read as junctions.
       el('polyline', { class: 'gd-wire-halo', points }, g)
       el('polyline', { class: 'gd-wire-outline', points }, g)
-      el('polyline', { class: 'gd-wire-core', points, stroke: WIRE_COLORS[wire.color] ?? '#888' }, g)
+      const [base, stripe] = stripeOf(wire.color)
+      el('polyline', { class: 'gd-wire-core', points, stroke: WIRE_COLORS[base] ?? '#888' }, g)
+      if (stripe) el('polyline', { class: 'gd-wire-stripe', points, stroke: WIRE_COLORS[stripe] ?? '#888' }, g)
     }
     // An open wire ends in a wirenut cap: connected at its device, capped, not landed.
     if (!wire.to) {
@@ -164,7 +171,8 @@ export function renderDrawing (model, layout, { t, metrics, language = 'en' }) {
       wirenut(g, end.x - dir * metrics.wirenut, end.y, dir, metrics.wirenut)
     }
     // A lead joined to the field wire with a wirenut: the splice is drawn on purpose.
-    for (const end of [wire.from, wire.to].filter(Boolean)) {
+    // (A splice node is one wirenut for all its wires, drawn below.)
+    for (const end of [wire.from, wire.to].filter(end => end && model.nodes.get(end.node).kind !== 'splice')) {
       const pin = layout.pins.get(pinKey(end.node, end.terminal))
       if (!(layout.splices ?? []).includes(pin)) continue
       const rect = layout.rects.get(end.node)
@@ -181,6 +189,21 @@ export function renderDrawing (model, layout, { t, metrics, language = 'en' }) {
       el('rect', { class: 'gd-piggyback', x: x - 2, y: pin.y - 1.5, width: 8, height: 5, rx: 1 }, g)
     }
     wireEls.set(wire.id, g)
+  }
+
+  // A splice node: one wirenut where its leads and the field wire join, over the wires.
+  const splicesLayer = el('g', { class: 'gd-splices' }, svg)
+  for (const node of spliceNodes) {
+    const terminal = node.terminals[0]
+    const pin = layout.pins.get(pinKey(node.id, terminal.id))
+    const lead = layout.pins.get(pinKey(node.leads[0].node, node.leads[0].terminal))
+    const out = Math.sign(pin.x - lead.x) || 1
+    const g = el('g', { class: 'gd-node gd-node--splice', 'data-node': node.id }, splicesLayer)
+    const tg = el('g', { class: 'gd-term', 'data-node': node.id, 'data-terminal': terminal.id }, g)
+    el('rect', { class: 'gd-hit', x: pin.x - metrics.wirenut, y: pin.y - metrics.row / 2, width: 2 * metrics.wirenut, height: metrics.row }, tg)
+    wirenut(tg, pin.x - out * metrics.wirenut / 2, pin.y, out, metrics.wirenut)
+    termEls.set(pinKey(node.id, terminal.id), tg)
+    nodeEls.set(node.id, g)
   }
 
   return { svg, nodeEls, termEls, wireEls, itemEls }

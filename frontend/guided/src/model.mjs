@@ -88,7 +88,9 @@ export function buildModel (library, system, rawContext) {
       return { id, face, label: device.labels?.[id] ?? label, fact, unused: unused.has(id) || Boolean(fact.shown) }
     }
     nodes.set(device.id, {
-      kind: 'device',
+      // A splice node is one wirenut beside its leads' pins (GUIDED-SPEC, Drawing): no box.
+      kind: device.splice ? 'splice' : 'device',
+      ...(device.splice && { leads: device.splice.map(parseEndpoint) }),
       id: device.id,
       side: device.side,
       column: device.column,
@@ -149,13 +151,15 @@ export function buildModel (library, system, rawContext) {
   }
 
   const boardItems = (system.boardItems ?? []).map(item => {
-    const list = item.kind === 'led' ? boardComponent.leds : boardComponent.parts
+    const anchor = item.at ? nodes.get(item.at) : null
+    if (item.at && !anchor) throw new Error(`Guided data: board item "${item.id}" anchors to unknown node "${item.at}"`)
+    // An item anchored to a device shows a part of that device (drawn in its box).
+    const owner = anchor?.kind === 'device' ? library.components[anchor.component] : boardComponent
+    const list = item.kind === 'led' ? owner.leds : owner.parts
     let data = list?.find(entry => entry.id === item.id)
-    if (!data) throw new Error(`Guided data: no board ${item.kind} "${item.id}"`)
+    if (!data) throw new Error(`Guided data: no ${anchor?.kind === 'device' ? `${anchor.id} ` : 'board '}${item.kind} "${item.id}"`)
     // An LED with `ref` shares the states of the referenced LED.
     if (data.ref && !data.states) data = { ...data, states: list.find(entry => entry.id === data.ref)?.states }
-    const anchor = item.at ? nodes.get(item.at) : null
-    if (item.at && !anchor) throw new Error(`Guided data: board item "${item.id}" anchors to unknown block "${item.at}"`)
     const zone = item.zone ?? anchor?.zone ?? null
     return {
       key: `${item.kind}:${item.id}`,
