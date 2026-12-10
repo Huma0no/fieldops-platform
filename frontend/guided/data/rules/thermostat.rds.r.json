@@ -4,7 +4,7 @@
   "order": 25,
   "requires": {
     "zoneBoard": null,
-    "indoor": { "kind": "furnace", "control": "conventional", "sensorInput": false },
+    "indoor": { "kind": "furnace", "control": "conventional", "maker": "Lennox", "sensorInput": false },
     "coil": { "function": "refrigerant-sensor" },
     "thermostat": { "control": "conventional" },
     "noAccessory": [{ "kind": "float-switch" }]

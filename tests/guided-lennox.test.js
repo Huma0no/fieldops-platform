@@ -139,6 +139,15 @@ describe('Guided Lennox conventional systems', () => {
     expect(wiresOf(modelOf({ board: 'f', thermostat: ECOBEE }), /\.W/)).toEqual(['tstat1.W1>rdsTstat.tstat.W1 white', 'rdsIndoor.indoor.W1>lv.W1 white']);
   });
 
+  it('limits the RDS rules to Lennox: another maker\'s furnace without a sensor input never gets an RDS', () => {
+    const trane = { ...profiles[BOARDS.a], name: 'Trane test furnace', maker: 'Trane' };
+    const wider = { ...profiles, 'trane.furnace.conventional.1': trane };
+    const selection = { ...selectionOf({ board: 'a' }), indoor: 'trane.furnace.conventional.1' };
+    const result = composeSystem(selection, wider, rules);
+    expect(JSON.stringify(result)).not.toContain('rds-27a02');
+    for (const rule of rules.filter(r => r.id.includes('rds'))) expect([rule.id, rule.requires.indoor.maker]).toEqual([rule.id, 'Lennox']);
+  });
+
   it('never jumpers a Lennox board', () => {
     for (const options of combos) expect(modelOf(options).wires.filter(w => w.type === 'jumper')).toEqual([]);
   });
