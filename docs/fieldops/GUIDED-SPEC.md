@@ -315,7 +315,7 @@ Header: the call chip (address · Change, from FieldOps) and, for a multi-system
 
 1. **Call items**, preselected, tagged "From call"; those not in the catalog or without a diagram are greyed with the reason. Equipment rows are families: family name, kind below (Furnace, Coil, Condenser…), and for call items the call's exact model in muted text. A model not in the catalog asks for a family.
 2. Accessories tab only: the muted charge-only line.
-3. Divider **"Compatible with this system"**: equipment tabs list every family of the tab with a profile; the Accessories tab lists the items that, added to the current selection, compose with a wire to them (another fresh air unit is compatible as a replacement).
+3. Divider **"Compatible with this system"**: equipment tabs list every family of the tab with a profile, and with a call whose equipment has a known catalog brand only families of that brand (other brands with a profile move to Show all; Kristo, 2026-12-09); the Accessories tab lists the items that, added to the current selection, compose with a wire to them (another fresh air unit is compatible as a replacement).
 4. **Show all**: the rest of the tab's catalog; entries without a diagram are greyed "No diagram yet" (charge-only ones "charge only") and cannot be selected.
 
 Selection: one furnace / air handler family, one coil family, one outdoor family; accessories multi-select, one thermostat kind, one zone board and one fresh air unit at a time. The zones row ("Zones · from N thermostats", 1 · 2 · 3) appears only with a zone board. Footer: selection summary + **Show diagram**.

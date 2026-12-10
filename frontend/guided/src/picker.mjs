@@ -53,11 +53,12 @@ export function zonesRow (selection, catalog, { thermostats = 0 } = {}) {
   return { limit: zoneLimit(board, catalog.rules), value: selection.zones, from: thermostats > 0 ? thermostats : null }
 }
 
-// Equipment: every model of the tab with a diagram. Accessory: selecting it (or
-// keeping it) gives a composition in which it is wired.
-function compatible (selection, entry, catalog) {
+// Equipment: every family of the tab with a diagram, of the call equipment's
+// brands when known. Accessory: selecting it (or keeping it) gives a composition
+// in which it is wired.
+function compatible (selection, entry, catalog, brands) {
   if (!entry.profile) return false
-  if (entry.slot !== 'accessory') return true
+  if (entry.slot !== 'accessory') return !brands.size || brands.has(entry.brand)
   const next = isSelected(selection, entry) ? selection : addEntry(selection, entry, catalog)
   const result = composeSystem(composerSelection(next, catalog), catalog.profiles, catalog.rules)
   if (result.supported) return true
@@ -75,9 +76,10 @@ export function pickerLists (tab, selection, catalog, { fromCall = [], callModel
   })
   const inTab = catalog.entries.filter(entry => entry.tab === tab)
   const call = fromCall.map(name => catalog.byName.get(name)).filter(entry => entry?.tab === tab).map(entry => row(entry, true))
+  const brands = new Set(Object.keys(callModels).map(name => catalog.byName.get(name)?.brand).filter(Boolean))
   const lists = { call, compatible: [], rest: [] }
   for (const entry of inTab.filter(entry => !fromCall.includes(entry.name))) {
-    lists[compatible(selection, entry, catalog) ? 'compatible' : 'rest'].push(row(entry, false))
+    lists[compatible(selection, entry, catalog, brands) ? 'compatible' : 'rest'].push(row(entry, false))
   }
   return lists
 }

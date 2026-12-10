@@ -54,14 +54,35 @@ describe('Guided equipment picker', () => {
     expect(indoor.call.map(row => [row.entry.name, row.entry.unitType, row.model])).toEqual([
       ['Daikin DR96TC/DD96TC', 'furnace', 'DR96TC0603BN'], ['Daikin CHPEA', 'coil', 'CHPEA3626C3'],
     ]);
-    // Equipment is compatible when it has a diagram (migrations 050 and 051: Goodman and Lennox families).
-    expect(names(indoor.compatible)).toEqual(expect.arrayContaining(['Goodman GR9S80', 'Goodman CHPTA', 'Lennox ML180UHV (DIP SWITCH)', 'Lennox CK40HT']));
-    expect(indoor.compatible.every(row => row.entry.profile && row.selectable && !row.model)).toBe(true);
-    expect(names(indoor.rest)).toEqual(expect.arrayContaining(['Lennox CBA25UH', 'Trane S8X1/S8X2-S8B1']));
-    expect(indoor.rest.every(row => !row.entry.profile && !row.selectable && row.reason === 'noDiagram' && !row.model)).toBe(true);
+    // With the call's equipment brand known (Daikin), equipment is compatible when it
+    // has a diagram and is of that brand; other brands with a diagram move to Show all.
+    expect(indoor.compatible).toEqual([]);
+    expect(names(indoor.rest)).toEqual(expect.arrayContaining(['Goodman GR9S80', 'Goodman CHPTA', 'Lennox ML180UHV (DIP SWITCH)', 'Lennox CK40HT', 'Lennox CBA25UH', 'Trane S8X1/S8X2-S8B1']));
+    expect(indoor.rest.filter(row => row.entry.profile).every(row => row.selectable && !row.reason && !row.model)).toBe(true);
+    expect(indoor.rest.filter(row => !row.entry.profile).every(row => !row.selectable && row.reason === 'noDiagram' && !row.model)).toBe(true);
+    const callOutdoor = pickerLists('outdoor', context.selection, catalog, { fromCall: context.fromCall, callModels: context.callModels });
+    expect(names(callOutdoor.call)).toEqual(['Daikin DC6VSS']);
+    expect(callOutdoor.compatible).toEqual([]);
+    expect(names(callOutdoor.rest)).toEqual(expect.arrayContaining(['Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1']));
+    // Without a call every family with a diagram is compatible (migrations 050 and 051: Goodman and Lennox).
+    expect(names(pickerLists('indoor', emptySelection(), catalog).compatible)).toEqual(expect.arrayContaining(['Daikin DR96TC/DD96TC', 'Goodman GR9S80', 'Goodman CHPTA', 'Lennox ML180UHV (DIP SWITCH)', 'Lennox CK40HT']));
     const outdoor = pickerLists('outdoor', emptySelection(), catalog);
     expect(names(outdoor.compatible)).toEqual(['Daikin DC6VSS', 'Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1']);
     expect(names(outdoor.rest)).toEqual(expect.arrayContaining(['Lennox ML17XC1', 'Trane 4TTR', 'Goodman GLZS4BA']));
+  });
+
+  it('lists as compatible only equipment families of the call brand; unknown models leave the list unfiltered', () => {
+    const lennox = { systems: [{ indoor: 'ML180UH045E36A', coil: 'CK40HT-36B', outdoor: 'ML14KC1-036' }], items: [] };
+    const context = contextFromCall(lennox, catalog);
+    const lists = tab => pickerLists(tab, context.selection, catalog, { fromCall: context.fromCall, callModels: context.callModels });
+    expect(lists('indoor').compatible.length).toBeGreaterThan(0);
+    expect(lists('indoor').compatible.every(row => row.entry.name.startsWith('Lennox ') && row.entry.profile)).toBe(true);
+    expect(names(lists('indoor').rest)).toEqual(expect.arrayContaining(['Daikin DR96TC/DD96TC', 'Goodman GR9S80', 'Daikin CHPEA']));
+    expect(names(lists('outdoor').rest)).toEqual(expect.arrayContaining(['Daikin DC6VSS', 'Goodman GLXS4BA']));
+    // A call whose models are not in the catalog has no known brand: no filter.
+    const unknown = contextFromCall({ systems: [{ indoor: 'XYZ-1', outdoor: 'XYZ-2' }], items: [] }, catalog);
+    expect(names(pickerLists('outdoor', unknown.selection, catalog, { fromCall: unknown.fromCall, callModels: unknown.callModels }).compatible))
+      .toEqual(['Daikin DC6VSS', 'Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1']);
   });
 
   it('groups models into families by brand and series; every model of a family has the same profile', async () => {

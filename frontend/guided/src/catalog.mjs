@@ -2,7 +2,7 @@
 // every model and accessory a technician can pick, with the wiring profile it
 // resolves to. Pure, no DOM; the host passes the catalog rows in.
 //
-//   entry = { name, tab, slot, unitType?, category?, profile, chargeOnly }
+//   entry = { name, tab, slot, unitType?, brand?, category?, profile, chargeOnly }
 //   tab   indoor | outdoor | accessories (thermostats and zone boards are accessories)
 //   slot  indoor | coil | outdoor | accessory
 //   profile  a profile key, or null when there is no diagram yet
@@ -37,6 +37,7 @@ export function guidedCatalog ({ equipment = [], items = [] } = {}, profiles, ru
         tab: SLOTS[row.unit_type] === 'outdoor' ? 'outdoor' : 'indoor',
         slot: SLOTS[row.unit_type],
         unitType: row.unit_type,
+        brand: row.brand ?? null,
         profile: known(equipmentProfileKey(row)),
         chargeOnly: false,
       })
