@@ -93,7 +93,7 @@ describe('Guided conventional systems', () => {
       'tstat1.G>open open green',
       'outdoor.Y>lv.Y/Y1 yellow',
       'outdoor.C>lv.C blue',
-      'lv.Y/Y1>lv.G jumper yellow',
+      'lv.Y/Y1>lv.G jumper green',
       'lv.Y/Y1>lv.Y2 jumper yellow',
       'coil.R-32 SENSOR>sensor.SENSOR cable black',
     ]);
@@ -101,7 +101,7 @@ describe('Guided conventional systems', () => {
 
   it('adds Y2 from the thermostat and the outdoor unit only with a two-stage outdoor unit, and only the G jumper', () => {
     expect(wiresOf(modelOf({ outdoor: TWO }), /Y2|jumper/)).toEqual(['tstat1.Y2>lv.Y2 black', 'outdoor.Y2>lv.Y2 black']);
-    expect(wiresOf(modelOf({ outdoor: TWO }), /^lv/)).toEqual(['lv.Y/Y1>lv.G jumper yellow']);
+    expect(wiresOf(modelOf({ outdoor: TWO }), /^lv/)).toEqual(['lv.Y/Y1>lv.G jumper green']);
     expect(wiresOf(modelOf({ outdoor: TWO }), /^outdoor/)).toEqual(['outdoor.Y1>lv.Y/Y1 yellow', 'outdoor.C>lv.C blue', 'outdoor.Y2>lv.Y2 black']);
     expect(wiresOf(modelOf(), /^(tstat1|outdoor)\.Y2/)).toEqual([]);
   });

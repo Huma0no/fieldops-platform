@@ -4,7 +4,7 @@
   "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "conventional", "maker": "Goodman" }, "outdoor": { "control": "conventional", "stages": "1" }, "thermostat": { "control": "conventional" } },
   "contributes": {
     "wires": [
-      { "order": 315, "from": "furnace.@cool-1", "to": "furnace.@fan-call", "type": "jumper", "color": "yellow" },
+      { "order": 315, "from": "furnace.@cool-1", "to": "furnace.@fan-call", "type": "jumper", "color": "green" },
       { "order": 316, "from": "furnace.@cool-1", "to": "furnace.@cool-2", "type": "jumper", "color": "yellow" }
     ]
   },

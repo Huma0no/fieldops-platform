@@ -199,7 +199,7 @@ A profile terminal may also carry `direction: "out"`: it drives 24 V out (thermo
 | `dehum.thermostat-acc` | Thermostat `acc-contact` pair ↔ dehumidifier control pair (R / DHUM), spliced with wirenuts on the thermostat cable's brown and orange conductors |
 | `freshair.conventional` | Fresh air `24v-hot`, `common`, `cool-1`, `heat-1` → furnace |
 
-Field cable colors (Kristo's crews; 18 AWG thermostat cable): R red, C blue, W white, Y yellow, G green, **Y2 black** (the remaining conductor of an 8-conductor cable once brown and orange carry the dehumidifier), dehumidifier brown / orange. Outdoor run: Y yellow, C blue, Y2 black. Jumpers are drawn yellow (they carry the Y call).
+Field cable colors (Kristo's crews; 18 AWG thermostat cable): R red, C blue, W white, Y yellow, G green, **Y2 black** (the remaining conductor of an 8-conductor cable once brown and orange carry the dehumidifier), dehumidifier brown / orange. Outdoor run: Y yellow, C blue, Y2 black. Jumpers are drawn yellow (they carry the Y call), except the Goodman **Y/Y1 → G** jumper, drawn **green** for clarity (Kristo, 2026-12-09). Field cable colors do not change.
 
 ### Manual check
 
