@@ -80,3 +80,7 @@ ON CONFLICT (model) DO UPDATE SET control = EXCLUDED.control;
 -- Source: Outdoor_Units/ML14KC1_lennox-Install.pdf p17 fig. 14.
 UPDATE catalog_equipment SET control = 'conventional', stages = '1'
 WHERE brand = 'Lennox' AND series = 'ML14KC1';
+
+-- RDS 27A02 item (Phase 14, Kristo 2026-12-09): drawn only where a rule draws it (Lennox
+-- furnace without a sensor input); on other systems a call's RDS stays on the call list.
+UPDATE catalog_items SET wiring_profile = 'rds-27a02' WHERE item_name = 'RDS';

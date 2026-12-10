@@ -2165,7 +2165,7 @@
     {
       "item_name": "RDS",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "rds-27a02"
     },
     {
       "item_name": "Trane Harness",

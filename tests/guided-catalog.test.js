@@ -137,6 +137,8 @@ describe('Guided catalog values', () => {
       // Migration 050.
       S1200: 'honeywell-pro-wallplate', S900B: 'honeywell-pro-wallplate', 'T-6': 'honeywell-pro-wallplate',
       Ecobee: 'ecobee', Dehum: 'honeywell-dh90',
+      // Migration 051 (Phase 14: drawn only where a rule draws the RDS).
+      RDS: 'rds-27a02',
     });
     for (const row of withProfile.filter(row => row.wiring_profile !== 'none')) {
       expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);

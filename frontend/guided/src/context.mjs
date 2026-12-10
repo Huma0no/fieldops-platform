@@ -9,7 +9,8 @@
 //   callModels  family name → the call's exact model
 //   notices     { type: notInCatalog | noDiagram | chargeOnly, name, tab }
 
-import { boardOf, findItem, findModel, kindOf, zoneLimit } from './catalog.mjs'
+import { boardOf, composerSelection, findItem, findModel, kindOf, zoneLimit } from './catalog.mjs'
+import { composeSystem } from './compose.mjs'
 import { SINGLE_KINDS, addEntry, emptySelection } from './picker.mjs'
 
 const ITEM_CATEGORIES = new Set(['thermostat', 'accessory'])
@@ -46,6 +47,14 @@ export function contextFromCall (call, catalog, systemIndex = 0) {
     if (!ITEM_CATEGORIES.has(item.category)) continue
     if (item.category === 'thermostat') thermostats += item.quantity > 0 ? item.quantity : 1
     take(item.name, 'accessories')
+  }
+
+  // A call's RDS is preselected only when the system draws it (Lennox furnace without a
+  // sensor input); otherwise it stays on the call list and never blocks the drawing.
+  const rds = selection.accessories.filter(name => kindOf(catalog, catalog.byName.get(name)) === 'refrigerant-detection')
+  if (rds.length) {
+    const { unmatched = [] } = composeSystem(composerSelection(selection, catalog), catalog.profiles, catalog.rules)
+    selection.accessories = selection.accessories.filter(name => !rds.includes(name) || !unmatched.includes(catalog.byName.get(name).profile))
   }
 
   const limit = zoneLimit(boardOf(selection, catalog), catalog.rules)

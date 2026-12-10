@@ -118,11 +118,11 @@ describe('Guided equipment picker', () => {
   it('greys entries without a diagram in Show all; they cannot be selected', () => {
     const rest = pickerLists('accessories', emptySelection(), catalog).rest;
     const byName = Object.fromEntries(rest.map(row => [row.entry.name, row]));
-    expect(byName.RDS).toMatchObject({ selectable: false, reason: 'noDiagram' });
+    expect(byName.Bypass).toMatchObject({ selectable: false, reason: 'noDiagram' });
     expect(byName.HZ322).toMatchObject({ selectable: false, reason: 'noDiagram' });
     expect(byName['EEV Wire']).toMatchObject({ selectable: false, reason: 'chargeOnly' });
     expect(byName.DAPC).toMatchObject({ selectable: true });
-    expect(toggleEntry(emptySelection(), entry('RDS'), catalog)).toEqual(emptySelection());
+    expect(toggleEntry(emptySelection(), entry('Bypass'), catalog)).toEqual(emptySelection());
     // Outdoor Show all lists families: every condenser and heat pump series without a diagram.
     expect(pickerLists('outdoor', emptySelection(), catalog).rest).toHaveLength(7);
   });

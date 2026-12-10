@@ -159,7 +159,7 @@ describe('Guided context from the call (module side)', () => {
     const odd = {
       ...detail,
       systems: [{ systemNumber: 1, indoorModel: 'XYZ-123', outdoorModel: 'ML17XC1-036', coilModel: 'CHPEA3626C3' }],
-      items: [thermostat('Daikin One', 1), { itemName: 'RDS', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
+      items: [thermostat('Daikin One', 1), { itemName: 'Bypass', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
     };
     const context = contextOf(odd);
     expect(context.selection).toMatchObject({ indoor: null, outdoor: null, coil: 'Daikin CHPEA', accessories: ['Daikin One'] });
@@ -167,9 +167,25 @@ describe('Guided context from the call (module side)', () => {
     expect(context.notices).toEqual([
       { type: 'notInCatalog', name: 'XYZ-123', tab: 'indoor' },
       { type: 'noDiagram', name: 'Lennox ML17XC1', tab: 'outdoor' },
-      { type: 'noDiagram', name: 'RDS', tab: 'accessories' },
+      { type: 'noDiagram', name: 'Bypass', tab: 'accessories' },
       { type: 'notInCatalog', name: 'Mystery Box', tab: 'accessories' },
     ]);
+  });
+
+  // Phase 14: the RDS item has a diagram (rds-27a02); only a system with an RDS rule (Lennox non-K) draws it.
+  it.each([
+    ['Daikin', { indoorModel: 'DR96TC0603BN', coilModel: 'CHPEA3626C3', outdoorModel: 'DC6VSS3610' }, 'Daikin One', false],
+    ['Goodman', { indoorModel: 'GR9S960804CN', coilModel: 'CHPTA3630C3', outdoorModel: 'GLXS5BA6010AA' }, 'S1200', false],
+    ['Lennox K', { indoorModel: 'ML296UH070XV36BK', coilModel: 'CK40HT-36B', outdoorModel: 'ML14KC1-036' }, 'Ecobee', false],
+    ['Lennox non-K', { indoorModel: 'ML180UH070E36B', coilModel: 'CK40HT-36B', outdoorModel: 'ML14KC1-036' }, 'T-6', true],
+  ])('preselects the call RDS on a %s system only when the system draws it; it never blocks the drawing', (_, models, stat, selected) => {
+    const rds = { itemName: 'RDS', category: 'accessory', quantity: 1 };
+    const context = contextOf({ ...detail, systems: [{ systemNumber: 1, ...models }], items: [thermostat(stat, 1), rds] });
+    expect(catalog.byName.get('RDS').profile).toBe('rds-27a02');
+    expect(context.fromCall).toContain('RDS');
+    expect(context.notices).toEqual([]);
+    expect(context.selection.accessories.includes('RDS')).toBe(selected);
+    expect(composeSystem(composerSelection(context.selection, catalog), profiles, rules)).toMatchObject({ supported: true });
   });
 
   it('labels each system by number and tonnage, with its models below', async () => {
