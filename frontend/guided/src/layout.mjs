@@ -18,11 +18,30 @@ export const METRICS = {
   minGap: 28,
   itemRow: 16,
   footerCols: 4,
+  itemText: 12, // board item label start (after its icon)
+  itemChar: 3.9, // board item label: mono 6.5 px, about 0.6 em per character
   jumper: 7, // jumper offset from its strip's pins
   openStub: 12, // length of an open wire's stub before its wirenut
   wirenut: 7, // length of a wirenut cap or splice
   slot: 7, // vertical step between wires that leave one terminal
   clear: 6, // closest two different wires may run (centerlines)
+}
+
+// Footer items fill a grid of footerCols cells per row, in order; an item spans the
+// cells its longest label (EN or ES) needs, so the drawing is the same in both languages.
+function placeFooter (items, m) {
+  const cellW = (2 * m.blockW + m.boardCenter) / m.footerCols
+  const textOf = label => (typeof label === 'string' ? [label] : Object.values(label ?? {}))
+  let col = 0
+  let row = 0
+  return items.map(item => {
+    const longest = Math.max(0, ...textOf(item.label).map(text => text.length))
+    const span = Math.min(m.footerCols, Math.ceil((m.itemText + longest * m.itemChar + 6) / cellW))
+    if (col + span > m.footerCols) { col = 0; row += 1 }
+    const cell = { col, row, span }
+    col += span
+    return cell
+  })
 }
 
 // Horizontal reach of a terminal's fan by slot (0 = straight out). Each step
@@ -87,7 +106,8 @@ function layoutPass (model, m, slots) {
   // Board-level items without an anchor block (system LEDs, buttons) sit in a footer grid.
   const footerItems = (model.boardItems ?? []).filter(item => !item.at)
   const footerTop = boardBottom
-  const footerRows = Math.ceil(footerItems.length / m.footerCols)
+  const footerCells = placeFooter(footerItems, m)
+  const footerRows = footerCells.length ? Math.max(...footerCells.map(cell => cell.row)) + 1 : 0
   if (footerRows) boardBottom += footerRows * m.itemRow + m.boardPad
 
   for (const side of SIDES) {
@@ -211,11 +231,11 @@ function layoutPass (model, m, slots) {
       const x = board.x + m.blockW + (item.side === 'left' ? 0 : half)
       itemRects.set(item.key, { x: x + 2, y: block.y + m.blockHead + i * m.itemRow, w: half - 4, h: m.itemRow - 2 })
     } else {
-      const i = footerItems.indexOf(item)
+      const { col, row, span } = footerCells[footerItems.indexOf(item)]
       itemRects.set(item.key, {
-        x: board.x + (i % m.footerCols) * cellW + 2,
-        y: footerTop + Math.floor(i / m.footerCols) * m.itemRow,
-        w: cellW - 4,
+        x: board.x + col * cellW + 2,
+        y: footerTop + row * m.itemRow,
+        w: span * cellW - 4,
         h: m.itemRow - 2,
       })
     }

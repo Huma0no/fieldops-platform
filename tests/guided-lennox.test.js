@@ -194,6 +194,27 @@ describe('Guided Lennox conventional systems', () => {
     }
   });
 
+  // Phase 13: "Etapas de calefacción" overflowed its footer cell on boards d and f.
+  it('sizes the info item box to its longest label (EN or ES), within the board and clear of other items', () => {
+    for (const letter of ['d', 'f']) {
+      const model = modelOf({ board: letter });
+      const layout = computeLayout(model);
+      const rects = model.boardItems.map(item => ({ item, r: layout.itemRects.get(item.key) }));
+      for (const { item, r } of rects.filter(({ item }) => item.data.type === 'info')) {
+        const longest = Math.max(item.label.en.length, item.label.es.length);
+        // Label starts 12 px in; mono 6.5 px ≈ 3.9 px per character; 2 px clear at the end.
+        expect([letter, r.w >= 12 + longest * 3.9 + 2]).toEqual([letter, true]);
+        expect([letter, r.x >= layout.board.x && r.x + r.w <= layout.board.x + layout.board.w]).toEqual([letter, true]);
+      }
+      for (const [i, a] of rects.entries()) {
+        for (const b of rects.slice(i + 1)) {
+          const apart = a.r.x + a.r.w <= b.r.x || b.r.x + b.r.w <= a.r.x || a.r.y + a.r.h <= b.r.y || b.r.y + b.r.h <= a.r.y;
+          expect([letter, a.item.key, b.item.key, apart]).toEqual([letter, a.item.key, b.item.key, true]);
+        }
+      }
+    }
+  });
+
   it('keeps the profile keys of the six boards apart, and the Daikin and Goodman keys unchanged', async () => {
     const { equipmentProfileKey } = await import('../frontend/guided/src/profile-key.mjs');
     const row = (board, stages) => ({ brand: 'Lennox', unit_type: 'furnace', control: 'conventional', stages, board });
