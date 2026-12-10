@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-c9b7f2d6a442'
+const SHELL_CACHE  = 'fieldops-shell-5cc2b7b37bd0'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -113,6 +113,10 @@ const SHELL_ASSETS = [
   '/guided/data/profiles/lennox.coil.conventional.json',
   '/guided/data/profiles/lennox.condenser.conventional.1.json',
   '/guided/data/profiles/rds-27a02.json',
+  '/guided/data/profiles/trane.furnace.conventional.1.json',
+  '/guided/data/profiles/trane.coil.conventional.json',
+  '/guided/data/profiles/trane.condenser.conventional.1.json',
+  '/guided/data/profiles/trane-mcb.json',
   '/guided/data/rules/index.json',
   '/guided/data/rules/zoning.ewc-ut3000.json',
   '/guided/data/rules/hub.daikin-furnace.json',
@@ -154,6 +158,13 @@ const SHELL_ASSETS = [
   '/guided/data/rules/outdoor.rds.json',
   '/guided/data/rules/coil.rds-sensor.json',
   '/guided/data/rules/float-switch.rds.json',
+  '/guided/data/rules/hub.trane-furnace.json',
+  '/guided/data/rules/mcb.trane.json',
+  '/guided/data/rules/thermostat.trane.r.json',
+  '/guided/data/rules/thermostat.trane.json',
+  '/guided/data/rules/outdoor.trane.json',
+  '/guided/data/rules/coil.trane-sensor.json',
+  '/guided/data/rules/float-switch.trane.json',
 ]
 
 const CATALOG_PATHS = [

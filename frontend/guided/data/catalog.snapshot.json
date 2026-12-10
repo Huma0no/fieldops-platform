@@ -46,8 +46,8 @@
       "brand": "Trane",
       "series": "5TTR",
       "btu": 18000,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -56,8 +56,8 @@
       "brand": "Trane",
       "series": "5TTR",
       "btu": 24000,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -66,8 +66,8 @@
       "brand": "Trane",
       "series": "5TTR",
       "btu": 30000,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -76,8 +76,8 @@
       "brand": "Trane",
       "series": "5TTR",
       "btu": 36000,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -86,8 +86,8 @@
       "brand": "Trane",
       "series": "5TTR",
       "btu": 42000,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -96,8 +96,8 @@
       "brand": "Trane",
       "series": "5TTR",
       "btu": 48000,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -106,7 +106,177 @@
       "brand": "Trane",
       "series": "5TTR",
       "btu": 60000,
-      "control": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TTR6018",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "btu": 18000,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TTR6024",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "btu": 24000,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TTR6030",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "btu": 30000,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TTR6036",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "btu": 36000,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TTR6042",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "btu": 42000,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TTR6048",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "btu": 48000,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TTR6060",
+      "unit_type": "condenser",
+      "brand": "Trane",
+      "series": "5TTR",
+      "btu": 60000,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "5TXCA001AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCA002AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCB003AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCB004AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCB006AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCC005AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCC007AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCC009AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCD008AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
+      "stages": null,
+      "board": null
+    },
+    {
+      "model": "5TXCD010AS3",
+      "unit_type": "coil",
+      "brand": "Trane",
+      "series": "5TXC",
+      "btu": null,
+      "control": "conventional",
       "stages": null,
       "board": null
     },
@@ -2011,13 +2181,23 @@
       "board": "d"
     },
     {
+      "model": "S8X1A026M2PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
       "model": "S8X1A040M3PSC",
       "unit_type": "furnace",
       "brand": "Trane",
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -2026,8 +2206,18 @@
       "brand": "Trane",
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
+      "board": null
+    },
+    {
+      "model": "S8X1B060M3PSC",
+      "unit_type": "furnace",
+      "brand": "Trane",
+      "series": "S8X1/S8X2-S8B1",
+      "btu": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -2036,8 +2226,8 @@
       "brand": "Trane",
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -2046,8 +2236,8 @@
       "brand": "Trane",
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -2056,8 +2246,8 @@
       "brand": "Trane",
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -2066,8 +2256,8 @@
       "brand": "Trane",
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     },
     {
@@ -2076,8 +2266,8 @@
       "brand": "Trane",
       "series": "S8X1/S8X2-S8B1",
       "btu": null,
-      "control": null,
-      "stages": null,
+      "control": "conventional",
+      "stages": "1",
       "board": null
     }
   ],
@@ -2170,7 +2360,7 @@
     {
       "item_name": "Trane Harness",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "UT3000",

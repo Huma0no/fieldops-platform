@@ -64,10 +64,10 @@ describe('Guided equipment picker', () => {
     expect(names(callOutdoor.call)).toEqual(['Daikin DC6VSS']);
     expect(callOutdoor.compatible).toEqual([]);
     expect(names(callOutdoor.rest)).toEqual(expect.arrayContaining(['Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1']));
-    // Without a call every family with a diagram is compatible (migrations 050 and 051: Goodman and Lennox).
-    expect(names(pickerLists('indoor', emptySelection(), catalog).compatible)).toEqual(expect.arrayContaining(['Daikin DR96TC/DD96TC', 'Goodman GR9S80', 'Goodman CHPTA', 'Lennox ML180UHV (DIP SWITCH)', 'Lennox CK40HT']));
+    // Without a call every family with a diagram is compatible (migrations 050-052: Goodman, Lennox, Trane).
+    expect(names(pickerLists('indoor', emptySelection(), catalog).compatible)).toEqual(expect.arrayContaining(['Daikin DR96TC/DD96TC', 'Goodman GR9S80', 'Goodman CHPTA', 'Lennox ML180UHV (DIP SWITCH)', 'Lennox CK40HT', 'Trane S8X1/S8X2-S8B1', 'Trane 5TXC']));
     const outdoor = pickerLists('outdoor', emptySelection(), catalog);
-    expect(names(outdoor.compatible)).toEqual(['Daikin DC6VSS', 'Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1']);
+    expect(names(outdoor.compatible)).toEqual(['Daikin DC6VSS', 'Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1', 'Trane 5TTR']);
     expect(names(outdoor.rest)).toEqual(expect.arrayContaining(['Lennox ML17XC1', 'Trane 4TTR', 'Goodman GLZS4BA']));
   });
 
@@ -82,7 +82,7 @@ describe('Guided equipment picker', () => {
     // A call whose models are not in the catalog has no known brand: no filter.
     const unknown = contextFromCall({ systems: [{ indoor: 'XYZ-1', outdoor: 'XYZ-2' }], items: [] }, catalog);
     expect(names(pickerLists('outdoor', unknown.selection, catalog, { fromCall: unknown.fromCall, callModels: unknown.callModels }).compatible))
-      .toEqual(['Daikin DC6VSS', 'Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1']);
+      .toEqual(['Daikin DC6VSS', 'Goodman GLXS4BA', 'Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE', 'Lennox ML14KC1', 'Trane 5TTR']);
   });
 
   it('groups models into families by brand and series; every model of a family has the same profile', async () => {
@@ -124,7 +124,7 @@ describe('Guided equipment picker', () => {
     expect(byName.DAPC).toMatchObject({ selectable: true });
     expect(toggleEntry(emptySelection(), entry('Bypass'), catalog)).toEqual(emptySelection());
     // Outdoor Show all lists families: every condenser and heat pump series without a diagram.
-    expect(pickerLists('outdoor', emptySelection(), catalog).rest).toHaveLength(7);
+    expect(pickerLists('outdoor', emptySelection(), catalog).rest).toHaveLength(6);
   });
 
   it('is single-select per indoor kind and for the outdoor unit, multi-select for accessories', () => {

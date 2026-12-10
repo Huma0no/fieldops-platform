@@ -178,6 +178,7 @@ describe('Guided context from the call (module side)', () => {
     ['Goodman', { indoorModel: 'GR9S960804CN', coilModel: 'CHPTA3630C3', outdoorModel: 'GLXS5BA6010AA' }, 'S1200', false],
     ['Lennox K', { indoorModel: 'ML296UH070XV36BK', coilModel: 'CK40HT-36B', outdoorModel: 'ML14KC1-036' }, 'Ecobee', false],
     ['Lennox non-K', { indoorModel: 'ML180UH070E36B', coilModel: 'CK40HT-36B', outdoorModel: 'ML14KC1-036' }, 'T-6', true],
+    ['Trane', { indoorModel: 'S8X1B060M4PSC', coilModel: '5TXCB003AS3', outdoorModel: '5TTR5036' }, 'S1200', false],
   ])('preselects the call RDS on a %s system only when the system draws it; it never blocks the drawing', (_, models, stat, selected) => {
     const rds = { itemName: 'RDS', category: 'accessory', quantity: 1 };
     const context = contextOf({ ...detail, systems: [{ systemNumber: 1, ...models }], items: [thermostat(stat, 1), rds] });
@@ -202,7 +203,7 @@ describe('Guided context from the call (module side)', () => {
     ]);
   });
 
-  // Phase 13: with the real catalog rows (migrations 050 and 051), each title names only the call's own model.
+  // Phase 13: with the real catalog rows (migrations 050, 051 and 052), each title names only the call's own model.
   it.each([
     ['Goodman', { indoorModel: 'GR9S960804CN', coilModel: 'CHPTA3630C3', outdoorModel: 'GLXS5BA6010AA' }, 'S1200', {
       'goodman.furnace.conventional.1': 'Goodman GR9S960804CN',
@@ -218,6 +219,12 @@ describe('Guided context from the call (module side)', () => {
       'lennox.furnace.conventional.1.a': 'Lennox ML180UH070E36B',
       'lennox.coil.conventional': 'Lennox CK40HT-36B',
       'lennox.condenser.conventional.1': 'Lennox ML14KC1-036',
+    }],
+    // Phase 14 (migration 052): S8X1 + 5TXC + 5TTR6 in the call's short form.
+    ['Trane', { indoorModel: 'S8X1B060M3PSC', coilModel: '5TXCB003AS3', outdoorModel: '5TTR6036' }, 'Ecobee', {
+      'trane.furnace.conventional.1': 'Trane S8X1B060M3PSC',
+      'trane.coil.conventional': 'Trane 5TXCB003AS3',
+      'trane.condenser.conventional.1': 'Trane 5TTR6036',
     }],
   ])('titles a %s call from the real catalog with its own models only', async (_, models, stat, expected) => {
     const { callTitles } = await import('../frontend/guided/src/context.mjs');

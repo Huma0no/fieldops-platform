@@ -19,7 +19,7 @@ const ITEMS = 'SELECT item_name, wiring_profile FROM catalog_items ORDER BY item
 describe('Guided catalog values', () => {
   let seeded, migrated, snapshotOfSeed, equipmentProfileKey;
 
-  // The real seed and migrations 038, 039, 050 and 051 run in a transaction that is rolled back.
+  // The real seed and migrations 038, 039, 050, 051 and 052 run in a transaction that is rolled back.
   beforeAll(async () => {
     ({ equipmentProfileKey } = await import('../frontend/guided/src/profile-key.mjs'));
     const client = await pool.connect();
@@ -35,13 +35,14 @@ describe('Guided catalog values', () => {
       snapshotOfSeed = await catalogSnapshot(client);
       // Back to the catalog of a database built before 038, then migrate it twice.
       await client.query(`DELETE FROM catalog_equipment
-          WHERE unit_type = 'coil' OR series IN ('GR9S96 SERIES', 'ML180UHEK SERIES', 'ML180UHVK SERIES', 'ML296UHVK SERIES');
+          WHERE unit_type = 'coil' OR series IN ('GR9S96 SERIES', 'ML180UHEK SERIES', 'ML180UHVK SERIES', 'ML296UHVK SERIES')
+            OR model IN ('S8X1A026M2PSC', 'S8X1B060M3PSC') OR model LIKE '5TTR6%';
         UPDATE catalog_equipment SET series = 'GLXS5BA' WHERE model = 'GLXS5BA6010AA';
         UPDATE catalog_equipment SET control = NULL, stages = NULL, board = NULL, refrigerant_sensor_input = NULL;
         DELETE FROM catalog_items WHERE item_name = 'S900B';
         UPDATE catalog_items SET wiring_profile = NULL`);
       for (const file of ['038_guided_wiring_profile_fields.sql', '039_guided_fresh_air_items.sql',
-        '050_guided_goodman_conventional.sql', '051_guided_lennox_conventional.sql']) {
+        '050_guided_goodman_conventional.sql', '051_guided_lennox_conventional.sql', '052_guided_trane_conventional.sql']) {
         await client.query(read(`src/db/migrations/${file}`));
         await client.query(read(`src/db/migrations/${file}`));
       }
@@ -52,7 +53,7 @@ describe('Guided catalog values', () => {
     }
   });
 
-  it('migrations 038, 039, 050 and 051 write the same values as the seed', () => {
+  it('migrations 038, 039, 050, 051 and 052 write the same values as the seed', () => {
     expect(migrated).toEqual(seeded);
   });
 
@@ -81,6 +82,10 @@ describe('Guided catalog values', () => {
       'lennox.furnace.conventional.2.f': 4,
       'lennox.coil.conventional': 14,
       'lennox.condenser.conventional.1': 10,
+      // Migration 052: Trane with the 5TXC MCB (Phase 14).
+      'trane.furnace.conventional.1': 9,
+      'trane.coil.conventional': 10,
+      'trane.condenser.conventional.1': 14,
     });
     for (const key of Object.keys(keys)) expect(fs.existsSync(path.join(profilesDir, `${key}.json`))).toBe(true);
     const all = (key, re) => expect(keys[key].filter(model => !re.test(model))).toEqual([]);
@@ -99,6 +104,17 @@ describe('Guided catalog values', () => {
     all('lennox.furnace.conventional.2.f', /^ML296UH\d{3}XV\d\d[A-D]$/); // ML296UHV
     all('lennox.coil.conventional', /^CK40HT-/);
     all('lennox.condenser.conventional.1', /^ML14KC1-/);
+    all('trane.furnace.conventional.1', /^S8X1[A-D]\d{3}M\dPSC$/);
+    expect(keys['trane.coil.conventional'].sort()).toEqual(['5TXCA001AS3', '5TXCA002AS3', '5TXCB003AS3', '5TXCB004AS3',
+      '5TXCB006AS3', '5TXCC005AS3', '5TXCC007AS3', '5TXCC009AS3', '5TXCD008AS3', '5TXCD010AS3']);
+    all('trane.condenser.conventional.1', /^5TTR[56](018|024|030|036|042|048|060)$/);
+  });
+
+  // Phase 14: the 4TTR (R-410A) keeps no profile; 5TTR6 rows are in the call's short form.
+  it('keeps the Trane 4TTR without a profile and adds the S8X1 and 5TTR6 rows', () => {
+    const trane = seeded.equipment.filter(row => row.brand === 'Trane');
+    expect([...new Set(trane.filter(row => !equipmentProfileKey(row)).map(row => row.series))]).toEqual(['4TTR']);
+    expect(trane.filter(row => /^(S8X1A026M2PSC|S8X1B060M3PSC|5TTR6\d{3})$/.test(row.model)).length).toBe(2 + 7);
   });
 
   // Kristo (2026-12-09): CHPTA is Goodman, CHPEA is Daikin.
@@ -139,6 +155,8 @@ describe('Guided catalog values', () => {
       Ecobee: 'ecobee', Dehum: 'honeywell-dh90',
       // Migration 051 (Phase 14: drawn only where a rule draws the RDS).
       RDS: 'rds-27a02',
+      // Migration 052: a charge only; the harness is drawn with the 5TXC MCB.
+      'Trane Harness': 'none',
     });
     for (const row of withProfile.filter(row => row.wiring_profile !== 'none')) {
       expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);
