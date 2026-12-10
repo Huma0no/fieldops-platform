@@ -83,3 +83,16 @@ Weigh-In's **Approx Adjust oz** keeps the single oz/ft per manufacturer (`/docs/
 ## Presentation
 
 Small overlay anchored to the bottom-right of the screen (one-handed reach), dismissed by tapping the backdrop — not a full-width sheet, not a centered modal. Sized to fit its single screen.
+
+## Hosting (standalone page)
+
+Product decision 2026-12-10: Calc v3 is also published on its own, the same way as Guided (`/docs/fieldops/GUIDED-SPEC.md`, Hosting), so it can be used in the field without FieldOps.
+
+- **Where:** a separate Netlify site, `fieldops-calc`. It hosts only the standalone Calc page; it never serves or calls the pilot or FieldOps.
+- **Access:** open by link, no sign-in, not indexed: `X-Robots-Tag: noindex, nofollow` on every path and `<meta name="robots" content="noindex, nofollow">` in the page.
+- **Presentation:** the same Calc screen as a full page (no backdrop, no Close). Inside FieldOps it stays the overlay above.
+- **Charge rules:** a snapshot (`frontend/calc/data/charge-rules.snapshot.json`, `npm run calc:rules-snapshot`) of the same rows `GET /catalog/charge-rules` returns, taken from the worktree's dev database; never edited by hand. The page loads it into the same local cache FieldOps uses, so "Charge rules not loaded" never shows there.
+- **Deploys:** manual, from the Calc worktree; no GitHub auto-deploy, no Netlify build (`--no-build`). `npm run deploy:calc` (draft URL to review) and `npm run deploy:calc:prod` (the public URL). The site link lives in the ignored `.netlify/state.json`.
+- **Build output** (`npm run build:calc` → `dist/calc`, `scripts/build-calc.mjs`): only listed files — page, `standalone.js`, the Calc panel, `lineset.mjs`, the local cache module (`db.js`), `shared/tokens.css`, the snapshot, manifest ("Calc") and icons; plus a generated `sw.js` and `_headers`. Nothing else from the FieldOps app or API, no `.env`, secrets or prices (`tests/calc-build.test.js`).
+- **Offline:** its own service worker, registered only over HTTPS: cache `calc-<hash of the shipped files>` precaches every file (cache first); Google fonts are cached after the first online load. A deploy with changed files changes the cache name; the page, `sw.js` and manifest are served `no-cache`.
+- **Netlify badge:** as for Guided, the free plan's 64 px badge cannot be hidden; while it is on the page, the page ends 64 px above the bottom.

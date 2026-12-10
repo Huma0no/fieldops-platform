@@ -1,0 +1,2713 @@
+[
+  {
+    "rule_id": "daikin",
+    "manufacturer": "Daikin",
+    "method": "table",
+    "refrigerant": "R-32",
+    "default_factory_length_ft": 15,
+    "factory_length_selectable": false,
+    "factory_credit_oz_per_ft": null,
+    "long_line_warning_ft": null,
+    "source": "3P761829-1B, pp. 27–29",
+    "series": [
+      "DC6VS"
+    ],
+    "rates": [],
+    "table_rows": [
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 2
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 12
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 75,
+        "additional_oz": 15
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 80,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 85,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 90,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 95,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "3/4",
+        "length_ft": 100,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 40,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 45,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 50,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 55,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 60,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 65,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 70,
+        "additional_oz": 12
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 75,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 80,
+        "additional_oz": 15
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 85,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 90,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 95,
+        "additional_oz": 18
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "length_ft": 100,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 15,
+        "additional_oz": 0
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 24
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 29
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 75,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 80,
+        "additional_oz": 42
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 85,
+        "additional_oz": 46
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 90,
+        "additional_oz": 49
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 95,
+        "additional_oz": 52
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 100,
+        "additional_oz": 55
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 25,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 30,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 35,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 40,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 45,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 50,
+        "additional_oz": 18
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 55,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 60,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 65,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 70,
+        "additional_oz": 29
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 75,
+        "additional_oz": 31
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 80,
+        "additional_oz": 34
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 85,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 90,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 95,
+        "additional_oz": 42
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 100,
+        "additional_oz": 44
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 20,
+        "additional_oz": 2
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 18
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 22
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 75,
+        "additional_oz": 27
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 80,
+        "additional_oz": 29
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 85,
+        "additional_oz": 31
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 90,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 95,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 100,
+        "additional_oz": 38
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 25,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 30,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 35,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 40,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 45,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 50,
+        "additional_oz": 12
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 55,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 60,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 65,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 70,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 75,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 80,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 85,
+        "additional_oz": 24
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 90,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 95,
+        "additional_oz": 28
+      },
+      {
+        "tonnage": 1.5,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 100,
+        "additional_oz": 30
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 15,
+        "additional_oz": 0
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 24
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 29
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 75,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 80,
+        "additional_oz": 42
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 85,
+        "additional_oz": 46
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 90,
+        "additional_oz": 49
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 95,
+        "additional_oz": 52
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 100,
+        "additional_oz": 55
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 25,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 30,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 35,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 40,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 45,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 50,
+        "additional_oz": 18
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 55,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 60,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 65,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 70,
+        "additional_oz": 29
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 75,
+        "additional_oz": 31
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 80,
+        "additional_oz": 34
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 85,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 90,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 95,
+        "additional_oz": 42
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "length_ft": 100,
+        "additional_oz": 44
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 20,
+        "additional_oz": 2
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 18
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 22
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 25,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 30,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 35,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 40,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 45,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 50,
+        "additional_oz": 12
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 55,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 60,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 65,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 2,
+        "liquid_od": "5/16",
+        "suction_od": "5/8",
+        "length_ft": 70,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 5
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 22
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 27
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 30
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 75,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 80,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 85,
+        "additional_oz": 38
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 90,
+        "additional_oz": 41
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 95,
+        "additional_oz": 44
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 100,
+        "additional_oz": 46
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 15,
+        "additional_oz": 0
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 25,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 30,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 35,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 40,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 45,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 50,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 55,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 60,
+        "additional_oz": 30
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 65,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 70,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 75,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 80,
+        "additional_oz": 43
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 85,
+        "additional_oz": 46
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 90,
+        "additional_oz": 49
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 95,
+        "additional_oz": 52
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 100,
+        "additional_oz": 56
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 15
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 20,
+        "additional_oz": 2
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 25,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 30,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 35,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 40,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 45,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 50,
+        "additional_oz": 15
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 55,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 60,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 65,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 2.5,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 70,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 22
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 28
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 30
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 75,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 80,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 85,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 90,
+        "additional_oz": 41
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 95,
+        "additional_oz": 44
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "length_ft": 100,
+        "additional_oz": 47
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 15,
+        "additional_oz": 0
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 25,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 30,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 35,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 40,
+        "additional_oz": 16
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 45,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 50,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 55,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 60,
+        "additional_oz": 28
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 65,
+        "additional_oz": 32
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 70,
+        "additional_oz": 35
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 75,
+        "additional_oz": 38
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 80,
+        "additional_oz": 41
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 85,
+        "additional_oz": 44
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 90,
+        "additional_oz": 47
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 95,
+        "additional_oz": 50
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 100,
+        "additional_oz": 54
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 25,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 30,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 35,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 40,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 45,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 50,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 55,
+        "additional_oz": 15
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 60,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 65,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "3/4",
+        "length_ft": 70,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 20,
+        "additional_oz": 2
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 25,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 30,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 35,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 40,
+        "additional_oz": 10
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 45,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 50,
+        "additional_oz": 15
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 55,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 60,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 65,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 3,
+        "liquid_od": "5/16",
+        "suction_od": "7/8",
+        "length_ft": 70,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 15,
+        "additional_oz": 0
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 20,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 25,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 30,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 35,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 40,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 45,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 50,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 55,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 60,
+        "additional_oz": 30
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 65,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 70,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 75,
+        "additional_oz": 40
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 80,
+        "additional_oz": 43
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 85,
+        "additional_oz": 46
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 90,
+        "additional_oz": 50
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 95,
+        "additional_oz": 53
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 100,
+        "additional_oz": 56
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 25,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 30,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 35,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 40,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 45,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 50,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 55,
+        "additional_oz": 22
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 60,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 65,
+        "additional_oz": 28
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 70,
+        "additional_oz": 31
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 75,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 80,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 85,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 90,
+        "additional_oz": 42
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 95,
+        "additional_oz": 45
+      },
+      {
+        "tonnage": 3.5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 100,
+        "additional_oz": 47
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 15,
+        "additional_oz": 0
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 20,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 25,
+        "additional_oz": 7
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 30,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 35,
+        "additional_oz": 13
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 40,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 45,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 50,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 55,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 60,
+        "additional_oz": 30
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 65,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 70,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 75,
+        "additional_oz": 40
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 80,
+        "additional_oz": 43
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 85,
+        "additional_oz": 46
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 90,
+        "additional_oz": 50
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 95,
+        "additional_oz": 53
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 100,
+        "additional_oz": 56
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 25,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 30,
+        "additional_oz": 8
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 35,
+        "additional_oz": 11
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 40,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 45,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 50,
+        "additional_oz": 19
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 55,
+        "additional_oz": 22
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 60,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 65,
+        "additional_oz": 28
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 70,
+        "additional_oz": 31
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 75,
+        "additional_oz": 33
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 80,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 85,
+        "additional_oz": 39
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 90,
+        "additional_oz": 42
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 95,
+        "additional_oz": 45
+      },
+      {
+        "tonnage": 4,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 100,
+        "additional_oz": 47
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 15,
+        "additional_oz": 0
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 20,
+        "additional_oz": 4
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 25,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 30,
+        "additional_oz": 12
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 35,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 40,
+        "additional_oz": 21
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 45,
+        "additional_oz": 25
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 50,
+        "additional_oz": 29
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 55,
+        "additional_oz": 32
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 60,
+        "additional_oz": 36
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 65,
+        "additional_oz": 40
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 70,
+        "additional_oz": 43
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 75,
+        "additional_oz": 47
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 80,
+        "additional_oz": 51
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 85,
+        "additional_oz": 55
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 90,
+        "additional_oz": 59
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 95,
+        "additional_oz": 63
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "length_ft": 100,
+        "additional_oz": 67
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 20,
+        "additional_oz": 3
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 25,
+        "additional_oz": 6
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 30,
+        "additional_oz": 9
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 35,
+        "additional_oz": 12
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 40,
+        "additional_oz": 14
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 45,
+        "additional_oz": 17
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 50,
+        "additional_oz": 20
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 55,
+        "additional_oz": 23
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 60,
+        "additional_oz": 26
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 65,
+        "additional_oz": 29
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 70,
+        "additional_oz": 32
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 75,
+        "additional_oz": 35
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 80,
+        "additional_oz": 38
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 85,
+        "additional_oz": 40
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 90,
+        "additional_oz": 43
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 95,
+        "additional_oz": 46
+      },
+      {
+        "tonnage": 5,
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "length_ft": 100,
+        "additional_oz": 49
+      }
+    ]
+  },
+  {
+    "rule_id": "goodman",
+    "manufacturer": "Goodman",
+    "method": "incremental",
+    "refrigerant": "R-32",
+    "default_factory_length_ft": 15,
+    "factory_length_selectable": false,
+    "factory_credit_oz_per_ft": null,
+    "long_line_warning_ft": 79,
+    "source": "IOG-4048D, p. 8",
+    "series": [
+      "GLXS4B",
+      "GLXS5B",
+      "GLZS4B"
+    ],
+    "rates": [
+      {
+        "liquid_od": "1/4",
+        "suction_od": "5/8",
+        "oz_per_ft": 0.23
+      },
+      {
+        "liquid_od": "3/8",
+        "suction_od": "1-1/8",
+        "oz_per_ft": 0.64
+      },
+      {
+        "liquid_od": "3/8",
+        "suction_od": "3/4",
+        "oz_per_ft": 0.55
+      },
+      {
+        "liquid_od": "3/8",
+        "suction_od": "5/8",
+        "oz_per_ft": 0.53
+      },
+      {
+        "liquid_od": "3/8",
+        "suction_od": "7/8",
+        "oz_per_ft": 0.58
+      }
+    ],
+    "table_rows": []
+  },
+  {
+    "rule_id": "lennox",
+    "manufacturer": "Lennox",
+    "method": "absolute",
+    "refrigerant": "R-454B",
+    "default_factory_length_ft": 30,
+    "factory_length_selectable": true,
+    "factory_credit_oz_per_ft": 0.6,
+    "long_line_warning_ft": 50,
+    "source": "ML14KC1 Service Literature, Corp. 100119, p. 39",
+    "series": [
+      "ML14KC1",
+      "ML17KC2"
+    ],
+    "rates": [
+      {
+        "liquid_od": "1/2",
+        "suction_od": null,
+        "oz_per_ft": 1
+      },
+      {
+        "liquid_od": "3/8",
+        "suction_od": null,
+        "oz_per_ft": 0.6
+      },
+      {
+        "liquid_od": "5/16",
+        "suction_od": null,
+        "oz_per_ft": 0.4
+      }
+    ],
+    "table_rows": []
+  },
+  {
+    "rule_id": "trane",
+    "manufacturer": "Trane",
+    "method": "incremental",
+    "refrigerant": "R-454B",
+    "default_factory_length_ft": 15,
+    "factory_length_selectable": true,
+    "factory_credit_oz_per_ft": null,
+    "long_line_warning_ft": 150,
+    "source": "5TTR5 Installation and Operation Manual 18-AC129D1-1C-EN, Section 14",
+    "series": [
+      "5TTR5"
+    ],
+    "rates": [
+      {
+        "liquid_od": "3/8",
+        "suction_od": null,
+        "oz_per_ft": 0.47
+      },
+      {
+        "liquid_od": "5/16",
+        "suction_od": null,
+        "oz_per_ft": 0.3
+      }
+    ],
+    "table_rows": []
+  }
+]

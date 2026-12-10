@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3f2ef" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Calc</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Calc" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Azeret+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* FieldOps base rules (frontend/pwa/app.js) the Calc panel relies on. */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%; background: var(--fo-panel); color: var(--text-primary);
+      font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none;
+    }
+    /* Full page (CALC-SPEC, Hosting): the FieldOps overlay without its backdrop or Close. */
+    #calc .cp-overlay { position: static; background: none; }
+    #calc .cp-panel {
+      position: static; width: auto; max-width: 480px; max-height: none; margin: 0 auto;
+      box-shadow: none; border-radius: 0;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
+    #calc .cp-close-btn { display: none; }
+    /* Netlify's free-plan badge (fixed, bottom right, 64 px tall) cannot be hidden: the page ends above it. */
+    body.host-badge #calc { padding-bottom: 64px; }
+  </style>
+</head>
+<body>
+  <div id="calc"></div>
+  <script type="module" src="./standalone.js"></script>
+</body>
+</html>
