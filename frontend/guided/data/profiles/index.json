@@ -16,7 +16,7 @@
   "float-switch.json",
   "chpea-xfmr.json",
   "goodman.furnace.conventional.1.json",
-  "daikin.coil.conventional.json",
+  "goodman.coil.conventional.json",
   "goodman.condenser.conventional.1.json",
   "goodman.condenser.conventional.2.json",
   "honeywell-pro-wallplate.json",

@@ -386,7 +386,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Second round: remove the per-terminal info sheet in the field diagram (parked for Learning).
 - Second round: animated connections showing flow direction — power and 24 V calls one-way; communicating bus 1/2 bidirectional.
 - Second round: Spanish mode keeps equipment names as techs say them (Furnace, Coil).
-- Second round (Kristo, 2026-12-07): labels from earlier phases that break the label rule — Daikin CHPTA coil (TXV), Daikin CHPEA coil (CAPE), Goodman GLXS condenser · single-stage, Goodman GLXS5BA6010 condenser · two-stage, Honeywell Pro wall plate (S1200, S900B, T6), Honeywell DH90 dehumidifier (DR90A3000 / DHM090R4000).
+- Second round (Kristo, 2026-12-07): labels from earlier phases that break the label rule — Goodman CHPTA coil (TXV) (brand corrected 2026-12-09: CHPTA is Goodman, CHPEA is Daikin), Daikin CHPEA coil (CAPE), Goodman GLXS condenser · single-stage, Goodman GLXS5BA6010 condenser · two-stage, Honeywell Pro wall plate (S1200, S900B, T6), Honeywell DH90 dehumidifier (DR90A3000 / DHM090R4000).
 - Closed (Phase 13, 2026-12-09): the open G stub at the thermostat ends in a wirenut cap.
 - Second round (Kristo, 2026-12-06): the picker header shows "No zoning" for conventional systems.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.

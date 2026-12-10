@@ -1,6 +1,6 @@
 {
-  "name": "Daikin CHPTA coil (TXV)",
-  "maker": "Daikin",
+  "name": "Goodman CHPTA coil (TXV)",
+  "maker": "Goodman",
   "kind": "coil",
   "control": "conventional",
   "status": "ok",

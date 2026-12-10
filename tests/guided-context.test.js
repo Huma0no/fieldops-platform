@@ -204,7 +204,7 @@ describe('Guided context from the call (module side)', () => {
     expect(titled.components.ut3000).toBe(library.components.ut3000);
     expect(library.components.furnace.name).toBe('Daikin DR96TC furnace');
     // A family picked by hand, not on the call, keeps its family name.
-    const byHand = callTitles({ ...context.selection, coil: 'Daikin CHPTA' }, context.callModels, catalog);
+    const byHand = callTitles({ ...context.selection, coil: 'Goodman CHPTA' }, context.callModels, catalog);
     expect(Object.keys(byHand)).toEqual(['daikin.furnace.communicating.2', 'daikin.condenser.communicating.variable']);
     // Explore without a call: no model is known.
     expect(callTitles(contextFromCall(null, catalog).selection, {}, catalog)).toEqual({});

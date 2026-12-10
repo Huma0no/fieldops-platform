@@ -7,7 +7,7 @@ const dataDir = path.join(__dirname, '../frontend/guided/data');
 const readJson = file => JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'));
 
 const FURNACE = 'goodman.furnace.conventional.1'; // GR9S80 and GR9S96 share the board
-const COIL = 'daikin.coil.conventional'; // CHPTA
+const COIL = 'goodman.coil.conventional'; // CHPTA (Goodman; CHPEA is Daikin)
 const SINGLE = 'goodman.condenser.conventional.1'; // GLXS4BA, GLXS5BA1810–4810
 const TWO = 'goodman.condenser.conventional.2'; // GLXS5BA6010
 const HONEYWELL = 'honeywell-pro-wallplate'; // S1200, S900B, T-6
@@ -31,6 +31,13 @@ describe('Guided conventional systems', () => {
     profiles = Object.fromEntries(files.map(file => [file.replace(/\.json$/, ''), byFile[file]]));
     library = adapter.libraryFromProfiles(byFile);
     rules = readJson('rules/index.json').map(file => readJson(`rules/${file}`));
+  });
+
+  // Kristo (2026-12-09): CHPTA is Goodman, CHPEA is Daikin.
+  it('names CHPTA a Goodman coil and keeps CHPEA Daikin', () => {
+    expect(profiles[COIL]).toMatchObject({ maker: 'Goodman', name: 'Goodman CHPTA coil (TXV)' });
+    expect(profiles['daikin.coil.communicating']).toMatchObject({ maker: 'Daikin', name: 'Daikin CHPEA coil (CAPE)' });
+    expect(Object.keys(profiles).filter(key => /chpta/i.test(JSON.stringify(profiles[key])))).toEqual([COIL]);
   });
 
   const selectionOf = ({ outdoor = SINGLE, thermostat = HONEYWELL, accessories = [] } = {}) =>
@@ -234,7 +241,7 @@ describe('Guided conventional systems', () => {
     const catalog = guidedCatalog({
       equipment: [
         row('GR9S800603AU', 'furnace', 'Goodman', 'GR9S80 SERIES', '1'),
-        row('CHPTA3630C3', 'coil', 'Daikin', 'CHPTA', null),
+        row('CHPTA3630C3', 'coil', 'Goodman', 'CHPTA', null),
         row('GLXS5BA3610AA', 'condenser', 'Goodman', 'GLXS5BA', '1'),
         row('GLXS5BA6010AA', 'condenser', 'Goodman', 'GLXS5BA 2-STAGE', '2'),
       ],
@@ -246,10 +253,10 @@ describe('Guided conventional systems', () => {
         { item_name: 'FIN180P', category: 'accessory', wiring_profile: 'fin180p' },
       ],
     }, profiles, rules);
-    const selection = { indoor: 'Goodman GR9S80', coil: 'Daikin CHPTA', outdoor: 'Goodman GLXS5BA', accessories: ['S1200'], zones: 1 };
+    const selection = { indoor: 'Goodman GR9S80', coil: 'Goodman CHPTA', outdoor: 'Goodman GLXS5BA', accessories: ['S1200'], zones: 1 };
     const names = list => list.map(r => r.entry.name);
     expect(names(pickerLists('accessories', selection, catalog).compatible)).toEqual(['S1200', 'Ecobee', 'Dehum', 'Float Switch', 'FIN180P']);
-    expect(names(pickerLists('indoor', selection, catalog).compatible)).toEqual(['Daikin CHPTA', 'Goodman GR9S80']);
+    expect(names(pickerLists('indoor', selection, catalog).compatible)).toEqual(['Goodman CHPTA', 'Goodman GR9S80']);
     expect(names(pickerLists('outdoor', selection, catalog).compatible)).toEqual(['Goodman GLXS5BA', 'Goodman GLXS5BA 2-STAGE']);
   });
 

@@ -11,7 +11,7 @@ const THERMOSTATS = ['honeywell-pro-wallplate', 'ecobee'];
 const ACCESSORIES = [[], ['float-switch'], ['honeywell-dh90'], ['fin180p']];
 const SYSTEMS = [
   ...['goodman.condenser.conventional.1', 'goodman.condenser.conventional.2']
-    .map(outdoor => ({ indoor: 'goodman.furnace.conventional.1', coil: 'daikin.coil.conventional', outdoor })),
+    .map(outdoor => ({ indoor: 'goodman.furnace.conventional.1', coil: 'goodman.coil.conventional', outdoor })),
   ...['1.a', '1.b', '1.c', '2.d', '1.e', '2.f']
     .map(board => ({ indoor: `lennox.furnace.conventional.${board}`, coil: 'lennox.coil.conventional', outdoor: 'lennox.condenser.conventional.1' })),
 ];

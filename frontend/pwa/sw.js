@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-8e08556ab30e'
+const SHELL_CACHE  = 'fieldops-shell-62b2728d334c'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -98,7 +98,7 @@ const SHELL_ASSETS = [
   '/guided/data/profiles/float-switch.json',
   '/guided/data/profiles/chpea-xfmr.json',
   '/guided/data/profiles/goodman.furnace.conventional.1.json',
-  '/guided/data/profiles/daikin.coil.conventional.json',
+  '/guided/data/profiles/goodman.coil.conventional.json',
   '/guided/data/profiles/goodman.condenser.conventional.1.json',
   '/guided/data/profiles/goodman.condenser.conventional.2.json',
   '/guided/data/profiles/honeywell-pro-wallplate.json',
