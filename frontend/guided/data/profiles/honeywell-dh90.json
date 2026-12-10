@@ -13,6 +13,7 @@
   "terminals": {
     "R": {
       "fn": "24 V out · control pair",
+      "splice": true,
       "function": "acc-contact",
       "desc": "Dehumidifier 24 V output; the thermostat's dry contact closes it to DHUM.",
       "exp": "24 VAC to C",
@@ -20,6 +21,7 @@
     },
     "DHUM": {
       "fn": "Dehumidify call · control pair",
+      "splice": true,
       "function": "acc-contact",
       "desc": "Compressor and fan operation for dehumidification when closed to R. Printed DEHUM on the DHM090R4000.",
       "exp": "24 VAC to C during a call",

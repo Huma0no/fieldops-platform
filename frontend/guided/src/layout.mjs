@@ -19,25 +19,66 @@ export const METRICS = {
   itemRow: 16,
   footerCols: 4,
   jumper: 7, // jumper offset from its strip's pins
-  openStub: 22, // length of an open wire's stub
+  openStub: 12, // length of an open wire's stub before its wirenut
+  wirenut: 7, // length of a wirenut cap or splice
+  slot: 7, // vertical step between wires that leave one terminal
+  clear: 6, // closest two different wires may run (centerlines)
 }
+
+// Horizontal reach of a terminal's fan by slot (0 = straight out). Each step
+// turns about 45° from the last, so wires that share a terminal part at once.
+const FAN_DX = [0, 7, 1, 1]
+const fanDx = slot => FAN_DX[Math.min(Math.abs(slot), FAN_DX.length - 1)]
 
 const SIDES = ['left', 'right']
 
+// Drawing rule (GUIDED-SPEC, Drawing): two wires never share a run or touch, except
+// at a terminal both land on, at a drawn splice, or as a clean crossing. Wires that
+// share a terminal fan out into slots; rows grow to fit the fans; lanes are ordered
+// so a wire never runs along or ends on another.
 export function computeLayout (model, metrics = METRICS) {
-  const m = metrics
+  const first = layoutPass(model, metrics, null)
+  return layoutPass(model, metrics, assignSlots(model, first.pins))
+}
+
+function layoutPass (model, m, slots) {
   const boxes = new Map()
   const blocks = [...model.nodes.values()].filter(n => n.kind === 'block')
   const devices = [...model.nodes.values()].filter(n => n.kind === 'device')
   const hasOuter = side => devices.some(d => d.side === side && d.column === 'outer')
   const hasMid = Object.fromEntries(SIDES.map(side => [side, devices.some(d => d.side === side && d.column === 'mid')]))
+  const slotOf = (wire, end) => slots?.wires.get(`${wire.id}|${end}`) ?? 0
+
+  // Pin offsets inside each node: rows grow where fans need room.
+  const offsets = new Map()
+  const spans = new Map()
+  for (const node of model.nodes.values()) {
+    const span = { in: -1, out: -1 }
+    for (const face of ['in', 'out']) {
+      let y = 0
+      let prev = null
+      for (const terminal of node.terminals.filter(t => t.face === face)) {
+        const key = pinKey(node.id, terminal.id)
+        if (prev) {
+          const below = slots?.range.get(prev)?.hi ?? 0
+          const above = slots?.range.get(key)?.lo ?? 0
+          y += Math.max(m.row, (below - above) * m.slot + m.slot)
+        }
+        offsets.set(key, y)
+        span[face] = y
+        prev = key
+      }
+    }
+    spans.set(node.id, Math.max(span.in, span.out))
+  }
+  const bodyOf = node => (spans.get(node.id) < 0 ? 0 : spans.get(node.id) + m.row)
 
   // ── Vertical placement ─────────────────────────────────
   let boardBottom = m.boardTitle
   for (const side of SIDES) {
     let y = m.boardTitle
     for (const block of blocks.filter(b => b.side === side)) {
-      const h = m.blockHead + block.terminals.length * m.row + m.boxPad
+      const h = m.blockHead + bodyOf(block) + m.boxPad
       boxes.set(block.id, { y, h, w: m.blockW })
       y += h + m.gapY
     }
@@ -53,8 +94,7 @@ export function computeLayout (model, metrics = METRICS) {
     for (const column of ['mid', 'outer']) {
       let prevBottom = -Infinity
       for (const device of devices.filter(d => d.side === side && d.column === column)) {
-        const rows = Math.max(countFace(device, 'in'), countFace(device, 'out'))
-        const h = m.deviceHead + rows * m.row + m.boxPad
+        const h = m.deviceHead + bodyOf(device) + m.boxPad
         let y = Math.max(boxes.get(device.anchor).y, prevBottom + m.gapY)
         if (column === 'outer' && hasMid[side] && connectsToBoard(model, device.id)) {
           y = clearOfMidBoxes(y, h, devices, boxes, side, m.gapY)
@@ -69,14 +109,13 @@ export function computeLayout (model, metrics = METRICS) {
   const pins = new Map()
   for (const node of model.nodes.values()) {
     const box = boxes.get(node.id)
-    const rowIndex = { in: 0, out: 0 }
     for (const terminal of node.terminals) {
-      const i = rowIndex[terminal.face]++
-      pins.set(pinKey(node.id, terminal.id), {
+      const key = pinKey(node.id, terminal.id)
+      pins.set(key, {
         node: node.id,
         terminal: terminal.id,
         face: terminal.face,
-        y: box.y + (node.kind === 'block' ? m.blockHead : m.deviceHead) + i * m.row + m.row / 2,
+        y: box.y + (node.kind === 'block' ? m.blockHead : m.deviceHead) + m.row / 2 + offsets.get(key),
         x: 0,
       })
     }
@@ -86,17 +125,34 @@ export function computeLayout (model, metrics = METRICS) {
   // Jumpers and open wires are not routed through a gap (see their paths below).
   const isLocal = wire => !wire.to || wire.type === 'jumper'
   const routes = model.wires.filter(wire => !isLocal(wire)).map(wire => {
-    const a = endpoint(model, wire.from)
-    const b = endpoint(model, wire.to)
+    const a = { ...endpoint(model, wire.from), end: 'from' }
+    const b = { ...endpoint(model, wire.to), end: 'to' }
     const [inner, outer] = a.col <= b.col ? [a, b] : [b, a]
-    return { wire, inner, outer, gap: gapFor(inner, hasMid[inner.side]) }
+    const gap = gapFor(inner, hasMid[inner.side])
+    const ends = [inner, outer].map(e => {
+      const key = pinKey(e.node, e.terminal)
+      const slot = slotOf(wire, e.end)
+      return { key, slot, edge: edgeOf(gap, e), y: pins.get(key).y + slot * m.slot }
+    })
+    return { wire, inner, outer, gap, ends }
   })
-  const lanes = assignLanes(routes, pins)
+  const lanes = assignLanes(routes, m)
+
+  // Open wires end in a wirenut: the gap edge they sit on keeps its lanes clear of it.
+  const margins = {}
+  for (const side of SIDES) for (const k of [1, 2]) margins[`${side}:${k}`] = { near: m.gapMargin, far: m.gapMargin }
+  for (const wire of model.wires.filter(w => !w.to)) {
+    const node = model.nodes.get(wire.from.node)
+    if (node.kind !== 'device') continue
+    const gap = node.column === 'mid' ? `${node.side}:1` : `${node.side}:${hasMid[node.side] ? 2 : 1}`
+    margins[gap].far = Math.max(margins[gap].far, m.openStub + m.wirenut + m.clear + m.lane)
+  }
   const gapWidth = {}
   for (const side of SIDES) {
     for (const k of [1, 2]) {
-      const count = lanes.counts.get(`${side}:${k}`) ?? 0
-      gapWidth[`${side}:${k}`] = Math.max(m.minGap, 2 * m.gapMargin + Math.max(0, count - 1) * m.lane)
+      const gap = `${side}:${k}`
+      const count = lanes.counts.get(gap) ?? 0
+      gapWidth[gap] = Math.max(m.minGap, margins[gap].near + margins[gap].far + Math.max(0, count - 1) * m.lane)
     }
   }
 
@@ -168,53 +224,98 @@ export function computeLayout (model, metrics = METRICS) {
     ? { x: board.x, y: footerTop - 4, w: boardW, h: footerRows * m.itemRow + 8 }
     : null
 
+  // A wire leaves its terminal straight (slot 0) or on a short diagonal to its slot row.
+  const leave = (pin, slot, dir) => (slot ? [{ x: pin.x, y: pin.y }, { x: pin.x + dir * fanDx(slot), y: pin.y + slot * m.slot }] : [{ x: pin.x, y: pin.y }])
+
   const wirePaths = new Map()
   for (const route of routes) {
-    const p1 = pins.get(pinKey(route.inner.node, route.inner.terminal))
-    const p2 = pins.get(pinKey(route.outer.node, route.outer.terminal))
+    const [e1, e2] = route.ends
+    const p1 = pins.get(e1.key)
+    const p2 = pins.get(e2.key)
     const lane = lanes.byWire.get(route.wire.id)
     const gx = gapX[route.gap]
     // Lanes are counted from the board side of the gap.
     const laneX = route.inner.side === 'left'
-      ? gx + gapWidth[route.gap] - m.gapMargin - lane * m.lane
-      : gx + m.gapMargin + lane * m.lane
+      ? gx + gapWidth[route.gap] - margins[route.gap].near - lane * m.lane
+      : gx + margins[route.gap].near + lane * m.lane
+    // A swapped pair runs diagonally across two lanes, crossing as an X.
+    const farX = lanes.crossing.has(route.wire.id) ? laneX + (route.inner.side === 'left' ? -2 : 2) * m.lane : laneX
     wirePaths.set(route.wire.id, [
-      { x: p1.x, y: p1.y },
-      { x: laneX, y: p1.y },
-      { x: laneX, y: p2.y },
-      { x: p2.x, y: p2.y },
+      ...leave(p1, e1.slot, Math.sign(laneX - p1.x)),
+      { x: laneX, y: e1.y },
+      { x: farX, y: e2.y },
+      ...leave(p2, e2.slot, Math.sign(farX - p2.x)).reverse(),
     ])
   }
 
   // A jumper hugs its strip: out from both pins, joined just beside them. An open
-  // wire is a short stub from its pin toward the board, ending well clear of the
-  // board's strips so it never reads as landed on a terminal or jumper.
+  // wire is a short stub from its pin toward the board ending in a wirenut cap,
+  // well clear of every lane, so it reads as capped, not landed.
   for (const wire of model.wires.filter(isLocal)) {
     const p1 = pins.get(pinKey(wire.from.node, wire.from.terminal))
     const node = model.nodes.get(wire.from.node)
     const outward = (node.side === 'left') === (node.kind === 'block') ? -1 : 1
+    const s1 = slotOf(wire, 'from')
     if (wire.to) {
       const p2 = pins.get(pinKey(wire.to.node, wire.to.terminal))
-      const x = p1.x + outward * m.jumper
-      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x, y: p1.y }, { x, y: p2.y }, { x: p2.x, y: p2.y }])
+      const s2 = slotOf(wire, 'to')
+      const jx = outward * Math.min(s1 ? fanDx(s1) : m.jumper, s2 ? fanDx(s2) : m.jumper)
+      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x: p1.x + jx, y: p1.y + s1 * m.slot }, { x: p1.x + jx, y: p2.y + s2 * m.slot }, { x: p2.x, y: p2.y }])
     } else {
       const towardBoard = node.side === 'left' ? 1 : -1
-      wirePaths.set(wire.id, [{ x: p1.x, y: p1.y }, { x: p1.x + towardBoard * m.openStub, y: p1.y }])
+      const start = leave(p1, s1, towardBoard)
+      const y = p1.y + s1 * m.slot
+      wirePaths.set(wire.id, [...start, { x: p1.x + towardBoard * (m.openStub + m.wirenut), y }])
+    }
+  }
+
+  // Terminals that are leads joined to the field wire with a wirenut.
+  const splices = []
+  for (const node of model.nodes.values()) {
+    for (const terminal of node.terminals) {
+      if (terminal.fact?.splice) splices.push(pins.get(pinKey(node.id, terminal.id)))
     }
   }
 
   let height = board.h
   for (const rect of rects.values()) height = Math.max(height, rect.y + rect.h)
 
-  return { width, height, board, rects, pins, wirePaths, itemRects, footer }
+  return { width, height, board, rects, pins, wirePaths, itemRects, footer, splices }
+}
+
+// Slots of the wires that share a terminal: those heading up fan above, those heading
+// down below, jumpers outermost; one stays straight. Keys are `${wire.id}|from|to`.
+function assignSlots (model, pins) {
+  const at = new Map()
+  for (const wire of model.wires) {
+    const ends = [['from', wire.from], ['to', wire.to]].filter(([, end]) => end)
+    for (const [i, [name, end]] of ends.entries()) {
+      const key = pinKey(end.node, end.terminal)
+      const other = ends[1 - i]?.[1]
+      const dy = other ? pins.get(pinKey(other.node, other.terminal)).y - pins.get(key).y : 0
+      const kind = !wire.to ? 'open' : wire.type === 'jumper' ? 'jumper' : 'routed'
+      if (!at.has(key)) at.set(key, [])
+      at.get(key).push({ id: `${wire.id}|${name}`, kind, dy })
+    }
+  }
+  const wires = new Map()
+  const range = new Map()
+  for (const [key, list] of at) {
+    if (list.length < 2) continue
+    const rank = a => (a.kind === 'jumper' ? 1 : 0)
+    const ups = list.filter(a => a.dy < -0.5).sort((a, b) => rank(b) - rank(a) || a.dy - b.dy)
+    const flats = list.filter(a => Math.abs(a.dy) <= 0.5).sort((a, b) => (b.kind === 'open') - (a.kind === 'open'))
+    const downs = list.filter(a => a.dy > 0.5).sort((a, b) => rank(a) - rank(b) || a.dy - b.dy)
+    const ordered = [...ups, ...flats, ...downs]
+    const base = ups.length < ordered.length ? ups.length : ups.length - 1
+    ordered.forEach((a, i) => wires.set(a.id, i - base))
+    range.set(key, { lo: -base, hi: ordered.length - 1 - base })
+  }
+  return { wires, range }
 }
 
 export function pinKey (nodeId, terminalId) {
   return `${nodeId}.${terminalId}`
-}
-
-function countFace (node, face) {
-  return node.terminals.filter(t => t.face === face).length
 }
 
 function connectsToBoard (model, deviceId) {
@@ -253,29 +354,81 @@ function gapFor (inner, sideHasMid) {
   return sideHasMid ? `${inner.side}:2` : `${inner.side}:1`
 }
 
-// Greedy interval packing: wires whose vertical spans do not overlap share a lane.
-function assignLanes (routes, pins) {
+// Which edge of its gap an endpoint sits on: the board side ("near") or the far side.
+function edgeOf (gap, end) {
+  return gap.endsWith(':1') ? (end.col === 0 ? 'near' : 'far') : (end.col === 1 ? 'near' : 'far')
+}
+
+// Lanes per gap, counted from the board side. Wires whose vertical runs come within a
+// slot of each other take different lanes. Order rules, so no wire runs along or ends
+// on another: a wire leaving the near edge on a row turns before one arriving at the far
+// edge on that row; of the wires that share a terminal, the outer slot turns first.
+function assignLanes (routes, m) {
   const byGap = new Map()
   for (const route of routes) {
-    const y1 = pins.get(pinKey(route.inner.node, route.inner.terminal)).y
-    const y2 = pins.get(pinKey(route.outer.node, route.outer.terminal)).y
-    const span = { route, start: Math.min(y1, y2), end: Math.max(y1, y2) }
+    const ys = route.ends.map(e => e.y)
     if (!byGap.has(route.gap)) byGap.set(route.gap, [])
-    byGap.get(route.gap).push(span)
+    byGap.get(route.gap).push({ route, start: Math.min(...ys), end: Math.max(...ys) })
   }
   const byWire = new Map()
   const counts = new Map()
+  const crossing = new Set()
   for (const [gap, spans] of byGap) {
     spans.sort((a, b) => a.start - b.start || a.end - b.end)
-    const laneEnds = []
-    for (const span of spans) {
-      let lane = laneEnds.findIndex(end => end + 6 < span.start)
-      if (lane === -1) { lane = laneEnds.length; laneEnds.push(span.end) } else laneEnds[lane] = span.end
-      byWire.set(span.route.wire.id, lane)
+    const nearer = new Map(spans.map(span => [span, new Set()])) // span → spans that must be nearer the board
+    for (const a of spans) {
+      for (const b of spans) {
+        if (a === b) continue
+        for (const ea of a.route.ends) {
+          for (const eb of b.route.ends) {
+            if (ea.edge === 'near' && eb.edge === 'far' && Math.abs(ea.y - eb.y) < m.slot) nearer.get(b).add(a)
+            if (ea.key === eb.key && ea.slot * eb.slot >= 0 && Math.abs(ea.slot) > Math.abs(eb.slot)) {
+              nearer.get(ea.edge === 'near' ? b : a).add(ea.edge === 'near' ? a : b)
+            }
+          }
+        }
+      }
     }
-    counts.set(gap, laneEnds.length)
+    // Two wires that swap rows (each must turn before the other) cross as an X,
+    // two lanes wide so the crossing is close to square.
+    const partner = new Map()
+    for (const a of spans) {
+      for (const b of nearer.get(a)) {
+        if (nearer.get(b).has(a) && !partner.has(a) && !partner.has(b)) {
+          partner.set(a, b); partner.set(b, a)
+          nearer.get(a).delete(b); nearer.get(b).delete(a)
+        }
+      }
+    }
+    // Topological order (ties: the earlier span first); a cycle falls back to span order.
+    const order = []
+    const left = new Set(spans)
+    while (left.size) {
+      const ready = spans.find(span => left.has(span) && [...nearer.get(span)].every(p => !left.has(p))) ?? spans.find(span => left.has(span))
+      order.push(ready)
+      left.delete(ready)
+    }
+    const pos = new Map()
+    const used = [] // { start, end, lane }
+    const free = (l, start, end) => !used.some(u => u.lane === l && !(u.end + m.slot <= start || end + m.slot <= u.start))
+    for (const span of order) {
+      if (pos.has(span)) continue
+      const pair = partner.has(span) ? [span, partner.get(span)] : [span]
+      const start = Math.min(...pair.map(s => s.start))
+      const end = Math.max(...pair.map(s => s.end))
+      let lane = Math.max(-1, ...pair.flatMap(s => [...nearer.get(s)]).filter(p => pos.has(p)).map(p => pos.get(p) + (partner.has(p) ? 2 : 0))) + 1
+      while ([0, 1, 2].slice(0, pair.length > 1 ? 3 : 1).some(k => !free(lane + k, start, end))) lane++
+      for (const s of pair) {
+        pos.set(s, lane)
+        byWire.set(s.route.wire.id, lane)
+        if (pair.length > 1) crossing.add(s.route.wire.id)
+      }
+      used.push({ start, end, lane })
+      if (pair.length > 1) used.push({ start, end, lane: lane + 1 }, { start, end, lane: lane + 2 })
+    }
+    counts.set(gap, Math.max(0, ...used.map(u => u.lane)) + 1)
   }
-  return { byWire, counts }
+  return { byWire, counts, crossing }
 }
 
 export function boundsOf (layout, nodeIds, wireIds = [], extraRects = []) {

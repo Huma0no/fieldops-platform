@@ -1,7 +1,7 @@
 # Guided
 
 **Version:** 0.2
-**Date:** 2026-12-07
+**Date:** 2026-12-09
 **Status:** v0.1 (Phases 1–4, one hand-built system: UT3000 · communicating) is on `main` and visible in the pilot as is (paused, out of pilot scope). Phase 5 (public hosting) done: https://fieldops-diagrams.netlify.app, confirmed on Kristo's phone (2026-12-03). v0.2: Phases 6–10 done on `feat/guided-ut3000`.
 **Branch rule:** v0.2 is built only on `feat/guided-ut3000` (separate worktree), rebased on `main`; never merged to `main` or deployed to the pilot until the pilot ends.
 
@@ -179,7 +179,7 @@ A profile terminal may also carry `direction: "out"`: it drives 24 V out (thermo
 | `wire` (default) | Field wire in its color | Cable line |
 | `cable` | Factory sensor cable (R-32 sensor): thick dark cable | Cable line names the factory cable |
 | `jumper` | Short link between two terminals of the same strip, hugging the pins | No cable line |
-| `open` | `from` only: a short stub off the device terminal toward the board, ending in a cap (not landed; kept clear of the board's strips and jumpers) | Note explains why it is not landed |
+| `open` | `from` only: a short stub off the device terminal toward the board, ending in a wirenut cap (capped, not landed; the lanes keep clear of it) | Note explains why it is not landed |
 
 **Back-feed check.** The composer rejects a selection (conflict `back-feed`, named in the picker by its message) when a wire from a terminal with `direction: "out"` lands on a terminal that a jumper joins to the furnace `cool-1` terminal: "would back-feed Y1 through the G jumper". With the company wiring the thermostat G is never landed, so the check guards future rules.
 
@@ -325,6 +325,7 @@ Flow: with an active call, Guided opens the composed diagram directly and the di
 Unchanged from v0.1 except where composition replaces hand-written data:
 
 - Data-driven SVG, portrait-first (360–390 px), landscape adapts, orientation never forced; dismissible "Better view in landscape" hint.
+- **Wires never look joined (Kristo, 2026-12-09; safety rule).** Two different wires never share a run or touch, except at a terminal both land on (within 10 px of the pin: its fan), at a drawn splice, or as a clean crossing (away from the ends of both). Wires that share a terminal fan out from it, one per 7 px slot (those heading up above, down below, jumpers outermost); rows grow to fit the fans. Lanes are ordered so a wire never runs along or ends on another; two wires that swap rows cross as an X. A lead joined to the field wire with a wirenut (float switch, DH90 control leads, ML14KC1 contactor leads: terminal `splice: true`) carries a wirenut marker; an open wire ends in a wirenut cap. Test: a geometry check over every composition (Daikin communicating and UT3000, Goodman, Lennox K and non-K with the RDS, with and without accessories) fails on a shared run, a touch or a wire over a foreign terminal (wire centerlines closer than 6 px).
 - Real wire colors with dark outline; damper chain colored by function (COM white, PO red, PC blue); pressure tubes as thick gray tubes. Blocks unused by the composed setup are drawn dimmed, labeled "Not used in this setup".
 - Dual-label terminals (a block with `silk` and `silkSetup`, e.g. UT3000 COMM HVAC OUTPUT "W · C"): in the `silkSetup` setup the board letter (W, Y, G) is dimmed and the silk label (C, 2, 1, R) is at full weight; the terminal sheet keeps both.
 - Camera animates the `viewBox`; ⤢ or double tap returns to the full view; no pinch-zoom required.
@@ -386,7 +387,7 @@ Guided icon in the bottom bar and floating button in Workspace; active call = la
 - Second round: animated connections showing flow direction — power and 24 V calls one-way; communicating bus 1/2 bidirectional.
 - Second round: Spanish mode keeps equipment names as techs say them (Furnace, Coil).
 - Second round (Kristo, 2026-12-07): labels from earlier phases that break the label rule — Daikin CHPTA coil (TXV), Daikin CHPEA coil (CAPE), Goodman GLXS condenser · single-stage, Goodman GLXS5BA6010 condenser · two-stage, Honeywell Pro wall plate (S1200, S900B, T6), Honeywell DH90 dehumidifier (DR90A3000 / DHM090R4000).
-- Second round (Kristo, 2026-12-06): the open G stub at the thermostat reads as spliced to thermostat Y1 under the splice convention. Make its end unmistakable — preferred: a wirenut cap on the tip (alternatives: bend 90° or run away from the terminals).
+- Closed (Phase 13, 2026-12-09): the open G stub at the thermostat ends in a wirenut cap.
 - Second round (Kristo, 2026-12-06): the picker header shows "No zoning" for conventional systems.
 - Damper (Ultra-Zone actuator) manual missing → damper profile `pending`.
 - SBD2 field check: installed units may never have run Auto Setup (yellow LED blinking).

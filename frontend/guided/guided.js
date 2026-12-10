@@ -847,7 +847,8 @@ const STYLES = `
 .gd-wire--jumper .gd-wire-halo{stroke-width:5;}
 .gd-wire--jumper .gd-wire-outline{stroke-width:3;}
 .gd-wire--jumper .gd-wire-core{stroke-width:1.6;}
-.gd-open-cap{stroke:#2a2c30;stroke-width:2.4;stroke-linecap:round;}
+.gd-wirenut{fill:#f2a81d;stroke:#2a2c30;stroke-width:.8;stroke-linejoin:round;}
+.gd-wirenut-rib{stroke:#2a2c30;stroke-width:.6;}
 .gd-wire--line .gd-wire-core{stroke-dasharray:6 3;}
 .gd-wire--line.gd-emph .gd-wire-outline,.gd-wire--line.gd-sel .gd-wire-outline{stroke-width:6.4;}
 .gd-piggyback{fill:#fff;stroke:#c2410c;stroke-width:1.2;}

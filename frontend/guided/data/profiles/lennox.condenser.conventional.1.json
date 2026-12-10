@@ -12,6 +12,7 @@
   "terminals": {
     "Y1": {
       "fn": "Cooling call",
+      "splice": true,
       "function": "cool-1",
       "desc": { "en": "Contactor lead (yellow), wirenut-spliced to the field Y1 wire.", "es": "Cable del contactor (amarillo), empalmado con wirenut al cable Y1 de campo." },
       "exp": "24 VAC to C on a cooling call",
@@ -19,6 +20,7 @@
     },
     "C": {
       "fn": "Common",
+      "splice": true,
       "function": "common",
       "desc": { "en": "Contactor lead (black), wirenut-spliced to the field C wire.", "es": "Cable del contactor (negro), empalmado con wirenut al cable C de campo." },
       "exp": "0 V reference",

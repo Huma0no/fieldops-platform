@@ -19,6 +19,13 @@ export const WIRE_COLORS = {
   orange: '#e07a1f',
 }
 
+// A wirenut: open end at (x, y), tip `length` further along `dir` (±1).
+function wirenut (parent, x, y, dir, length) {
+  const at = (dx, dy) => `${x + dir * dx},${y + dy}`
+  el('polygon', { class: 'gd-wirenut', points: [at(0, -3.6), at(length * 0.7, -3), at(length, -1.6), at(length, 1.6), at(length * 0.7, 3), at(0, 3.6)].join(' ') }, parent)
+  el('line', { class: 'gd-wirenut-rib', x1: x + dir * length * 0.4, y1: y - 3.3, x2: x + dir * length * 0.4, y2: y + 3.3 }, parent)
+}
+
 function el (tag, attrs = {}, parent = null, text = null) {
   const node = document.createElementNS(NS, tag)
   for (const [key, value] of Object.entries(attrs)) {
@@ -149,11 +156,20 @@ export function renderDrawing (model, layout, { t, metrics, language = 'en' }) {
       el('polyline', { class: 'gd-wire-outline', points }, g)
       el('polyline', { class: 'gd-wire-core', points, stroke: WIRE_COLORS[wire.color] ?? '#888' }, g)
     }
-    // An open wire ends in a cap: connected at its device, not landed.
+    // An open wire ends in a wirenut cap: connected at its device, capped, not landed.
     if (!wire.to) {
       const path = layout.wirePaths.get(wire.id)
       const end = path[path.length - 1]
-      el('line', { class: 'gd-open-cap', x1: end.x, y1: end.y - 5, x2: end.x, y2: end.y + 5 }, g)
+      const dir = Math.sign(end.x - path[path.length - 2].x)
+      wirenut(g, end.x - dir * metrics.wirenut, end.y, dir, metrics.wirenut)
+    }
+    // A lead joined to the field wire with a wirenut: the splice is drawn on purpose.
+    for (const end of [wire.from, wire.to].filter(Boolean)) {
+      const pin = layout.pins.get(pinKey(end.node, end.terminal))
+      if (!(layout.splices ?? []).includes(pin)) continue
+      const rect = layout.rects.get(end.node)
+      const dir = pin.x >= rect.x + rect.w - 0.5 ? 1 : -1
+      wirenut(g, pin.x + dir * 3, pin.y, -dir, metrics.wirenut)
     }
     // A piggyback (stacked) quick-connect adapter: two offset spades where the wire meets the terminal.
     if (wire.adapter === 'piggyback') {

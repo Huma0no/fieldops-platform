@@ -13,6 +13,7 @@
   "terminals": {
     "COM": {
       "fn": "Common · ribbed lead",
+      "splice": true,
       "function": "series-out",
       "desc": "The sheets do not say which lead goes to CONDENSATE IN or OUT; the switch only opens the circuit.",
       "exp": "Closed to the other lead = normal; open = water",
@@ -20,6 +21,7 @@
     },
     "NC": {
       "fn": "Normally closed · non-ribbed lead",
+      "splice": true,
       "function": "series-in",
       "desc": "The sheets do not say which lead goes to CONDENSATE IN or OUT; the switch only opens the circuit.",
       "exp": "Closed to the other lead = normal; open = water",

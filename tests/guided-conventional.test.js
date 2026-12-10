@@ -165,17 +165,18 @@ describe('Guided conventional systems', () => {
     expect(steps.map(step => step.id)).toEqual(['tstat', 'outdoor', 'jumpersSingle', 'refrigerantSensor']);
   });
 
-  it('draws a jumper beside its strip and an open G as a short stub off the thermostat', () => {
+  it('draws a jumper beside its strip and an open G as a short stub off the thermostat, capped with a wirenut', () => {
     const model = modelOf();
     const layout = computeLayout(model);
     const pin = (node, id) => layout.pins.get(`${node}.${id}`);
+    const at = (node, id) => ({ x: pin(node, id).x, y: pin(node, id).y });
     const jumper = layout.wirePaths.get('lv.Y/Y1>lv.G');
-    expect(jumper.map(p => p.x)).toEqual([pin('lv', 'Y/Y1').x, pin('lv', 'Y/Y1').x + 7, pin('lv', 'Y/Y1').x + 7, pin('lv', 'G').x]);
-    expect([jumper[0].y, jumper[3].y]).toEqual([pin('lv', 'Y/Y1').y, pin('lv', 'G').y]);
+    expect([jumper[0], jumper[jumper.length - 1]]).toEqual([at('lv', 'Y/Y1'), at('lv', 'G')]);
+    // Beside the strip: never further out than the jumper offset.
+    for (const p of jumper) expect(p.x - pin('lv', 'G').x).toBeGreaterThanOrEqual(0);
+    for (const p of jumper) expect(p.x - pin('lv', 'G').x).toBeLessThanOrEqual(7);
     const open = layout.wirePaths.get('tstat1.G>open');
-    expect(open).toHaveLength(2);
-    expect(open[0]).toEqual({ x: pin('tstat1', 'G').x, y: pin('tstat1', 'G').y });
-    expect(open[1]).toEqual({ x: open[0].x - 22, y: open[0].y });
+    expect(open).toEqual([at('tstat1', 'G'), { x: pin('tstat1', 'G').x - 12 - 7, y: pin('tstat1', 'G').y }]);
     // Clear of the jumpers beside the strip.
     expect(open[1].x).toBeGreaterThan(pin('lv', 'G').x + 7 + 10);
   });

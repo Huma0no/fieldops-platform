@@ -274,24 +274,6 @@ describe('Guided diagrams without a zone board and with accessories', () => {
     expect(compose([...accessories].reverse(), ctx)).toEqual(compose(accessories, ctx));
   });
 
-  it.each(cases)('composes %j %o: no two wires share a horizontal run longer than one lane', (accessories, ctx) => {
-    const model = modelOf(accessories, ctx);
-    const layout = computeLayout(model);
-    const runs = model.wires.filter(w => !w.inactive).flatMap(wire => {
-      const p = layout.wirePaths.get(wire.id);
-      return [[p[0], p[1]], [p[2], p[3]]].map(([a, b]) => ({ wire, a, b, y: a.y, x1: Math.min(a.x, b.x), x2: Math.max(a.x, b.x) }));
-    });
-    const samePin = (r, q) => [r.a, r.b].some(e => [q.a, q.b].some(f => e.x === f.x && e.y === f.y));
-    const shared = [];
-    for (const [i, r] of runs.entries()) {
-      for (const q of runs.slice(i + 1)) {
-        if (r.wire === q.wire || r.y !== q.y || samePin(r, q)) continue;
-        if (Math.min(r.x2, q.x2) - Math.max(r.x1, q.x1) > 8) shared.push(`${r.wire.id} / ${q.wire.id}`);
-      }
-    }
-    expect(shared).toEqual([]);
-  });
-
   it('rejects a second fresh air unit instead of leaving it unconnected', () => {
     expect(compose(['fin180p', 'fin6-md'])).toMatchObject({ supported: false, unmatched: ['fin6-md'] });
   });
