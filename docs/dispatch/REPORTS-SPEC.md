@@ -17,10 +17,9 @@ Usage reports for The Company: which equipment, accessories and refrigerant were
 
 ## Accessories & thermostats
 
-- One row per visit, oldest first: **Date · Address · Restock**. Restock lists the visit's thermostats and accessories with quantities (e.g. `T-6 ×2, Float Switch ×1`); an "Other" shows its name. Fixes are not listed. A visit with none of these has no row.
+- One row per visit, oldest first: **Date · Address · Restock**. Restock lists, with quantities (e.g. `T-6 ×2, Float Switch ×1`): thermostats, accessories whose line is **Tech supplied**, and "Other" accessories (shown by their name). Fixes and accessories not tech supplied (F/A, Dehum, Bypass…) are not listed (Kristo, 2026-12-11; `shared/CATALOG.md`, Tech supplied). Tech supplied is the flag the visit's line was recorded with. A visit with none of these has no row.
 - A check box per row (on by default). Unchecked rows are struck through on screen and left out of the summary and the printout.
 - **Summary** at the end: the total quantity per item over the checked rows, thermostats first, then accessories, by name.
-- Second round (QA-TRACKER, not built): restrict Restock to tech-supplied items and "Other" (no fixes, fresh air, dehum).
 
 ## Refrigerant
 

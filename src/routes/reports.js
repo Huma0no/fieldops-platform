@@ -30,7 +30,7 @@ function refrigerantType(value) {
   return text.startsWith('R') ? text.replace(/^R-?/, 'R-') : `R-${text}`;
 }
 
-// GET /api/dispatch/reports/equipment — accessories & thermostats, one row per visit.
+// GET /api/dispatch/reports/equipment — restock: accessories & thermostats, one row per visit.
 router.get('/reports/equipment', requireRole('owner', 'dispatcher'), async (req, res, next) => {
   const filter = reportFilter(req);
   if (!filter) return res.status(400).json({ error: 'dateFrom and dateTo are required' });
@@ -49,7 +49,9 @@ router.get('/reports/equipment', requireRole('owner', 'dispatcher'), async (req,
       JOIN visits       v  ON v.id  = vi.visit_id
       JOIN addresses    a  ON a.id  = v.address_id
       JOIN technicians  t  ON t.id  = v.technician_id
-      WHERE vi.category IN ('accessory', 'thermostat')
+      -- Restock (shared/CATALOG.md): thermostats, tech-supplied accessories and "Other".
+      WHERE (vi.category = 'thermostat'
+             OR (vi.category = 'accessory' AND (vi.tech_supplied OR vi.item_name = 'Other')))
         AND ${filter.where}
       ORDER BY ${filter.date}, a.street, v.completed_at, v.id, vi.category DESC, vi.item_name
     `, filter.params);

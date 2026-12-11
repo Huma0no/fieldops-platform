@@ -1,7 +1,7 @@
 # Catalog
 
-**Version:** 1.3
-**Date:** 2026-12-10 (1.3: "Other" always has a name)
+**Version:** 1.4
+**Date:** 2026-12-11 (1.4: what Tech supplied and Multiplies drive)
 **Status:** Live — seed data executed and verified against these rules
 
 ## Purpose
@@ -32,7 +32,7 @@ Base services: AC · Heat · AC & Heat · Prestart · Drive Run · Cancel. Finis
 Governed by five combination rules:
 - **Multiplies** — a new line of this item starts at the visit's system count as its quantity (the real per-visit count, see `/docs/fieldops/workspace/SERVICE-MULTISYSTEM-SPEC.md`); the technician can raise or lower it. Every item is charged **unit price × quantity** (W2, 2026-11-19).
   - **Charged once per call unless it multiplies (Kristo, 2026-12-08, D10-01):** zone boards (HZ322, Harmony, UT3000), Bypass and eBypass, FIN180P, FIN6-MD, AprilAire, F/A and Dehum start at quantity 1 on every call, whatever its system count (Multiplies off). Every way a line is created follows the Multiplies flag: the Workspace, the Workspace companions and Dispatch intake (pre-identified accessories). **The Multiplies flag is the rule, not Tech supplied (decided 2026-12-08):** the two flags are independent, and an item can be tech supplied and charged once (e.g. HZ322) or not tech supplied and multiply (e.g. Weight-In-Data). Confirmed per item by Kristo (2026-12-08), no flag changed: DAPC, HZ322, Harmony, UT3000 and Other are charged once per call; EEV Wire, Trane Harness and Weight-In-Data are per system (Multiplies on).
-- **Tech supplied** — the technician carries and charges the item from their own inventory.
+- **Tech supplied** — the technician carries and charges the item from their own inventory. **Tech supplied drives restock; Multiplies drives billing (Kristo, 2026-12-11):** the Dispatch restock report (Reports → Accessories & thermostats) lists thermostats, tech-supplied accessories and "Other"; it ignores Multiplies. Billing (the starting quantity of a line) follows Multiplies and ignores Tech supplied.
 - **Custom price** — no fixed price; entered per visit (e.g. "Out of town fee", "Other"). Selected at Dispatch intake, where no price is entered, a custom-price item with no catalog price other than "Other" is saved at $0; the technician sets its price in the Workspace (INV-02, Kristo, 2026-12-09).
 - **"Other" and "Other Fix"** — "Other" is a wildcard and is never saved as plain "Other" (Kristo, 2026-12-10): choosing it shows two fields, **name** (required) and **price** ($0 is valid; blank = $0). Everywhere a line is created: accessories at Dispatch intake (Manual Entry and PDF review) and in the FieldOps Workspace; fixes in the Workspace and in Dispatch Corrections. The server refuses an "Other" without a name; its price may be 0.
 - **Companion items** — auto-activate when their parent item is selected.

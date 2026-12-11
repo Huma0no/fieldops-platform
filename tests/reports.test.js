@@ -80,11 +80,11 @@ describe('GET /api/dispatch/reports/equipment', () => {
 
     await pool.query(
       `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied)
-       VALUES ('Test Filter', 'accessory', 25, false) ON CONFLICT (item_name) DO NOTHING`
+       VALUES ('Test Filter', 'accessory', 25, true) ON CONFLICT (item_name) DO NOTHING`
     );
     await pool.query(
       `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
-       VALUES (gen_random_uuid()::text, $1, 'Test Filter', 'accessory', 2, 25, false)`,
+       VALUES (gen_random_uuid()::text, $1, 'Test Filter', 'accessory', 2, 25, true)`,
       [visitId]
     );
 
@@ -99,19 +99,22 @@ describe('GET /api/dispatch/reports/equipment', () => {
     }]);
   });
 
-  it('leaves fixes out and keeps the name of an "Other"', async () => {
+  it('lists thermostats, tech-supplied accessories and "Other" only (restock)', async () => {
     const { token } = await seedDispatcherWithToken();
     const { visitId } = await seedCompletedVisitWithItem();
     await pool.query(
       `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied) VALUES
-         ('Stuck Blower', 'fix', 20, false), ('Other', 'accessory', NULL, false), ('T-6', 'thermostat', 0, true)
+         ('Stuck Blower', 'fix', 20, false), ('Other', 'accessory', NULL, false), ('T-6', 'thermostat', 0, true),
+         ('Dehum', 'accessory', 40, false), ('Float Switch', 'accessory', 5, true)
        ON CONFLICT (item_name) DO NOTHING`
     );
     await pool.query(
       `INSERT INTO visit_items (id, visit_id, item_name, category, description, quantity, price, tech_supplied) VALUES
          (gen_random_uuid()::text, $1, 'Stuck Blower', 'fix', NULL, 1, 20, false),
          (gen_random_uuid()::text, $1, 'Other', 'accessory', 'Drain pan', 1, 0, false),
-         (gen_random_uuid()::text, $1, 'T-6', 'thermostat', NULL, 2, 0, true)`,
+         (gen_random_uuid()::text, $1, 'T-6', 'thermostat', NULL, 2, 0, true),
+         (gen_random_uuid()::text, $1, 'Dehum', 'accessory', NULL, 1, 40, false),
+         (gen_random_uuid()::text, $1, 'Float Switch', 'accessory', NULL, 2, 5, true)`,
       [visitId]
     );
     const res = await request(app)
@@ -120,6 +123,7 @@ describe('GET /api/dispatch/reports/equipment', () => {
     expect(res.status).toBe(200);
     expect(res.body[0].items).toEqual([
       { itemName: 'T-6', category: 'thermostat', description: null, quantity: 2 },
+      { itemName: 'Float Switch', category: 'accessory', description: null, quantity: 2 },
       { itemName: 'Other', category: 'accessory', description: 'Drain pan', quantity: 1 },
     ]);
   });
@@ -132,7 +136,7 @@ describe('GET /api/dispatch/reports/equipment', () => {
     for (const { visitId } of [late, early]) {
       await pool.query(
         `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
-         VALUES (gen_random_uuid()::text, $1, 'Bypass', 'accessory', 1, 5, false)`,
+         VALUES (gen_random_uuid()::text, $1, 'Bypass', 'accessory', 1, 5, true)`,
         [visitId]
       );
     }
@@ -170,11 +174,11 @@ describe('GET /api/dispatch/reports/equipment', () => {
 
     await pool.query(
       `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied)
-       VALUES ('Tech Item', 'accessory', 50, false) ON CONFLICT (item_name) DO NOTHING`
+       VALUES ('Tech Item', 'accessory', 50, true) ON CONFLICT (item_name) DO NOTHING`
     );
     await pool.query(
       `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
-       VALUES (gen_random_uuid()::text, $1, 'Tech Item', 'accessory', 1, 50, false)`,
+       VALUES (gen_random_uuid()::text, $1, 'Tech Item', 'accessory', 1, 50, true)`,
       [visitId]
     );
 
