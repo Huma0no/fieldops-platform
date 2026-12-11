@@ -24,7 +24,7 @@ import {
   retryPendingCompletionSubmissions,
 } from '../lib/completion-submission.mjs'
 import { startSync }            from '../lib/sync.js'
-import { buildReportDownload }  from '../lib/report-download.mjs'
+import { buildPhotoZip }        from '../lib/report-download.mjs'
 import { companyFormLinks }     from '../lib/company-form.mjs'
 import { buildDayText, shareReportText } from '../lib/report-share.mjs'
 import { receiptModel }         from '../lib/receipt.mjs'
@@ -538,7 +538,7 @@ function buildReportCard (visit) {
     actions.appendChild(retryBtn)
 
     actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--ghost' }))
-    actions.appendChild(buildDownloadButton(visit, { delivered: false }))
+    actions.appendChild(buildDownloadButton(visit))
 
     card.appendChild(actions)
     return card
@@ -546,7 +546,7 @@ function buildReportCard (visit) {
 
   actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--secondary' }))
 
-  actions.appendChild(buildDownloadButton(visit, { delivered: true }))
+  actions.appendChild(buildDownloadButton(visit))
   actions.appendChild(buildCompanyFormButton(visit))
 
   card.appendChild(actions)
@@ -609,13 +609,14 @@ function showCompanyFormMenu (anchorEl, links) {
   setTimeout(() => document.addEventListener('click', close), 0)
 }
 
-function buildDownloadButton (visit, { delivered }) {
+// Download: the Report's photos as a ZIP.
+function buildDownloadButton (visit) {
   const downloadBtn = document.createElement('button')
   downloadBtn.className   = 'rc-btn rc-btn--neutral'
   downloadBtn.textContent = 'Download'
   downloadBtn.addEventListener('click', e => {
     e.stopPropagation()
-    showDownloadMenu(downloadBtn, visit, { delivered })
+    void downloadReport(visit)
   })
   return downloadBtn
 }
@@ -671,36 +672,9 @@ function buildStatusIcon (isPending) {
   return wrap
 }
 
-function showDownloadMenu (anchorEl, visit, { delivered }) {
-  document.querySelector('.rc-context-menu')?.remove()
-  const menu = document.createElement('div')
-  menu.className = 'rc-context-menu'
-  ;[
-    ['json', 'JSON'],
-    ['zip', 'ZIP — photos'],
-    ['all', 'All — JSON + photos'],
-  ].forEach(([kind, label]) => {
-    const item = document.createElement('button')
-    item.className   = 'rc-context-item'
-    item.textContent = label
-    item.addEventListener('click', () => {
-      menu.remove()
-      void downloadReport(visit, kind, { delivered })
-    })
-    menu.appendChild(item)
-  })
-  const rect = anchorEl.getBoundingClientRect()
-  menu.style.top   = `${rect.bottom + 4}px`
-  menu.style.right = `${window.innerWidth - rect.right}px`
-  document.body.appendChild(menu)
-
-  function close (e) { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', close) } }
-  setTimeout(() => document.addEventListener('click', close), 0)
-}
-
-async function downloadReport (visit, kind, { delivered }) {
+async function downloadReport (visit) {
   try {
-    const { fileName, blob, missing } = await buildReportDownload(visit, kind, { delivered })
+    const { fileName, blob, missing } = await buildPhotoZip(visit)
     if (blob) {
       const url  = URL.createObjectURL(blob)
       const a    = document.createElement('a')

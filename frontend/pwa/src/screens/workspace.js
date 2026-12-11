@@ -2078,14 +2078,6 @@ function technicianName () {
   try { return JSON.parse(localStorage.getItem('technician') ?? 'null')?.name ?? null } catch { return null }
 }
 
-function downloadLocalReport () {
-  const payload = { visitId: visit.id, address: visit.address, service: visit._service, items: visit._items??[], total: visit.totalPrice, notes: visit.notes, generatedAt: new Date().toISOString(), offline: true }
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a'); a.href=url; a.download=`report-${visit.id}-offline.json`; a.click()
-  URL.revokeObjectURL(url)
-}
-
 // Called by the (unchanged) content-builder functions after a data change.
 // sectionId may be a pre-merge id (e.g. 'thermostat', 'startup') — map it to
 // the step that now owns it and re-render if that step is the one showing.
