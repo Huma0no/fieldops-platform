@@ -294,7 +294,7 @@ Recorded 2026-11-15; not planned. The legacy app (hvacstartup-dev.netlify.app) l
 
 Pilot: Kristo as the only technician, real jobs, in parallel with the legacy app. Scope frozen. Statuses below are verified against the code.
 
-**Pilot mode and exit criterion (decided 2026-11-29):** while the pilot runs, only failures found in the field are fixed; the second-round list (`docs/status/QA-TRACKER.md`, Backlog) is not started. Pilot mode ends after **5 consecutive field days with no new failure**; a new failure restarts the count. Field days and failures are recorded in QA-TRACKER (Field test findings).
+**Pilot mode and exit criterion (decided 2026-11-29):** while the pilot runs, only failures found in the field are fixed; the second-round list (`docs/status/QA-TRACKER.md`, Backlog) is not started. Pilot mode ends after **5 consecutive field days with no new severe failure**; only a severe failure (blocks field work, loses or corrupts data, wrong billing or payout, wrong data sent to the Company, fails silently) restarts the count, while a minor one is logged and fixed without restarting it (2026-12-10). Field days and failures are recorded in QA-TRACKER (Field test findings).
 
 | # | Item | Status | Evidence | Minimum work |
 |---|---|---|---|---|
