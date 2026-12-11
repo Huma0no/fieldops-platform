@@ -138,8 +138,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--vd-ink); }
 @media print {
   body { background: #fff; }
   .vd-masthead, .vd-shell-nav, .vd-toasts, .vd-screw, .vd-knurl { display: none !important; }
-  .vd-shell { height: auto; padding: 0; }
-  .vd-shell > .vd-rack, .vd-well { border: none; box-shadow: none; padding: 0; background: #fff; overflow: visible; }
   .vd-print-only { display: flex; }
   .vd-unit { border-width: 1px; }
 }
@@ -352,4 +350,14 @@ textarea.vd-input { resize: vertical; line-height: 1.5; }
   .vd-rail .op.arrow { transform: rotate(90deg); padding: 6px 0; }
   .vd-shell { padding: 8px; }
   .vd-shell > .vd-rack { padding: 14px 14px 16px; }
+}
+
+/* Print: every page, white. Last in the file so it overrides the shell's
+   screen layout (fixed height, clipped well) declared above. */
+@media print {
+  html, body, #app { height: auto; background: #fff; background-image: none; }
+  .vd-shell, .vd-shell > .vd-rack, .vd-well {
+    display: block; height: auto; min-height: 0; overflow: visible;
+    border: none; box-shadow: none; padding: 0; background: #fff;
+  }
 }

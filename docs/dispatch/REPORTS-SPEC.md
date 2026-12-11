@@ -1,7 +1,7 @@
 # Reports (Dispatch)
 
-**Version:** 1.2
-**Date:** 2026-11-20
+**Version:** 2.0
+**Date:** 2026-12-11
 **Status:** Describes the running screen (`frontend/dispatch/src/screens/Reports.jsx`, endpoints in `src/routes/reports.js`). The technician's Reports screen is a different surface: `/docs/fieldops/REPORTS-SPEC.md`.
 
 ## Purpose
@@ -10,26 +10,27 @@ Usage reports for The Company: which equipment, accessories and refrigerant were
 
 ## Filters
 
-- **From / To** (required): completion date range, inclusive.
+- **From / To** (required): completion date range, inclusive, by the company date (America/Chicago) of the visit's completion.
 - **Technician**: one technician or all.
-- **Generate** loads both reports. Visits count when their status is `completed` or `temporarily`.
+- Visits count when their status is `completed` or `temporarily`.
+- The filters are shared; each report has its own **Generate** button and loads only itself. Check marks reset on each Generate of that report and are not saved.
 
-## Equipment & Accessory usage (05A)
+## Accessories & thermostats
 
-- Grouped by address. Each group lists items with category and quantity.
-- **Include / exclude:** a checkbox per address and per item. Unchecking an address excludes all its items. Excluded rows are struck through on screen and left out of the printout.
-- **Totals register:** totals of the included items only, also shown as a table with the total quantity and a per-technician breakdown.
+- One row per visit, oldest first: **Date · Address · Restock**. Restock lists the visit's thermostats and accessories with quantities (e.g. `T-6 ×2, Float Switch ×1`); an "Other" shows its name. Fixes are not listed. A visit with none of these has no row.
+- A check box per row (on by default). Unchecked rows are struck through on screen and left out of the summary and the printout.
+- **Summary** at the end: the total quantity per item over the checked rows, thermostats first, then accessories, by name.
+- Second round (QA-TRACKER, not built): restrict Restock to tech-supplied items and "Other" (no fixes, fresh air, dehum).
 
-## Refrigerant usage (05B)
+## Refrigerant
 
-- Grouped by address, one row per system: System, Service, Adj. Oz, Factory Charge, **Manufacturer + factory length** (e.g. "Lennox 30 ft", from the reading's `manufacturer` and `factory_length_ft`, W3; readings recorded before W3 show their legacy lineset config), Date, Tech (technician name).
-  - Built 2026-11-20 (A16, authorized by Kristo): column "Manufacturer · Length"; the API row carries `manufacturer` and `factoryLengthFt` next to the legacy `factoryLineConfig`.
-- Values are the latest Weigh-In stored for each address and system.
-- Include / exclude per address, as above.
+- **Refrigerant type** select (R-410A, R-454B, R-32…), filled from the types found in the range; the first is chosen after Generate. Types are normalized (`32` → `R-32`, case and spaces ignored). A reading with no refrigerant is listed under **Unknown**.
+- One row per address and system, from the latest Weigh-In stored for it: **Date · Address · Amount**. Amount is the reading's Adjusted oz (what the technician added), shown in lb oz (`1 lb 7 oz`; under a pound, `10.5 oz`). The address carries `· Sys N` when the address has more than one system in the list. A reading without Adjusted oz shows `—` and adds 0.
+- A check box per row (on by default). **Checked total**, shown above the rows and updated on every check / uncheck, in lb oz and oz (`2 lb 3 oz · 35 oz`); the same total closes the list.
 
 ## Print / Export
 
-**Print / Export** prints the page through the browser, so it can be saved as a PDF. The printout adds a letterhead (report title, date range, technician) and hides the controls and the excluded rows. Exclusions are not saved; they reset on each Generate.
+Each report has its own **Print** button; one report per print. The printout is clean: white, no screen chrome (masthead, navigation, controls, check boxes), only the checked rows, every page (no clipping to one page), with a letterhead (report title, refrigerant type when it applies, date range, technician). Save as PDF through the browser print dialog.
 
 ## Not included
 

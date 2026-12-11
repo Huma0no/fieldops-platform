@@ -74,7 +74,7 @@ describe('GET /api/dispatch/reports/equipment', () => {
     expect(res.body).toEqual([]);
   });
 
-  it('returns aggregated items for completed visits in date range', async () => {
+  it('returns one row per visit with its accessories and thermostats', async () => {
     const { token } = await seedDispatcherWithToken();
     const { visitId } = await seedCompletedVisitWithItem();
 
@@ -93,14 +93,53 @@ describe('GET /api/dispatch/reports/equipment', () => {
       .set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(1);
-    expect(res.body[0].itemName).toBe('Test Filter');
-    expect(res.body[0].category).toBe('accessory');
-    expect(res.body[0].totalQty).toBe(2);
-    expect(res.body[0].byTechnician).toHaveLength(1);
-    expect(res.body[0].byTechnician[0].qty).toBe(2);
-    expect(res.body[0].byAddress).toHaveLength(1);
-    expect(res.body[0].byAddress[0].address).toBe('100 REPORT RD');
+    expect(res.body).toEqual([{
+      visitId, date: '2026-07-15', address: '100 REPORT RD', technicianName: 'Report Tech',
+      items: [{ itemName: 'Test Filter', category: 'accessory', description: null, quantity: 2 }],
+    }]);
+  });
+
+  it('leaves fixes out and keeps the name of an "Other"', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { visitId } = await seedCompletedVisitWithItem();
+    await pool.query(
+      `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied) VALUES
+         ('Stuck Blower', 'fix', 20, false), ('Other', 'accessory', NULL, false), ('T-6', 'thermostat', 0, true)
+       ON CONFLICT (item_name) DO NOTHING`
+    );
+    await pool.query(
+      `INSERT INTO visit_items (id, visit_id, item_name, category, description, quantity, price, tech_supplied) VALUES
+         (gen_random_uuid()::text, $1, 'Stuck Blower', 'fix', NULL, 1, 20, false),
+         (gen_random_uuid()::text, $1, 'Other', 'accessory', 'Drain pan', 1, 0, false),
+         (gen_random_uuid()::text, $1, 'T-6', 'thermostat', NULL, 2, 0, true)`,
+      [visitId]
+    );
+    const res = await request(app)
+      .get('/api/dispatch/reports/equipment?dateFrom=2026-07-01&dateTo=2026-07-31')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body[0].items).toEqual([
+      { itemName: 'T-6', category: 'thermostat', description: null, quantity: 2 },
+      { itemName: 'Other', category: 'accessory', description: 'Drain pan', quantity: 1 },
+    ]);
+  });
+
+  it('uses the company date of the completion for the range', async () => {
+    const { token } = await seedDispatcherWithToken();
+    // 03:00 UTC on Aug 1 is the evening of Jul 31 in Chicago; on Jul 1 it is Jun 30.
+    const late = await seedCompletedVisitWithItem({ completedAt: '2026-08-01T03:00:00.000Z', street: '1 LATE ST' });
+    const early = await seedCompletedVisitWithItem({ completedAt: '2026-07-01T03:00:00.000Z', street: '2 EARLY ST', techName: 'Other Tech' });
+    for (const { visitId } of [late, early]) {
+      await pool.query(
+        `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
+         VALUES (gen_random_uuid()::text, $1, 'Bypass', 'accessory', 1, 5, false)`,
+        [visitId]
+      );
+    }
+    const res = await request(app)
+      .get('/api/dispatch/reports/equipment?dateFrom=2026-07-01&dateTo=2026-07-31')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.body.map(row => [row.address, row.date])).toEqual([['1 LATE ST', '2026-07-31']]);
   });
 
   it('excludes visits outside the date range', async () => {
@@ -131,11 +170,11 @@ describe('GET /api/dispatch/reports/equipment', () => {
 
     await pool.query(
       `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied)
-       VALUES ('Tech Item', 'fix', 50, false) ON CONFLICT (item_name) DO NOTHING`
+       VALUES ('Tech Item', 'accessory', 50, false) ON CONFLICT (item_name) DO NOTHING`
     );
     await pool.query(
       `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
-       VALUES (gen_random_uuid()::text, $1, 'Tech Item', 'fix', 1, 50, false)`,
+       VALUES (gen_random_uuid()::text, $1, 'Tech Item', 'accessory', 1, 50, false)`,
       [visitId]
     );
 
@@ -224,25 +263,24 @@ describe('GET /api/dispatch/reports/refrigerant', () => {
     expect(res.body[0].address).toBe('100 REPORT RD');
     expect(res.body[0].systemNumber).toBe(1);
     expect(Number(res.body[0].adjustedOz)).toBe(6);
-    expect(Number(res.body[0].factoryChargeUsed)).toBe(40);
-    expect(res.body[0].factoryLineConfig).toBe('STD-15');
-    expect(res.body[0].serviceName).toBe('AC');
-    expect(res.body[0]).toMatchObject({ manufacturer: null, factoryLengthFt: null });
+    expect(res.body[0]).toMatchObject({ date: '2026-07-15', refrigerant: null });
   });
 
-  it('returns the manufacturer and factory length of a W3 reading (A16)', async () => {
+  it('normalizes the refrigerant type', async () => {
     const { token } = await seedDispatcherWithToken();
     const { addressId } = await seedCompletedVisitWithItem();
     await pool.query(
-      `INSERT INTO weigh_in_data (id, address_id, system_number, lineset_length, adjusted_oz, factory_charge_oz, manufacturer, factory_length_ft)
-       VALUES (gen_random_uuid()::text, $1, 1, 40, 6.0, 92, 'Lennox', 30)`,
+      `INSERT INTO weigh_in_data (id, address_id, system_number, adjusted_oz, refrigerant) VALUES
+         (gen_random_uuid()::text, $1, 1, 12, '32'),
+         (gen_random_uuid()::text, $1, 2, 10.5, 'r454b'),
+         (gen_random_uuid()::text, $1, 3, 8, 'R-410A')`,
       [addressId]
     );
     const res = await request(app)
       .get('/api/dispatch/reports/refrigerant?dateFrom=2026-07-01&dateTo=2026-07-31')
       .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
-    expect(res.body[0]).toMatchObject({ manufacturer: 'Lennox', factoryLengthFt: 30, factoryLineConfig: null });
+    expect(res.body.map(row => [row.systemNumber, row.refrigerant])).toEqual([[1, 'R-32'], [2, 'R-454B'], [3, 'R-410A']]);
   });
 
   it('returns 403 for technician role', async () => {
