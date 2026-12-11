@@ -336,7 +336,15 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 28. `correctionPeriodStatus` (`src/routes/corrections.js`) has no callers and still uses the old UTC/bare-date comparison. Remove or reuse it with the Week assignment rule.
 29. Dispatch: delete calls and services (Kristo, 2026-12-09). To evaluate later; not specified.
 30. Native Android wrapper (D12-01, 2026-12-10): an app with media-location access could read a camera photo's own GPS, which Android removes for Chrome. Not specified.
-31. Multi-photo picker per call (2026-12-10): choose several photos at once, with an optional tag per photo. Not specified.
+31. **Top priority: photo upload redesign (Kristo, 2026-12-11).** Replaces the 2026-12-10 multi-photo picker. Recorded here now; the spec and the build come after the pilot exit.
+    - **One upload path per call**, in the expanded My Calls card. Its buttons are "Cancel", "Start" ("Continue" once started) and an image icon with the photo count "(n)". There is no global upload. The My Calls card is a CLOSED section: Kristo granted authorization in principle, and it must be confirmed before the build.
+    - **Picker.** It allows multiple selection, and every pick adds photos (it never replaces them). The same file picked twice is not duplicated. Tapping the icon opens a panel with thumbnails, where × removes a photo and tags are shown.
+    - **Tags.** Only when the call has 2 or more systems: a dropdown per photo, limited to Scale1, Fan1, Scale2, Fan2 and so on. Every other photo is untagged. With 1 system there are no tags at all, because the photos explain themselves and the Company form does not need tags.
+    - **Location.** Every photo takes the call's location, whatever its source: camera, DCIM, Downloads, Google Photos or any gallery. The server embeds GPS in all photos, not only SCALE/FAN.
+    - **Report rule.** The call has a saved location and at least one photo. This replaces the SCALE/FAN-with-GPS check.
+    - **File names.** Address + number (`5522-DOVISH-BROOK-LN_1.jpg`). On multi-system calls, tagged photos add the tag (`…_FAN2.jpg`).
+    - **Removed.** The per-button photo inputs (SCALE, FAN and the checklist "No").
+    - **Out of scope.** No time-based call suggestion; it was dropped to avoid complexity.
 32. "Other" last in the accessory lists (Kristo, 2026-12-11): at intake and in Corrections, "Other" is listed after the catalog items. Not specified.
 33. "Other" for thermostats (Kristo, 2026-12-11): a thermostat not in the catalog, with a name, at intake, in the Workspace and in Corrections. Not specified.
 34. "Not in catalog" while typing (Kristo, 2026-12-11): the intake equipment hint shows as the model is typed, not only after leaving the field. Not specified.
