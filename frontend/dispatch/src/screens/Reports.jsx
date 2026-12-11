@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react'
 import { api } from '@shared/api.js'
-import { lbOz, restockLabel, itemSummary, refrigerantTypes, refrigerantTypeOf, refrigerantTotal } from '../lib/usage-reports.mjs'
+import { restockLabel, itemSummary, refrigerantTypes, refrigerantTotal, refrigerantAddressRows, refrigerantAmountLabel } from '../lib/usage-reports.mjs'
 
 ;(function injectPrintStyles () {
   if (document.getElementById('reports-print-style')) return
@@ -14,6 +14,10 @@ import { lbOz, restockLabel, itemSummary, refrigerantTypes, refrigerantTypeOf, r
   s.id = 'reports-print-style'
   s.textContent = `
     .report-excluded { opacity: 0.45; text-decoration: line-through; }
+    .report-summary { margin-top: 16px; width: fit-content; min-width: 220px; max-width: 50%; border: 1px solid var(--vd-ink); padding: 6px 10px; font-size: 11px; }
+    .report-summary h4 { margin: 0 0 4px; font-size: 10px; }
+    .report-summary .vd-table { font-size: 11px; border: none !important; background: none !important; }
+    .report-summary .vd-table th, .report-summary .vd-table td { padding: 2px 6px; }
     @media print {
       .no-print, .report-excluded { display: none !important; }
       .report-page { display: block !important; overflow: visible !important; padding: 0 !important; }
@@ -128,11 +132,11 @@ function AccessoriesReport ({ query, printing, onPrint }) {
               })}
             </tbody>
           </table>
-          <div style={S.summaryWrap}>
+          <div className="report-summary">
             <h4 className="vd-sub">Summary</h4>
             {summary.length === 0
               ? <p className="vd-hint" style={S.flush}>No rows checked.</p>
-              : <table className="vd-table" style={S.table}>
+              : <table className="vd-table">
                   <thead><tr><th>Item</th><th style={S.right}>Total</th></tr></thead>
                   <tbody>
                     {summary.map(item => <tr key={item.label}><td>{item.label}</td><td className="num" style={S.right}>{item.quantity}</td></tr>)}
@@ -168,10 +172,8 @@ function RefrigerantReport ({ query, printing, onPrint }) {
     }
   }
 
-  const keyOf = row => `${row.addressId}:${row.systemNumber}`
-  const typeRows = (rows ?? []).filter(row => refrigerantTypeOf(row) === type)
-  const total = refrigerantTotal(typeRows.filter(row => !excluded.has(keyOf(row))))
-  const systemsAt = addressId => typeRows.filter(row => row.addressId === addressId).length
+  const typeRows = refrigerantAddressRows(rows ?? [], type)
+  const total = refrigerantTotal(typeRows.filter(row => !excluded.has(row.key)))
 
   return (
     <section className={`report-section vd-unit${printing && printing !== 'refrigerant' ? ' no-print' : ''}`}>
@@ -196,24 +198,24 @@ function RefrigerantReport ({ query, printing, onPrint }) {
             </thead>
             <tbody>
               {typeRows.map(row => {
-                const key = keyOf(row)
-                const out = excluded.has(key)
+                const out = excluded.has(row.key)
                 return (
-                  <tr key={key} className={out ? 'report-excluded' : ''}>
+                  <tr key={row.key} className={out ? 'report-excluded' : ''}>
                     <td className="no-print" style={S.checkCol}>
-                      <input type="checkbox" aria-label={`Include ${row.address}`} checked={!out} onChange={() => setExcluded(current => toggle(current, key))} />
+                      <input type="checkbox" aria-label={`Include ${row.address}`} checked={!out} onChange={() => setExcluded(current => toggle(current, row.key))} />
                     </td>
                     <td className="num" style={S.nowrap}>{fmtDay(row.date)}</td>
-                    <td>{row.address}{systemsAt(row.addressId) > 1 ? ` · Sys ${row.systemNumber}` : ''}</td>
-                    <td className="num" style={S.right}>{lbOz(row.adjustedOz)}</td>
+                    <td>{row.address}</td>
+                    <td className="num" style={S.right}>{refrigerantAmountLabel(row)}</td>
                   </tr>
                 )
               })}
             </tbody>
-            <tfoot>
-              <tr><td className="no-print" /><td colSpan={2} style={S.totalCell}>Total</td><td className="num" style={{ ...S.right, ...S.totalCell }}>{total.label}</td></tr>
-            </tfoot>
           </table>
+          <div className="report-summary">
+            <h4 className="vd-sub">Summary</h4>
+            <table className="vd-table"><tbody><tr><td>Total</td><td className="num" style={S.right}>{total.label}</td></tr></tbody></table>
+          </div>
         </>}
       </div>
     </section>
@@ -295,7 +297,5 @@ const S = {
   checkCol:   { width: '34px' },
   right:      { textAlign: 'right' },
   nowrap:     { whiteSpace: 'nowrap' },
-  totalCell:  { fontWeight: 700, borderTop: '2px solid var(--vd-ink)' },
-  summaryWrap:{ marginTop: '22px', borderTop: '3px solid var(--vd-ink)', paddingTop: '14px' },
   stub:       { textAlign: 'right', fontSize: '11px', lineHeight: 1.7 },
 }

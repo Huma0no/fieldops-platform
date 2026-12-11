@@ -64,3 +64,30 @@ describe('refrigerant', () => {
     expect(lib.refrigerantTotal([])).toEqual({ oz: 0, label: '0 oz · 0 oz' });
   });
 });
+
+describe('refrigerant, one row per address', () => {
+  const rows = [
+    { addressId: 'b', address: '20 B ST', systemNumber: 2, refrigerant: 'R-454B', adjustedOz: 10.5, date: '2026-12-08' },
+    { addressId: 'b', address: '20 B ST', systemNumber: 1, refrigerant: 'R-454B', adjustedOz: 12, date: '2026-12-08' },
+    { addressId: 'b', address: '20 B ST', systemNumber: 3, refrigerant: 'R-410A', adjustedOz: 9, date: '2026-12-08' },
+    { addressId: 'a', address: '10 A ST', systemNumber: 1, refrigerant: 'R-454B', adjustedOz: null, date: '2026-12-09' },
+    { addressId: 'c', address: '30 C ST', systemNumber: 1, refrigerant: 'R-454B', adjustedOz: 23, date: '2026-12-07' },
+  ];
+
+  it('groups an address\'s systems of one type, oldest date first', () => {
+    const r454 = lib.refrigerantAddressRows(rows, 'R-454B');
+    expect(r454.map(row => [row.address, row.adjustedOz])).toEqual([['30 C ST', 23], ['20 B ST', 22.5], ['10 A ST', 0]]);
+    expect(lib.refrigerantAddressRows(rows, 'R-410A').map(row => [row.address, row.systems.length])).toEqual([['20 B ST', 1]]);
+  });
+
+  it('lists each system in oz and the address total in lb oz', () => {
+    const [c, b, a] = lib.refrigerantAddressRows(rows, 'R-454B');
+    expect(lib.refrigerantAmountLabel(b)).toBe('Sys1 – 12 oz, Sys2 – 10.5 oz, total 1 lb 6.5 oz');
+    expect(lib.refrigerantAmountLabel(c)).toBe('Sys1 – 23 oz, total 1 lb 7 oz');
+    expect(lib.refrigerantAmountLabel(a)).toBe('Sys1 – —, total 0 oz');
+  });
+
+  it('totals the address rows', () => {
+    expect(lib.refrigerantTotal(lib.refrigerantAddressRows(rows, 'R-454B')).label).toBe('2 lb 13.5 oz · 45.5 oz');
+  });
+});

@@ -57,3 +57,26 @@ export function refrigerantTotal (rows) {
   const oz = round1(rows.reduce((sum, row) => sum + (Number.isFinite(Number(row.adjustedOz)) && row.adjustedOz != null ? Number(row.adjustedOz) : 0), 0))
   return { oz, label: `${lbOz(oz)} · ${num(oz)} oz` }
 }
+
+// One row per address for one type (REPORTS-SPEC 2.1): its systems of that
+// type, oldest date first; adjustedOz is the address total, so
+// refrigerantTotal sums these rows the same way.
+export function refrigerantAddressRows (rows, type) {
+  const byAddress = new Map()
+  for (const row of rows.filter(r => refrigerantTypeOf(r) === type)) {
+    const entry = byAddress.get(row.addressId) ?? { key: row.addressId, addressId: row.addressId, address: row.address, date: row.date, systems: [] }
+    if (row.date > entry.date) entry.date = row.date
+    entry.systems.push({ systemNumber: row.systemNumber, adjustedOz: row.adjustedOz })
+    byAddress.set(row.addressId, entry)
+  }
+  return [...byAddress.values()].map(entry => {
+    entry.systems.sort((a, b) => a.systemNumber - b.systemNumber)
+    return { ...entry, adjustedOz: refrigerantTotal(entry.systems).oz }
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.address.localeCompare(b.address))
+}
+
+// "Sys1 – 12 oz, Sys2 – 10.5 oz, total 1 lb 6.5 oz"
+export function refrigerantAmountLabel (row) {
+  const systems = row.systems.map(s => `Sys${s.systemNumber} – ${s.adjustedOz == null || !Number.isFinite(Number(s.adjustedOz)) ? '—' : `${num(Number(s.adjustedOz))} oz`}`)
+  return `${systems.join(', ')}, total ${lbOz(row.adjustedOz)}`
+}
