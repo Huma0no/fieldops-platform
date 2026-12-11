@@ -14,7 +14,7 @@ A call leaves the list as soon as its Report is generated, including while the R
 
 Minimal: address, subdivision, builder, and a Navigate button only. No delete/edit. No explicit expand control — tapping anywhere except Navigate expands the card. Navigate opens maps (`https://maps.google.com/maps?q={encoded_address}`) in a new tab.
 
-**Location row (Kristo, 2026-12-10; authorized change to this closed section, limited to this row):** under **Subdivision · Builder**, one row, the whole row a 44 px tap target, with a ⌖ crosshair icon (not a pin or arrow). Navigate is unchanged. Strings in English and Spanish (shared i18n).
+**Location row (Kristo, 2026-12-10; authorized change to this closed section, limited to this row):** under **Subdivision · Builder**, one row, the whole row a 44 px tap target, with a ⌖ crosshair icon (not a pin or arrow). Navigate is unchanged. Strings in English and Spanish (shared i18n). The Workspace header shows the same row (`workspace/WORKSPACE-SHELL.md`, Header).
 - No location: **⌖ Mark location**, in the warning color. One tap captures the phone's location for the call.
 - Saved: **⌖ Location 9:14 am · map**. A tap opens a choice: **View in Maps** (`https://www.google.com/maps?q={lat},{lon}`, 5 decimals), **Mark again** (captures and replaces), **Cancel**.
 - While capturing the row reads "Locating…"; with no reading within ~8 s it says so and nothing is saved. Offline, the location is saved in the Local Visit Draft and sent when the server answers (`/docs/shared/PHOTOS-GPS-INTEGRATIONS.md`, Call location).

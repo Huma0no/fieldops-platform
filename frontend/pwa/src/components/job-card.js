@@ -23,8 +23,8 @@ import { getCatalog, getLocalVisitDraft } from '../lib/db.js'
 import { myCallsBriefing } from '../lib/my-calls-visit.mjs'
 import { formatLbOz } from '../lib/lineset.mjs'
 import { markCallLocation } from '../lib/call-location.mjs'
-import { locationTime, mapsUrl, readPhonePosition } from '../lib/photo-location.mjs'
-import { t } from '../../../shared/i18n.js'
+import { readPhonePosition } from '../lib/photo-location.mjs'
+import { LocationRow, locationRowStyles } from './location-row.js'
 
 export function JobCard ({ visit, isCancelPending = false, expanded: startExpanded = false, onExpandedChange, onStart, onOpenWorkspace, onNavigate, onItemsLoaded }) {
   let expanded  = false
@@ -63,7 +63,7 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
     // Subdivision · Builder (MY-CALLS-SPEC); the work type is on the expanded card.
     meta.textContent = [visit.address?.subdivision, visit.address?.builder].filter(Boolean).join(' · ') || '—'
     left.appendChild(meta)
-    left.appendChild(buildLocationRow())
+    left.appendChild(LocationRow({ visitId: visit.id, getLocation: () => visit.location, onLocation: location => { visit.location = location } }))
 
     const right = document.createElement('div')
     right.className = 'jc-header-right'
@@ -218,60 +218,6 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
 
       el.appendChild(actions)
     }
-  }
-
-  // Location row (MY-CALLS-SPEC, Collapsed card): Mark location, or the saved
-  // location with View in Maps / Mark again.
-  function buildLocationRow () {
-    const row = document.createElement('button')
-    row.type = 'button'
-    const location = visit.location
-    row.className = `jc-loc${location ? '' : ' jc-loc--none'}`
-    row.textContent = location
-      ? t('myCalls.location.saved', { time: locationTime(location.capturedAt) })
-      : t('myCalls.location.mark')
-    row.addEventListener('click', e => {
-      e.stopPropagation()
-      if (location) showLocationChoice(row)
-      else captureLocation(row, false)
-    })
-    return row
-  }
-
-  async function captureLocation (row, replace) {
-    row.disabled = true
-    row.textContent = t('myCalls.location.locating')
-    const location = await markCallLocation(visit.id, { replace, current: visit.location })
-      .catch(err => { console.error('Location capture failed:', err); return null })
-    if (location) visit.location = location
-    const next = buildLocationRow()
-    if (!location) {
-      next.textContent = t('myCalls.location.failed')
-      setTimeout(() => { if (next.isConnected) next.replaceWith(buildLocationRow()) }, 4000)
-    }
-    row.replaceWith(next)
-  }
-
-  function showLocationChoice (row) {
-    const overlay = document.createElement('div')
-    overlay.className = 'jc-choice-overlay'
-    const sheet = document.createElement('div')
-    sheet.className = 'jc-choice'
-    const close = () => overlay.remove()
-    const option = (label, fn, cls = '') => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = `jc-choice-btn${cls}`
-      btn.textContent = label
-      btn.addEventListener('click', e => { e.stopPropagation(); close(); fn() })
-      sheet.appendChild(btn)
-    }
-    option(t('myCalls.location.view'), () => window.open(mapsUrl(visit.location), '_blank'))
-    option(t('myCalls.location.again'), () => captureLocation(row, true))
-    option(t('myCalls.location.cancel'), () => {}, ' jc-choice-btn--cancel')
-    overlay.addEventListener('click', e => { e.stopPropagation(); if (e.target === overlay) close() })
-    overlay.appendChild(sheet)
-    document.body.appendChild(overlay)
   }
 
   function buildCancelButton () {
@@ -513,7 +459,7 @@ function formatTime (iso) {
 
 // ── Styles ────────────────────────────────────────────────
 
-export const jobCardStyles = `
+export const jobCardStyles = locationRowStyles + `
   ${cancelConfirmationStyles}
   .job-card {
     background: var(--fo-panel);
@@ -579,58 +525,6 @@ export const jobCardStyles = `
     letter-spacing: 0.03em;
     color: var(--fo-ink-soft);
   }
-
-  .jc-loc {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 44px;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    text-align: left;
-    font-family: var(--fo-font-mono);
-    font-size: 11px;
-    letter-spacing: 0.03em;
-    color: var(--fo-ink-soft);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .jc-loc--none { color: var(--color-plasma); font-weight: 700; }
-  .jc-loc:disabled { cursor: default; }
-
-  .jc-choice-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    background: var(--fo-scrim);
-  }
-  .jc-choice {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: min(420px, 100%);
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
-    border-radius: var(--fo-radius-md) var(--fo-radius-md) 0 0;
-    background: var(--fo-panel);
-    box-shadow: var(--fo-shadow-card);
-  }
-  .jc-choice-btn {
-    min-height: 44px;
-    border: none;
-    border-radius: var(--fo-radius-sm);
-    background: var(--fo-panel);
-    box-shadow: var(--fo-shadow-raised);
-    color: var(--fo-ink);
-    font-family: var(--fo-font-body);
-    font-size: 15px;
-    cursor: pointer;
-  }
-  .jc-choice-btn--cancel { color: var(--fo-ink-soft); box-shadow: none; }
 
   .jc-time {
     font-family: var(--fo-font-mono);

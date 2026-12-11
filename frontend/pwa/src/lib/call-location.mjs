@@ -48,9 +48,11 @@ export async function markCallLocation (visitId, {
   const phone = await (reading ?? position())
   if (!phone) return null
   const location = { lat: phone.lat, lon: phone.lon, capturedAt: now() }
-  if (draft) {
-    draft.location = location
-    await saveDraft(draft, technicianId)
+  // Read again: the draft may have been saved during the reading.
+  const latest = draft ? await getDraft(visitId, technicianId) : null
+  if (latest) {
+    latest.location = location
+    await saveDraft(latest, technicianId)
   }
   const pending = readPendingLocations(storage, technicianId)
   pending[visitId] = { ...location, replace: replace || Boolean(pending[visitId]?.replace) }

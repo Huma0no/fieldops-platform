@@ -81,6 +81,18 @@ describe('Start captures the call location', () => {
   });
 });
 
+describe('Capture while the Workspace saves', () => {
+  it('keeps an edit saved during the reading (the draft is read again before saving)', async () => {
+    const storage = memoryStorage();
+    const before = { id: 'visit-1', notes: '', location: null };
+    const during = { id: 'visit-1', notes: 'Saved while locating', location: null };
+    const reads = [before, during];
+    const { saved, options } = phone(storage, null, { getDraft: async () => reads.shift() ?? during });
+    const location = await calls.markCallLocation('visit-1', { ...options, replace: true, reading: Promise.resolve({ lat: 30.1, lon: -95.4 }) });
+    expect(saved).toEqual([{ id: 'visit-1', notes: 'Saved while locating', location }]);
+  });
+});
+
 describe('Mark again', () => {
   it('replaces the location and sends it as a replacement', async () => {
     const storage = memoryStorage();
@@ -132,6 +144,15 @@ describe('Where the phone shows the call location', () => {
     const newer = { lat: 30.1, lon: -95.4, capturedAt: AT };
     expect(myCalls.withDraftLocations(visits, [{ id: 'visit-1', location: newer }, { id: 'visit-2', location: null }]))
       .toEqual([{ id: 'visit-1', location: newer }, { id: 'visit-2', location: null }]);
+  });
+
+  it('has the row’s strings in English and Spanish', async () => {
+    const { t } = await import(asModule(await fs.readFile(path.join(__dirname, '../frontend/shared/i18n.js'), 'utf8')));
+    for (const key of ['mark', 'saved', 'locating', 'failed', 'view', 'again', 'cancel']) {
+      expect(t(`myCalls.location.${key}`, {}, 'en')).not.toBe(`myCalls.location.${key}`);
+      expect(t(`myCalls.location.${key}`, {}, 'es')).not.toBe(`myCalls.location.${key}`);
+    }
+    expect(t('myCalls.location.saved', { time: '9:14 am' }, 'es')).toBe('⌖ Ubicación 9:14 am · mapa');
   });
 
   it('a downloaded draft keeps the server’s location', () => {

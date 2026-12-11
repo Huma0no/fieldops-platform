@@ -23,6 +23,7 @@ import { isCancelJustificationMissing } from '../lib/cancel-justification.mjs'
 import { cancelConfirmationStyles, showCancelConfirmation } from '../lib/cancel-confirmation.mjs'
 import { CalcPanel, calcPanelStyles } from '../components/calc-panel.js'
 import { Receipt, receiptStyles } from '../components/receipt.js'
+import { LocationRow, locationRowStyles } from '../components/location-row.js'
 import { receiptModel } from '../lib/receipt.mjs'
 import { GUIDED_RETURN_KEY, guidedContextFromVisit, saveGuidedContext } from '../lib/guided-context.mjs'
 import { OTHER_ITEM, buildTiles, sheetTiles, templateFor, tilePriceLabel, tileUsage, visibleTiles } from '../lib/acc-fix.mjs'
@@ -333,6 +334,12 @@ function buildHeader () {
     })
   }
   info.appendChild(addr)
+  // The call location, as on the My Calls card (WORKSPACE-SHELL, Header).
+  info.appendChild(LocationRow({
+    visitId: visit.id,
+    getLocation: () => visit.location,
+    onLocation: location => { visit.location = location; void persistCurrentDraft({ touch: false }) },
+  }))
   top.appendChild(info)
 
   el.appendChild(top)
@@ -2146,7 +2153,7 @@ const STYLES_ID = 'styles-workspace'
 function injectStyles () {
   if (document.getElementById(STYLES_ID)) return
   const style = document.createElement('style'); style.id=STYLES_ID
-  style.textContent = calcPanelStyles + receiptStyles + `
+  style.textContent = calcPanelStyles + receiptStyles + locationRowStyles + `
   .ws-tools{position:absolute;right:var(--space-4);bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:3;}
   .ws-tool-btn{width:44px;height:44px;border:none;border-radius:var(--fo-radius-md);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-accent-deep);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .ws-screen{display:flex;flex-direction:column;height:100dvh;background:var(--fo-panel);overflow:hidden;position:relative;font-family:var(--fo-font-body);}
