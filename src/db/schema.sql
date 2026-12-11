@@ -237,7 +237,12 @@ CREATE TABLE visits (
   is_priority          boolean NOT NULL DEFAULT false,
   updated_at           text,
   is_deferred          boolean NOT NULL DEFAULT false,
-  checklist_answers    jsonb
+  checklist_answers    jsonb,
+  location_lat         double precision,
+  location_lon         double precision,
+  location_captured_at text,
+  CONSTRAINT visit_location_complete
+    CHECK ((location_lat IS NULL) = (location_lon IS NULL) AND (location_lat IS NULL) = (location_captured_at IS NULL))
 );
 
 -- 12a. completion_submissions

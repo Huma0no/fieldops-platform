@@ -43,7 +43,7 @@ const VALID_CATEGORIES = ['accessory', 'fix', 'thermostat'];
 // Photos may arrive after the Report: only ownership is checked, not status.
 async function requirePhotoOwnership(req, res, next) {
   try {
-    const result = await pool.query('SELECT id, technician_id, address_id FROM visits WHERE id = $1', [req.params.id]);
+    const result = await pool.query('SELECT id, technician_id, address_id, location_lat, location_lon FROM visits WHERE id = $1', [req.params.id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Visit not found' });
     if (result.rows[0].technician_id !== req.technician.id) {
       // A transferred visit: the technician who already submitted its Report
@@ -666,9 +666,12 @@ router.post(
       }
 
       let buffer = req.file.buffer;
-      if ((tag === 'SCALE' || tag === 'FAN') && lat && lon) {
+      // Without coordinates from the phone, the visit's stored call location.
+      const gpsLat = lat && lon ? parseFloat(lat) : req.visit.location_lat;
+      const gpsLon = lat && lon ? parseFloat(lon) : req.visit.location_lon;
+      if ((tag === 'SCALE' || tag === 'FAN') && gpsLat != null && gpsLon != null) {
         try {
-          buffer = embedGps(buffer, parseFloat(lat), parseFloat(lon));
+          buffer = embedGps(buffer, gpsLat, gpsLon);
         } catch (gpsErr) {
           console.warn('GPS embedding failed, saving original:', gpsErr.message);
         }

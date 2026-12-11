@@ -144,6 +144,10 @@ visitsRouter.get('/mine/report-lines', requireRole('technician'), async (req, re
   }
 });
 
+function callLocation(row) {
+  return row.location_lat == null ? null : { lat: row.location_lat, lon: row.location_lon, capturedAt: row.location_captured_at };
+}
+
 // GET /api/visits/mine — declared before /:id to prevent param capture
 visitsRouter.get('/mine', requireRole('technician'), async (req, res, next) => {
   try {
@@ -187,6 +191,7 @@ visitsRouter.get('/mine', requireRole('technician'), async (req, res, next) => {
     const result = await pool.query(
       `SELECT v.id, v.order_number, v.scheduled_time, v.has_multiple_systems,
               v.is_deferred, v.status, v.technician_id,
+              v.location_lat, v.location_lon, v.location_captured_at,
               a.street, a.city, a.subdivision, a.builder
        FROM visits v
        JOIN addresses a ON a.id = v.address_id
@@ -206,7 +211,37 @@ visitsRouter.get('/mine', requireRole('technician'), async (req, res, next) => {
       hasMultipleSystems: r.has_multiple_systems,
       isDeferred: r.is_deferred,
       tags: buildTags(r.has_multiple_systems, false),
+      location: callLocation(r),
     })));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/visits/:id/location — the call location captured on the phone
+// (PHOTOS-GPS-INTEGRATIONS.md, Call location). A Start capture (replace false)
+// applies only while the call has none; Mark again replaces. Answers with the
+// stored location.
+visitsRouter.post('/:id/location', requireRole('technician'), async (req, res, next) => {
+  const { id } = req.params;
+  const { lat, lon, capturedAt, replace } = req.body ?? {};
+  const inRange = (value, max) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= max;
+  if (!inRange(lat, 90) || !inRange(lon, 180) || typeof capturedAt !== 'string' || Number.isNaN(Date.parse(capturedAt))) {
+    return res.status(400).json({ error: 'lat, lon and capturedAt are required' });
+  }
+  try {
+    const result = await pool.query('SELECT technician_id FROM visits WHERE id = $1', [id]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Visit not found' });
+    if (result.rows[0].technician_id !== req.technician.id) {
+      return res.status(403).json({ error: 'This visit is not assigned to you' });
+    }
+    await pool.query(
+      `UPDATE visits SET location_lat = $2, location_lon = $3, location_captured_at = $4
+       WHERE id = $1 ${replace === true ? '' : 'AND location_lat IS NULL'}`,
+      [id, lat, lon, new Date(capturedAt).toISOString()]
+    );
+    const stored = await pool.query('SELECT location_lat, location_lon, location_captured_at FROM visits WHERE id = $1', [id]);
+    res.json(callLocation(stored.rows[0]));
   } catch (err) {
     next(err);
   }
@@ -274,6 +309,7 @@ visitsRouter.get('/:id', async (req, res, next) => {
       `SELECT v.id, v.address_id, v.order_number, v.date, v.scheduled_time, v.status, v.technician_id,
               v.has_multiple_systems, v.is_deferred, v.total_price, v.notes, v.checklist_answers, v.work_type,
               v.company_notes, v.contact_name, v.contact_phone, v.contact_channel, v.completed_at, v.updated_at,
+              v.location_lat, v.location_lon, v.location_captured_at,
               a.street, a.city, a.state, a.zip, a.subdivision, a.builder,
               t.name AS technician_name
        FROM visits v
@@ -328,6 +364,7 @@ visitsRouter.get('/:id', async (req, res, next) => {
       updatedAt: v.updated_at,
       status: v.status,
       technicianId: v.technician_id,
+      location: callLocation(v),
       technician: { id: v.technician_id, name: v.technician_name },
       hasMultipleSystems: v.has_multiple_systems,
       isDeferred: v.is_deferred,
