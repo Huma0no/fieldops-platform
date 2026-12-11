@@ -419,9 +419,15 @@ function CorrectionDetail ({ correction, onBack }) {
             <p className="vd-hint" style={styles.flush}>
               Total is recalculated by the server when this correction is applied; it cannot be edited here. Applied changes preserve the terminal status.
             </p>
-            <button className="vd-key dark" onClick={handleApply} disabled={applying}>
-              {applying ? 'Applying…' : 'Apply'}
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button className="vd-key dark" onClick={handleApply} disabled={applying}>
+                {applying ? 'Applying…' : 'Apply'}
+              </button>
+              {/* Discards the edits only; the correction record is unchanged (shared/CORRECTIONS.md). */}
+              <button className="vd-key" disabled={applying} onClick={() => { if (window.confirm('Discard the changes not applied?')) onBack() }}>
+                Cancel correction
+              </button>
+            </div>
           </div>
         )}
 
