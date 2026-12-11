@@ -561,7 +561,9 @@ function buildCompanyFormButton (visit) {
   btn.textContent = 'Company form'
   btn.addEventListener('click', async e => {
     e.stopPropagation()
-    if (!serverReports.has(visit.id) && navigator.onLine !== false) {
+    // The Google Form itself is online (QA-TRACKER offline rule).
+    if (navigator.onLine === false) { alert('Needs connection — the Company form is online.'); return }
+    if (!serverReports.has(visit.id)) {
       try { serverReports.set(visit.id, await api.get(`/visits/${visit.id}/download`)) } catch (_) {}
     }
     const report = serverReports.get(visit.id) ?? visit.snapshot
