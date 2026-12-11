@@ -148,16 +148,14 @@ function SearchableSelect({ value, onChange, options, placeholder, classes, allo
   )
 }
 
-// Multi-select chip picker over a comma-separated string value. Free-text
-// entry is optional, as with SearchableSelect. `options`: [{ value, label }].
-function MultiSelectChips({ value, onChange, options, placeholder, classes, allowFreeText = true }) {
+// Multi-select chip picker over a comma-separated string value; catalog
+// options only. `options`: [{ value, label }].
+function MultiSelectChips({ value, onChange, options, placeholder, classes }) {
   const selected = value ? value.split(',').map(s => s.trim()).filter(Boolean) : []
   const [query, setQuery] = useState('')
   const [open, setOpen]   = useState(false)
 
   const filtered  = options.filter(o => !selected.includes(o.value) && o.label.toLowerCase().includes(query.toLowerCase()))
-  const exactMatch = options.some(o => o.value.toLowerCase() === query.trim().toLowerCase())
-  const showAddNew = allowFreeText && query.trim() && !exactMatch && !selected.includes(query.trim())
 
   function addChip(name) {
     if (selected.includes(name)) return
@@ -195,12 +193,7 @@ function MultiSelectChips({ value, onChange, options, placeholder, classes, allo
             {filtered.map(o => (
               <div key={o.value} className={classes.dropdownItem} onMouseDown={() => addChip(o.value)}>{o.label}</div>
             ))}
-            {filtered.length === 0 && !showAddNew && <div className={classes.empty}>No matches</div>}
-            {showAddNew && (
-              <div className={classes.addNewItem} onMouseDown={() => addChip(query.trim())}>
-                + Add new: "{query.trim()}"
-              </div>
-            )}
+            {filtered.length === 0 && <div className={classes.empty}>No matches</div>}
           </div>
         )}
       </div>
@@ -645,7 +638,7 @@ function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, o
                 <label className="vd-label">Accessories</label>
                 <MultiSelectChips
                   value={fields.preIdentifiedAccessories ?? ''} onChange={v => onFieldChange('preIdentifiedAccessories', v)}
-                  options={accessoryOptions} placeholder="Search accessories…" classes={s.selectClasses} allowFreeText={false}
+                  options={accessoryOptions} placeholder="Search accessories…" classes={s.selectClasses}
                 />
                 <OtherFields accessories={fields.preIdentifiedAccessories} name={fields.otherName} price={fields.otherPrice}
                   onName={v => onFieldChange('otherName', v)} onPrice={v => onFieldChange('otherPrice', v)} />
@@ -1022,7 +1015,7 @@ function ManualFlow({ resume }) {
             <label className="vd-label">Accessories</label>
             <MultiSelectChips
               value={draft.accessories} onChange={v => setDraftField('accessories', v)}
-              options={accessoryOptions} placeholder="Search accessories…" classes={m.selectClasses} allowFreeText={false}
+              options={accessoryOptions} placeholder="Search accessories…" classes={m.selectClasses}
             />
             <OtherFields accessories={draft.accessories} name={draft.otherName} price={draft.otherPrice}
               onName={v => setDraftField('otherName', v)} onPrice={v => setDraftField('otherPrice', v)} />
@@ -1175,7 +1168,6 @@ s.selectClasses = {
   input:        'vd-input',
   dropdown:     'vd-select-dropdown',
   dropdownItem: 'vd-select-item',
-  addNewItem:   'vd-select-add',
   empty:        'vd-select-empty',
   chipsWrap:    'vd-chips',
   chip:         'vd-chip',
