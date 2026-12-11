@@ -98,6 +98,8 @@ Termostato y accesorios son campos respaldados por `catalog_items` en ambos modo
 
 Esta regla se limita a Termostato y Accesorios, que son campos respaldados por catálogo. No cambia el texto libre de campos cuyo spec no los define como catálogo.
 
+**Equipment not in the catalog (Kristo, 2026-12-10):** the indoor and outdoor model fields (Manual Entry and PDF review) suggest catalog models, and a typed model that matches none is kept as typed, with no "+ Add new" step; the field shows **Not in catalog** under it. The model is saved on the call only and never added to the catalog (Call Intake never writes the catalog). Weigh-In handles an unknown model as before.
+
 El catálogo todavía no tiene un ciclo de activación/desactivación. Cuando exista, los selectores operativos excluirán las entradas desactivadas sin afectar referencias históricas.
 
 ### Lobby — tags

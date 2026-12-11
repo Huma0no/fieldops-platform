@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { api } from '@shared/api.js'
 import AddressModal from '../components/AddressModal.jsx'
-import { emptySystem, reviewSystems } from '../lib/review-systems.mjs'
+import { emptySystem, notInCatalog, reviewSystems } from '../lib/review-systems.mjs'
 import { confirmErrorText } from '../lib/confirm-error.mjs'
 import { hasOther, intakeAccessories, otherNameError } from '../lib/intake-other.mjs'
 
@@ -88,23 +88,39 @@ function equipmentOptions(list) {
   return list.map(e => ({ value: e.model, label: `${e.brand} ${e.model}` }))
 }
 
-// Single-value typeahead. Free-text entry is optional for fields that are not
-// catalog-backed. `options`: [{ value, label }]. `classes`: CSS class names
-// from dispatch.css (.vd-select-*).
+// Single-value typeahead. With free text (equipment models), a typed value
+// that matches no option is kept as typed and shown as "Not in catalog";
+// otherwise only options can be chosen. `options`: [{ value, label }].
+// `classes`: CSS class names from dispatch.css (.vd-select-*).
 function SearchableSelect({ value, onChange, options, placeholder, classes, allowFreeText = true }) {
   const [query, setQuery] = useState(value || '')
   const [open, setOpen]   = useState(false)
+  // The blur after picking an option must not replace it with the typed text.
+  const queryRef  = useRef(query)
+  const pickedRef = useRef(false)
 
-  useEffect(() => { if (!open) setQuery(value || '') }, [value, open])
+  useEffect(() => { if (!open) { setQuery(value || ''); queryRef.current = value || '' } }, [value, open])
 
   const filtered    = query ? options.filter(o => o.label.toLowerCase().includes(query.toLowerCase())) : options
-  const exactMatch   = options.some(o => o.value.toLowerCase() === query.trim().toLowerCase())
-  const showAddNew   = allowFreeText && query.trim() && !exactMatch
 
   function commit(val) {
+    pickedRef.current = true
+    queryRef.current = val
     onChange(val)
     setQuery(val)
     setOpen(false)
+  }
+
+  function leave() {
+    setOpen(false)
+    if (pickedRef.current) { pickedRef.current = false; return }
+    const typed = queryRef.current.trim()
+    if (allowFreeText) {
+      const match = options.find(o => o.value.toLowerCase() === typed.toLowerCase())
+      const kept = match ? match.value : typed
+      if (kept !== (value || '')) onChange(kept)
+    }
+    else setQuery(value || '')
   }
 
   return (
@@ -114,22 +130,20 @@ function SearchableSelect({ value, onChange, options, placeholder, classes, allo
         value={query}
         placeholder={placeholder}
         onFocus={() => setOpen(true)}
-        onChange={e => { setQuery(e.target.value); setOpen(true) }}
-        onBlur={() => setTimeout(() => { setOpen(false); setQuery(value || '') }, 150)}
+        onChange={e => { setQuery(e.target.value); queryRef.current = e.target.value; setOpen(true) }}
+        onBlur={() => setTimeout(leave, 150)}
       />
-      {open && (
+      {open && filtered.length > 0 && (
         <div className={classes.dropdown}>
           {filtered.map(o => (
             <div key={o.value} className={classes.dropdownItem} onMouseDown={() => commit(o.value)}>{o.label}</div>
           ))}
-          {filtered.length === 0 && !showAddNew && <div className={classes.empty}>No matches</div>}
-          {showAddNew && (
-            <div className={classes.addNewItem} onMouseDown={() => commit(query.trim())}>
-              + Add new: "{query.trim()}"
-            </div>
-          )}
         </div>
       )}
+      {open && filtered.length === 0 && !allowFreeText && (
+        <div className={classes.dropdown}><div className={classes.empty}>No matches</div></div>
+      )}
+      {allowFreeText && !open && notInCatalog(value, options) && <p className="vd-hint">Not in catalog</p>}
     </div>
   )
 }

@@ -25,3 +25,20 @@ describe('PDF review systems', () => {
     expect(m.emptySystem()).toEqual(EMPTY)
   })
 })
+
+// Equipment not in the catalog (LOBBY-CALL-INTAKE-SPEC, 2026-12-10).
+describe('notInCatalog', () => {
+  let m
+  beforeAll(async () => { m = await import('../frontend/dispatch/src/lib/review-systems.mjs') })
+  const options = [{ value: 'ML17KC2-060', label: 'Lennox ML17KC2-060' }]
+
+  it('flags a typed model that matches no catalog model', () => {
+    expect(m.notInCatalog('XR13-036', options)).toBe(true)
+  })
+
+  it('does not flag a catalog model (any case) or an empty field', () => {
+    expect(m.notInCatalog(' ml17kc2-060 ', options)).toBe(false)
+    expect(m.notInCatalog('', options)).toBe(false)
+    expect(m.notInCatalog(undefined, options)).toBe(false)
+  })
+})
