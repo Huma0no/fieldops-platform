@@ -264,7 +264,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 ## Field test findings — Day 12 (2026-12-10)
 
-**New field failure: the count restarts. Pilot count: 0 of 5.** The pilot runs `0bf7e02` since 2026-12-10 08:15 (Camera / Choose file, location note).
+**No severe failures** (severity rule, 2026-12-10): D12-01 is a platform limitation; D12-02..04 are minor and fixed. **Pilot count: 2 of 5.** The pilot ran `0bf7e02` from 2026-12-10 08:15 (Camera / Choose file, location note).
 
 | ID | Finding | Priority | Status | Reference |
 |---|---|---|---|---|
@@ -272,6 +272,10 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 | D12-02 | Dispatch Corrections, device QA (Kristo, 2026-12-10): no way to add an item. Choosing an item or "Other" worked with the existing lines as they were, so a new item could only take a line's place. **Clarified (Kristo, 2026-12-11):** replacing and removing lines always worked correctly. Correction `4430fd2d` (Dec 9, "Removed Weight-In-Data. Added EEV Wire.") was intentional. The only gap was the missing "Add item". **Fixed:** an explicit **Add item** (catalog item, or "Other" / "Other Fix" with name + price); choosing alone adds nothing (`98207c9`). "Cancel correction" added next to Apply (`fbd9dff`). Count unchanged. | High | 🟢 Fixed 2026-12-11; device QA passed (Corrections "Other") | `shared/CORRECTIONS.md`, `tests/correction-add-item.test.js` |
 | D12-03 | Dispatch Reports printed only one page. **Cause:** the shell's screen rules (fixed height, clipped well) came after the print block in `dispatch.css` and won. **Fixed with the redesign:** two on-demand reports (Accessories & thermostats with a summary; Refrigerant by type with a live checked total), each printed alone, clean and on every page (`3dc1288`). | Medium | 🟢 Fixed 2026-12-11; device QA passed (redesign); 2.1 changes (`5438f60`, `56b78c8`) pending | `dispatch/REPORTS-SPEC.md` 2.1, `tests/reports.test.js`, `tests/usage-reports.test.js` |
 | D12-04 | Offline messages (offline rule): day share and server downloads already say "Needs connection". The Company form opened the browser's offline page. **Fixed:** with no connection it says "Needs connection — the Company form is online." (`824b384`). FieldOps Download is the photo ZIP only since 2026-12-11 (`92f7e81`). | Low | 🟢 Fixed 2026-12-11; device QA passed (Company form offline) | `fieldops/REPORTS-SPEC.md` |
+
+## Field test findings — Day 13 (2026-12-11)
+
+**No new failures** (Kristo's field report). **Pilot count: 3 of 5.**
 
 ## Investigation findings (2026-12-09)
 
@@ -338,6 +342,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 34. "Not in catalog" while typing (Kristo, 2026-12-11): the intake equipment hint shows as the model is typed, not only after leaving the field. Not specified.
 35. ~~Accessory report scope~~ **Built 2026-12-11** (`5438f60`, Kristo moved it forward): restock lists thermostats, tech-supplied accessories and "Other" (`dispatch/REPORTS-SPEC.md` 2.1, `shared/CATALOG.md` 1.4).
 36. Refrigerant auto-restock R-07 (Kristo, 2026-12-11): a technician's refrigerant tank (19.5–20 lb) restocks automatically from the Adjusted oz used. Spec pending.
+37. **Open, scheduled (planner, 2026-12-11): report text line order.** The report text reads a visit's lines without a fixed order (`src/services/report.js`, the `visit_items` query near line 236), so thermostat order can vary; this makes `tests/service-per-system.test.js` ("two thermostat models") flaky. Decided: order by category, then name. Own commit **after Thu 2026-12-17**.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
