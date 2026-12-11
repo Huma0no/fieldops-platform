@@ -6,7 +6,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { api } from '@shared/api.js'
-import { openCorrectionFor } from '../lib/corrections.mjs'
+import { openCorrectionFor, correctionItemToAdd } from '../lib/corrections.mjs'
 
 const STATUS_LABEL = {
   open:    { text: 'Open',    variant: ' solid' },
@@ -171,11 +171,14 @@ function CorrectionDetail ({ correction, onBack }) {
     setItems(current => current.map(item => item.key === key ? { ...item, ...patch } : item))
     setDirty(current => ({ ...current, items: true }))
   }
-  function addItem (itemName) {
-    const entry = catalog.items.find(item => item.item_name === itemName)
-    if (!entry || (items.some(item => item.itemName === itemName) && !REPEATABLE_ITEMS.has(itemName))) return
-    setItems(current => [...current, { key: nextItemKey(), itemName, category: entry.category, quantity: 1, price: entry.default_price ?? 0, description: '' }])
+  const [newItem, setNewItem] = useState({ itemName: '', name: '', price: '' })
+  const newEntry = catalog.items.find(item => item.item_name === newItem.itemName)
+  const newLine = correctionItemToAdd(newEntry, newItem)
+  function addItem () {
+    if (!newLine || (items.some(item => item.itemName === newLine.itemName) && !REPEATABLE_ITEMS.has(newLine.itemName))) return
+    setItems(current => [...current, { key: nextItemKey(), ...newLine }])
     setDirty(current => ({ ...current, items: true }))
+    setNewItem({ itemName: '', name: '', price: '' })
   }
   function updateJob (field, value) {
     setJobContext(current => ({ ...current, [field]: value }))
@@ -355,11 +358,14 @@ function CorrectionDetail ({ correction, onBack }) {
         {isOpen && <div style={styles.section}>
           <h4 className="vd-sub">Accessories and fixes</h4>
           <div className="vd-form-grid">
-            <label style={{ gridColumn: '1 / -1' }}>Add catalog item
-              <select className="vd-input sm" defaultValue="" onChange={e => { addItem(e.target.value); e.target.value = '' }}>
+            <label style={{ gridColumn: '1 / -1' }}>New item
+              <select className="vd-input sm" value={newItem.itemName} onChange={e => setNewItem({ itemName: e.target.value, name: '', price: '' })}>
                 <option value="">Select…</option>{selectableItems.filter(item => REPEATABLE_ITEMS.has(item.item_name) || !items.some(selected => selected.itemName === item.item_name)).map(item => <option key={item.item_name} value={item.item_name}>{item.category === 'fix' ? 'Fix — ' : 'Accessory — '}{item.item_name}</option>)}
               </select>
             </label>
+            {REPEATABLE_ITEMS.has(newItem.itemName) && <label>Name (required)<input className="vd-input sm" value={newItem.name} onChange={e => setNewItem(current => ({ ...current, name: e.target.value }))} /></label>}
+            {newEntry?.custom_price && <label>Price<input className="vd-input sm" type="number" min="0" step="0.01" placeholder={REPEATABLE_ITEMS.has(newItem.itemName) ? 'blank = $0' : ''} value={newItem.price} onChange={e => setNewItem(current => ({ ...current, price: e.target.value }))} /></label>}
+            <div style={{ gridColumn: '1 / -1' }}><button type="button" className="vd-key sm" disabled={!newLine} onClick={addItem}>Add item</button></div>
             {workItems.map(item => {
               const definition = catalog.items.find(entry => entry.item_name === item.itemName)
               const custom = definition?.custom_price
