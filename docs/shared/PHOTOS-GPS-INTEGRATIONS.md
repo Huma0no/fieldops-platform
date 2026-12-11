@@ -10,7 +10,7 @@ Cross-app infrastructure: photo capture and storage, GPS/EXIF requirements, and 
 
 ## Photo capture (FieldOps)
 
-- **Camera or Choose file (Kristo, 2026-12-09):** every photo button offers **Camera** (the phone camera, as before) and **Choose file** (the file picker, any file type). Choose file is for photos already taken with the phone's own camera: Android's photo picker strips EXIF GPS, the file picker keeps it (tested on Kristo's Android Chrome). A chosen file that is not an image is refused with a message and nothing is kept.
+- **Camera or Choose file (Kristo, 2026-12-09):** every photo button offers **Camera** (the phone camera) and **Choose file** (the file picker, any file type). A chosen file that is not an image is refused with a message and nothing is kept. The photo's own EXIF GPS is not read (see Call location below).
 - Compressed client-side after local capture and before upload — target 300kb–1MB.
 - Photos captured during the visit are durable local evidence while the technician works: each one is saved on the phone (IndexedDB) the moment it is taken, with its evidence reference in the Local Visit Draft. They survive FieldOps close/reopen and connectivity loss.
 - Upload (decided 2026-11-17, replaces the earlier one-ZIP-per-visit design): each photo uploads on its own whenever the server is reachable — on app start, on reconnect, right after capture, and every minute while photos are waiting and the device is online — before or after its Report. The phone's photo id makes a retried upload store the photo once. A photo is marked sent only after the server stored it, and its local copy stays on the phone 7 more days (offline download), then is deleted; a rejected photo stays on the phone (no UI for it yet, QA-TRACKER P-04).
@@ -22,10 +22,13 @@ Cross-app infrastructure: photo capture and storage, GPS/EXIF requirements, and 
 ## GPS / EXIF requirement
 
 - Required (hard requirement) on exactly two photos per system: **Scale** (jug-after-charge) and **Fan Speed** (fan-speed-setting) — because The Company's Google Form only accepts photo uploads and needs the location embedded in-file (EXIF), not as separate metadata.
-- **Never blocks (Kristo, 2026-11-17):** the GPS comes from the photo's EXIF, else the phone's location; with neither, the photo is kept and the Report carries a "photo without location" warning (`/docs/fieldops/workspace/WEIGHIN-SPEC.md`). Before this, a SCALE/FAN photo taken with no EXIF GPS and no stored phone location disabled Confirm & send until the Workspace was reopened.
-- All other photos: no GPS needed.
-- Source of the coordinates, in this order (2026-12-09): (a) the EXIF GPS of the original file, read on the phone before compression by the EXIF library bundled with the PWA (`frontend/pwa/src/vendor/exifr-lite.mjs`, exifr 7.1.3, precached by the service worker, no remote code, works offline); (b) else the phone's location read when the photo is added (no earlier stored reading is used); (c) else none, a warning as above. The server's embedding on upload is unchanged.
-- Each SCALE/FAN photo shows where its location came from: **Location: from photo**, **Location: from phone — upload while at the job site**, or **Location: missing**.
+- **Never blocks (Kristo, 2026-11-17):** with no location, the photo is kept and the Report carries a "photo without location" warning (`/docs/fieldops/workspace/WEIGHIN-SPEC.md`).
+- All other photos need no GPS; they record the same location, which the server does not embed.
+- **Call location (redesign 2026-12-10, replaces the EXIF-first order of 2026-12-09):** each visit stores one location: lat, lon and the time it was captured (`DATA_MODEL.md`, visits). It is captured on the phone at **Start Report** when the call has none (never replaced there; Start waits at most ~8 s for it and proceeds without one), or with **Mark location** / **Mark again** on the My Calls card (`/docs/fieldops/MY-CALLS-SPEC.md`). It is saved in the Local Visit Draft at once, offline included, and sent to the server when it answers.
+- Source of a photo's coordinates, in this order: (a) the call location; (b) else the phone's location read when the photo is added (a fresh reading, no earlier stored one); (c) else none, a warning as above.
+- Each photo shows where its location came from, and the note opens the point in Google Maps when it has one: **Location: from call · lat, lon · time**, **Location: from phone — upload while at the job site**, or **Location: missing**.
+- **Server:** embedding on upload is unchanged; a SCALE/FAN upload that arrives without coordinates is embedded with the visit's stored location when it has one.
+- **Platform limitation (D12-01, 2026-12-10):** on Android, Chrome receives camera photos with their GPS removed (location redaction; the GPS tags are present with every value zero), so FieldOps cannot read a photo's own location. A native Android wrapper that could read it is second round.
 - Multi-system visits: N systems = N Scale/Fan Speed submissions, each disambiguated with a "– System N" suffix.
 - Permission flow: requested on first load with a pre-prompt explaining why; on denial, retryable. Missing required evidence never blocks submission or its ACK (Kristo, 2026-11-17; see "Never blocks" above).
 

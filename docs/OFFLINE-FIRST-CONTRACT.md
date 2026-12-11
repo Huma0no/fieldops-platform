@@ -29,7 +29,8 @@ The assigned visit download creates or refreshes a durable local working copy. I
 - service and modifiers;
 - thermostat and item selections, including quantity, `Other` / `Other Fix` description, and resolved prices;
 - Weight-In-Data item state and Weigh-In measurement records;
-- notes, checklist answers, photo/evidence references, cancel/origin state, resolved total, and catalog references needed for valid local work.
+- notes, checklist answers, photo/evidence references, cancel/origin state, resolved total, and catalog references needed for valid local work;
+- the call location (lat, lon, captured time). One captured on the phone is saved here at once and sent when the server answers (on reconnect, app start or a successful sync poll, like a pending Start); a Start capture is applied only if the call still has none on the server, while Mark again replaces it (2026-12-10).
 
 The draft must survive navigation, refresh, app close/reopen, and a temporary connectivity loss. This is a behavioral requirement, not a required local database schema.
 

@@ -333,6 +333,9 @@ A service call to an address on a specific date, executed by a specific technici
 | total_price | real | Resolved server total for the visit once accepted/finalized. A Local Visit Draft carries its resolved working total before delivery; the server value becomes shared operational truth after ACK. See `OFFLINE-FIRST-CONTRACT.md`. |
 | created_at | text | ISO 8601 |
 | completed_at | text | ISO 8601 — null until completed |
+| location_lat | double precision | Call location latitude, captured on the phone (Start Report or Mark location); null until captured (migration 041, 2026-12-10) |
+| location_lon | double precision | Call location longitude |
+| location_captured_at | text | ISO 8601 — when the phone captured the location |
 
 **Status values:**
 - `pending_review` — confirmed by dispatcher from PDF batch, not yet visible to technicians

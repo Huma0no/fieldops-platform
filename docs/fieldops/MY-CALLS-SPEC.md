@@ -1,7 +1,7 @@
 # My Calls
 
-**Version:** 1.1
-**Date:** 2026-11-19
+**Version:** 1.2
+**Date:** 2026-12-10 (1.2: location row, Start captures the call location)
 **Status:** Closed — built, neomorphic style applied
 
 ## Purpose
@@ -13,6 +13,11 @@ A call leaves the list as soon as its Report is generated, including while the R
 ## Collapsed card
 
 Minimal: address, subdivision, builder, and a Navigate button only. No delete/edit. No explicit expand control — tapping anywhere except Navigate expands the card. Navigate opens maps (`https://maps.google.com/maps?q={encoded_address}`) in a new tab.
+
+**Location row (Kristo, 2026-12-10; authorized change to this closed section, limited to this row):** under **Subdivision · Builder**, one row, the whole row a 44 px tap target, with a ⌖ crosshair icon (not a pin or arrow). Navigate is unchanged. Strings in English and Spanish (shared i18n).
+- No location: **⌖ Mark location**, in the warning color. One tap captures the phone's location for the call.
+- Saved: **⌖ Location 9:14 am · map**. A tap opens a choice: **View in Maps** (`https://www.google.com/maps?q={lat},{lon}`, 5 decimals), **Mark again** (captures and replaces), **Cancel**.
+- While capturing the row reads "Locating…"; with no reading within ~8 s it says so and nothing is saved. Offline, the location is saved in the Local Visit Draft and sent when the server answers (`/docs/shared/PHOTOS-GPS-INTEGRATIONS.md`, Call location).
 
 The line under the address reads **Subdivision · Builder**. The work type is not on the collapsed card; it opens the expanded card (Kristo, 2026-11-25). Cards are ordered deferred first, then by scheduled time; a call without a time goes last.
 
@@ -33,5 +38,7 @@ Collapsed by default, at the foot of the card list. Aggregates thermostats + acc
 ## Start Report
 
 When the server refuses Start (for example the call is already finished), the card shows the server's reason and the list refreshes, so a stale card leaves it (Day 3). An offline Start still works from the downloaded draft.
+
+Start captures the call location when the call has none, and never replaces one; it waits at most ~8 s for it and proceeds without one (2026-12-10).
 
 Launches Workspace for that visit (navigates away from My Calls — see `/docs/fieldops/NAVIGATION.md`). Assignment and Lobby claim remain shared online lifecycle actions. Once an assigned visit has been downloaded locally, the technician can open and work it offline; FieldOps must not imply that an offline technician can claim a new Lobby call. See `/docs/OFFLINE-FIRST-CONTRACT.md`.

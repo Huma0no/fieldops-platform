@@ -34,7 +34,7 @@ One row: **Lineset ft** · **Manufacturer** · **Factory length**.
 - **Subcooling °F** = Condenser Sat − Liquid Temp (computed, read-only).
 - **OEM SC Goal °F** — numeric field, see below.
 - **SC Deviation °F** = Subcooling − OEM SC Goal (computed, read-only).
-- **Scale photo** — **Camera** or **Choose file**; carries GPS (the original file's EXIF, else the phone's location when the photo is added), see `/docs/shared/PHOTOS-GPS-INTEGRATIONS.md`; without one it is a warning, never a block. The button shows the location's source: from photo, from phone (upload while at the job site), or missing (2026-12-09).
+- **Scale photo** — **Camera** or **Choose file**; carries GPS (the call location, else the phone's location when the photo is added), see `/docs/shared/PHOTOS-GPS-INTEGRATIONS.md`; without one it is a warning, never a block. Under the button, the location's source: from call (with the point and time; tap for Maps), from phone (upload while at the job site), or missing (2026-12-10).
 - **Fan Speed photo** — same as Scale.
 
 ## Typed numbers: one decimal (2026-11-23)
