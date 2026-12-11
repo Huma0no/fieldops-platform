@@ -515,6 +515,7 @@ export function createLocalVisitDraft (detail, { catalogVersion = null, now = ne
     hasMultipleSystems: detail.hasMultipleSystems ?? false,
     isDeferred: detail.isDeferred ?? false,
     systems: detail.systems ?? [],
+    location: detail.location ?? null,
 
     _service: serviceStateFromRows(detail.services ?? [], systemNumbersOf(detail)),
     _items: itemsFromDetail(detail.items),

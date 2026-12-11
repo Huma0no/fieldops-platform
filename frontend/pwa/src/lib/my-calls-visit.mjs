@@ -71,6 +71,12 @@ export function withPendingStarts (visits = [], startedIds = []) {
 // Load Sheet Summary: thermostats + accessories across the listed calls, from
 // each call's current items — its Local Visit Draft when the phone has one
 // (quantities changed in FieldOps), else the items loaded from the server.
+// A location captured on this phone may not have reached the server yet.
+export function withDraftLocations (visits = [], drafts = []) {
+  const byId = new Map(drafts.filter(draft => draft.location).map(draft => [draft.id, draft.location]))
+  return visits.map(visit => (byId.has(visit.id) ? { ...visit, location: byId.get(visit.id) } : visit))
+}
+
 export function loadSheetSummary (visits = [], drafts = []) {
   const draftItems = new Map(drafts.map(draft => [draft.id, draft._items]))
   const totals = new Map()

@@ -10,12 +10,14 @@ import {
   stopCompletionSubmissionRetry,
 } from './completion-submission.mjs'
 import { startPendingStartRetry } from './pending-starts.mjs'
+import { startPendingLocationRetry } from './call-location.mjs'
 import { startPhotoUploadRetry } from './photo-upload.mjs'
 
 // Compatibility export for the application bootstrap. Completion retries are
 // event-driven (boot and connectivity return), never a polling loop.
 export function startQueueRetry () {
   startPendingStartRetry()
+  startPendingLocationRetry()
   startPhotoUploadRetry()
   startCompletionSubmissionRetry()
 }

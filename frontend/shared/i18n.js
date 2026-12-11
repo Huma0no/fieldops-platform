@@ -78,6 +78,13 @@ const STRINGS = {
     'guided.call.offline': 'This call has no details on this device. Connect, or choose None.',
     'guided.backToWorkspace': 'Back to Workspace',
     'settings.language': 'Language',
+    'myCalls.location.mark': '⌖ Mark location',
+    'myCalls.location.saved': '⌖ Location {time} · map',
+    'myCalls.location.locating': '⌖ Locating…',
+    'myCalls.location.failed': '⌖ No location — tap to try again',
+    'myCalls.location.view': 'View in Maps',
+    'myCalls.location.again': 'Mark again',
+    'myCalls.location.cancel': 'Cancel',
   },
   es: {
     'guided.title': 'Guided',
@@ -149,6 +156,13 @@ const STRINGS = {
     'guided.call.offline': 'Esta llamada no tiene detalles en este dispositivo. Conéctate o elige Ninguna.',
     'guided.backToWorkspace': 'Volver al Workspace',
     'settings.language': 'Idioma',
+    'myCalls.location.mark': '⌖ Marcar ubicación',
+    'myCalls.location.saved': '⌖ Ubicación {time} · mapa',
+    'myCalls.location.locating': '⌖ Ubicando…',
+    'myCalls.location.failed': '⌖ Sin ubicación — toca para reintentar',
+    'myCalls.location.view': 'Ver en Maps',
+    'myCalls.location.again': 'Marcar de nuevo',
+    'myCalls.location.cancel': 'Cancelar',
   },
 }
 

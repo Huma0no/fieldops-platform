@@ -18,7 +18,7 @@ import { startSync, forceSync }         from '../lib/sync.js'
 import { NotificationBell, notificationStyles } from '../components/notifications.js'
 import { cacheMyCallsVisits, getActiveTechnicianId, getAllCompletionSubmissions, getAllLocalVisitDrafts, getCachedMyCallsVisits, getCatalog, getLocalVisitDraft, saveLocalVisitDraft } from '../lib/db.js'
 import { confirmedLocalCancelVisitIds, createLocalVisitDraft } from '../lib/workspace-visit.mjs'
-import { localMyCallsVisits, myCallsList, loadSheetSummary, shouldShowMyCallsLoadError, sortMyCalls, withPendingStarts } from '../lib/my-calls-visit.mjs'
+import { localMyCallsVisits, myCallsList, loadSheetSummary, shouldShowMyCallsLoadError, sortMyCalls, withDraftLocations, withPendingStarts } from '../lib/my-calls-visit.mjs'
 import { readPendingStarts } from '../lib/pending-starts.mjs'
 
 // ── Styles (injected once) ─────────────────────────────────
@@ -107,7 +107,7 @@ export default function mount (appEl) {
 // previous list kept finished calls whose Report was already delivered.
 function composeVisits () {
   visits = withPendingStarts(
-    myCallsList({ serverVisits, localVisits, completionSubmissions }),
+    withDraftLocations(myCallsList({ serverVisits, localVisits, completionSubmissions }), localDrafts),
     readPendingStarts(localStorage, getActiveTechnicianId())
   )
 }

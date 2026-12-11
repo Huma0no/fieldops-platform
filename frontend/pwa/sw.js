@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-4618440cdcce'
+const SHELL_CACHE  = 'fieldops-shell-494528ff41e7'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -44,6 +44,7 @@ const SHELL_ASSETS = [
   '/src/lib/pending-starts.mjs',
   '/src/lib/photo-upload.mjs',
   '/src/lib/photo-location.mjs',
+  '/src/lib/call-location.mjs',
   '/src/lib/report-download.mjs',
   '/src/lib/receipt.mjs',
   '/src/lib/zip.mjs',

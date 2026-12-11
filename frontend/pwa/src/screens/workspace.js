@@ -16,7 +16,7 @@
 import { api }        from '../../../shared/api.js'
 import { priceVisit } from '../../../shared/pricing.mjs'
 import { keepPhoto, uploadPendingPhotos } from '../lib/photo-upload.mjs'
-import { isImageFile, photoLocation, photoLocationNote } from '../lib/photo-location.mjs'
+import { isImageFile, mapsUrl, photoLocation, photoLocationNote, readPhonePosition } from '../lib/photo-location.mjs'
 import { deleteLocalPhotos, getActiveTechnicianId, getCatalog, getLocalVisitDraft, saveLocalVisitDraft } from '../lib/db.js'
 import { createCompletionSnapshot, createPendingCompletionSubmission, deliverWithoutBlocking } from '../lib/completion-submission.mjs'
 import { isCancelJustificationMissing } from '../lib/cancel-justification.mjs'
@@ -1676,12 +1676,12 @@ function buildWeighInPanel (systemNum) {
   panel.appendChild(photoSep)
   const photoGrid = document.createElement('div'); photoGrid.className='ws-btn-grid'
   ;['SCALE', 'FAN'].forEach(tag => {
+    const cell = document.createElement('div'); cell.className='ws-photo-cell'
     const btn = document.createElement('button'); btn.className='ws-item-btn'; btn.textContent=tag
     if (visit._weighInPhotos?.[`${systemNum}-${tag}`]) btn.classList.add('ws-item-btn--active')
-    const last = [...(visit.evidenceRefs ?? [])].reverse().find(ref => ref.tag === tag && Number(ref.systemNumber) === Number(systemNum))
-    showPhotoLocationNote(btn, last?.locationSource ?? (last?.noLocation ? 'missing' : null))
     btn.addEventListener('click', () => captureWeighInPhoto(tag, systemNum, btn))
-    photoGrid.appendChild(btn)
+    cell.append(btn, buildPhotoNote(lastPhotoRef(tag, systemNum)))
+    photoGrid.appendChild(cell)
   })
   panel.appendChild(photoGrid)
 
@@ -1691,7 +1691,7 @@ function buildWeighInPanel (systemNum) {
 function captureWeighInPhoto (tag, systemNum, btn) {
   pickPhoto(`${tag} photo`, async (file) => {
     btn.classList.add('ws-item-btn--active')
-    const coords = await photoGps(tag, file)
+    const coords = await locateNewPhoto()
     const compressed = await compressImage(file)
     const category = tag === 'SCALE' ? 'weigh_in_scale' : 'fan_speed'
     try {
@@ -1700,8 +1700,9 @@ function captureWeighInPhoto (tag, systemNum, btn) {
         blob: compressed, fileName: file.name, tag, category, systemNumber: Number(systemNum),
         street: visit.address?.street, lat: coords?.lat ?? null, lon: coords?.lon ?? null,
       })
-      visit.evidenceRefs = [...(visit.evidenceRefs ?? []), coords ? { ...ref, locationSource: coords.source } : { ...ref, noLocation: true }]
-      showPhotoLocationNote(btn, coords?.source ?? 'missing')
+      const located = withPhotoLocation(ref, coords)
+      visit.evidenceRefs = [...(visit.evidenceRefs ?? []), located]
+      btn.nextElementSibling?.replaceWith(buildPhotoNote(located))
       visit._photoCount = (visit._photoCount ?? 0) + 1
       visit._weighInPhotos = visit._weighInPhotos ?? {}
       visit._weighInPhotos[`${systemNum}-${tag}`] = true
@@ -1711,13 +1712,33 @@ function captureWeighInPhoto (tag, systemNum, btn) {
   })
 }
 
-// The source of a SCALE/FAN photo's location, under its button.
-function showPhotoLocationNote (btn, source) {
-  btn.querySelector('.ws-photo-loc')?.remove()
-  const text = photoLocationNote(source)
-  if (!text) return
-  const note = document.createElement('span'); note.className = 'ws-photo-loc'; note.textContent = text
-  btn.appendChild(note)
+// Photo location (PHOTOS-GPS-INTEGRATIONS.md, Call location): the call
+// location, else the phone's location now, else none (a warning, never a block).
+function locateNewPhoto () {
+  return photoLocation({ callLocation: visit.location, phonePosition: () => (gps.denied ? null : readPhonePosition()) })
+}
+
+function withPhotoLocation (ref, location) {
+  return location ? { ...ref, location } : { ...ref, noLocation: true }
+}
+
+function lastPhotoRef (tag, systemNum = null) {
+  return [...(visit.evidenceRefs ?? [])].reverse()
+    .find(ref => ref.tag === tag && (systemNum == null || Number(ref.systemNumber) === Number(systemNum)))
+}
+
+// Where the photo's location came from; a note with a point opens Maps.
+function buildPhotoNote (ref) {
+  const location = ref?.location ?? (ref?.noLocation ? { source: 'missing' } : null)
+  const hasPoint = location?.lat != null && location?.lon != null
+  const note = document.createElement(hasPoint ? 'button' : 'span')
+  note.className = 'ws-photo-loc'
+  note.textContent = photoLocationNote(location)
+  if (hasPoint) {
+    note.type = 'button'
+    note.addEventListener('click', e => { e.stopPropagation(); window.open(mapsUrl(location), '_blank') })
+  }
+  return note
 }
 
 // Every photo button: Camera, or Choose file (the file picker keeps EXIF GPS,
@@ -1796,21 +1817,24 @@ function buildChecklistItemRow (item) {
     const count = visit._checklistPhotoCounts?.[item.key] ?? 0
     photoBtn.textContent = count > 0 ? `📷 ${count} photo${count !== 1 ? 's' : ''}` : '📷 Add photo'
     photoBtn.addEventListener('click', () => captureStartupItemPhoto(item.key, photoBtn))
-    photoRow.appendChild(photoBtn); wrap.appendChild(photoRow)
+    photoRow.append(photoBtn, buildPhotoNote(lastPhotoRef(item.key.toUpperCase()))); wrap.appendChild(photoRow)
   }
   return wrap
 }
 
 function captureStartupItemPhoto (itemKey, btn) {
   pickPhoto('Add photo', async (file) => {
+    const coords = await locateNewPhoto()
     const compressed = await compressImage(file)
     try {
       const ref = await keepPhoto({
         visitId: visit.id, technicianId: getActiveTechnicianId() ?? visit.technicianId,
         blob: compressed, fileName: file.name, tag: itemKey.toUpperCase(), category: 'site_evidence',
-        street: visit.address?.street,
+        street: visit.address?.street, lat: coords?.lat ?? null, lon: coords?.lon ?? null,
       })
-      visit.evidenceRefs = [...(visit.evidenceRefs ?? []), ref]
+      const located = withPhotoLocation(ref, coords)
+      visit.evidenceRefs = [...(visit.evidenceRefs ?? []), located]
+      btn.nextElementSibling?.replaceWith(buildPhotoNote(located))
       visit._checklistPhotoCounts = visit._checklistPhotoCounts ?? {}
       visit._checklistPhotoCounts[itemKey] = (visit._checklistPhotoCounts[itemKey] ?? 0) + 1
       visit._photoCount = (visit._photoCount ?? 0) + 1
@@ -1864,24 +1888,6 @@ async function compressImage (file, maxPx=1600, quality=0.8) {
     }
     img.onerror = () => resolve(file); img.src = url
   })
-}
-
-// SCALE and FAN photos carry GPS (embedded by the server on upload): the
-// original file's EXIF, else the phone's location now. Without either the
-// photo is kept and the Report warns "without location" — it never blocks.
-async function photoGps (tag, file) {
-  if (tag !== 'SCALE' && tag !== 'FAN') return null
-  return photoLocation(file, { phonePosition: currentPhonePosition })
-}
-
-// A fresh reading, not an earlier stored one; none when location was skipped.
-function currentPhonePosition () {
-  if (!navigator.geolocation || gps.denied) return null
-  return new Promise(resolve => navigator.geolocation.getCurrentPosition(
-    pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-    () => resolve(null),
-    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
-  ))
 }
 
 function loadGpsState () {
@@ -2174,7 +2180,10 @@ function injectStyles () {
   .ws-btn-grid{display:flex;flex-wrap:wrap;gap:8px;}
   .ws-btn-grid--modifiers{margin-top:-4px;}
   .ws-item-btn{flex:1;min-width:72px;padding:10px;border-radius:var(--fo-radius-sm);border:none;background:var(--fo-tile);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink);font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:500;cursor:pointer;text-align:center;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;}
-  .ws-photo-loc{font-size:var(--text-xs);font-weight:400;color:var(--fo-ink-soft);line-height:1.2;}
+  .ws-photo-cell{flex:1;min-width:72px;display:flex;flex-direction:column;gap:4px;}
+  .ws-photo-loc{padding:0;border:none;background:none;text-align:left;font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:400;color:var(--fo-ink-soft);line-height:1.3;}
+  .ws-photo-loc:empty{display:none;}
+  button.ws-photo-loc{min-height:32px;text-decoration:underline;cursor:pointer;}
   .ws-item-btn:disabled{opacity:.35;cursor:not-allowed;}
   .ws-item-btn--active{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);}
   .ws-item-btn--ac{box-shadow:var(--fo-shadow-inset),0 0 0 2px var(--fo-blue-glow);color:var(--fo-blue);}
@@ -2310,7 +2319,7 @@ function injectStyles () {
   .ws-check-btn--active{box-shadow:var(--fo-shadow-inset);}
   .ws-check-btns .ws-check-btn--active:first-child{color:var(--fo-ok);}
   .ws-check-btns .ws-check-btn--active:last-child{color:var(--fo-no);}
-  .ws-check-photo-row{padding-left:2px;}
+  .ws-check-photo-row{padding-left:2px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
   .ws-check-photo-btn{background:var(--fo-well);box-shadow:var(--fo-shadow-well);border:none;border-radius:var(--fo-radius-sm);color:var(--fo-no);font-size:var(--text-sm);padding:4px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .ws-cancel-mode-notice{font-size:var(--text-sm);line-height:1.5;color:var(--fo-ink-soft);text-align:center;padding:var(--space-5) var(--space-2);}
   ${cancelConfirmationStyles}
