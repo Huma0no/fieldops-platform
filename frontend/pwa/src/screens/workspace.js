@@ -40,12 +40,13 @@ import {
   migrateLegacyConfirmedCancelMode,
   missingServiceSystems,
   normalizeServiceState,
-  isUnpricedOther,
+  isNamelessOther,
   removeLocalVisitDraftItem,
   resetSystemService,
   serviceRowsFromState,
   serviceStateFromRows,
   setDriveRun,
+  readCustomPriceForm,
   setLocalVisitDraftItemPrice,
   setLocalVisitDraftItemQuantity,
   systemNumbersOf,
@@ -1256,12 +1257,12 @@ function buildCustomLine (line, locked) {
   }
   const right = document.createElement('div'); right.className = 'ws-chip-right'
   let price
-  if (isUnpricedOther(line)) {
-    // INV-02: an Other from Dispatch arrives at $0; the technician prices it
-    // here, replacing this line only (ACC-SPEC, Other from Dispatch).
+  if (isNamelessOther(line)) {
+    // A nameless Other (created before 2026-12-10): the technician names and
+    // prices it here, replacing this line only (ACC-SPEC, Other without a name).
     price = document.createElement('button'); price.type = 'button'
     price.className = 'ws-chip-price ws-chip-price--set'
-    price.textContent = '$ — set price'
+    price.textContent = 'Set name & price'
     price.disabled = locked
     price.addEventListener('click', () => openOtherPriceForm(line))
   } else {
@@ -1280,7 +1281,7 @@ function buildCustomLine (line, locked) {
   return row
 }
 
-// The description + $ form for an unpriced Other; ✓ replaces that line only.
+// The name + $ form for a nameless Other; ✓ replaces that line only.
 function openOtherPriceForm (line, then = () => {}) {
   const entry = catalogItems.find(item => item.item_name === line.item_name)
   showCustomPriceModal(entry ?? line, ({ price, description }) => {
@@ -1398,20 +1399,19 @@ function showCustomPriceModal (item, onConfirm) {
   let descriptionInput
   if (requiresDescription) {
     descriptionInput = document.createElement('input')
-    descriptionInput.type = 'text'; descriptionInput.placeholder = 'Enter description'; descriptionInput.className = 'ws-price-input'
+    descriptionInput.type = 'text'; descriptionInput.placeholder = 'Name (required)'; descriptionInput.className = 'ws-price-input'
     modal.appendChild(descriptionInput)
   }
   const input = document.createElement('input')
   input.type = 'number'; input.min = '0'; input.step = '0.01'
-  input.placeholder = 'Enter price'; input.className = 'ws-price-input'
+  input.placeholder = requiresDescription ? 'Price (blank = $0)' : 'Enter price'; input.className = 'ws-price-input'
   modal.appendChild(input)
   const actions = makeActions([
     { label: 'Cancel', cls: 'secondary', fn: () => overlay.remove() },
     { label: 'Add', cls: 'primary', fn: () => {
-      const price = parseFloat(input.value)
-      const description = descriptionInput?.value.trim()
-      if (isNaN(price) || price < 0 || (requiresDescription && !description)) return
-      overlay.remove(); onConfirm({ price, description })
+      const entry = readCustomPriceForm({ itemName: item.item_name, name: descriptionInput?.value, price: input.value })
+      if (!entry) return
+      overlay.remove(); onConfirm(entry)
     }},
   ])
   modal.appendChild(actions)
@@ -1958,18 +1958,18 @@ async function openGenerateModal () {
       return
     }
   }
-  const unpricedOther = (visit._items ?? []).find(isUnpricedOther)
-  if (unpricedOther) { showUnpricedOtherPrompt(unpricedOther); return }
+  const namelessOther = (visit._items ?? []).find(isNamelessOther)
+  if (namelessOther) { showNamelessOtherPrompt(namelessOther); return }
   openGenerateModalDirect().catch(err => console.error('Could not open the report review:', err))
 }
 
 // INV-02: an Other from Dispatch still at $0 has no description, which the
-// server rejects. Only Set price or Remove line; then Generate Report goes on.
-function showUnpricedOtherPrompt (line) {
+// server rejects. Only Set name & price or Remove line; then Generate Report goes on.
+function showNamelessOtherPrompt (line) {
   const overlay = makeOverlay()
-  const modal = makeModal('Other without a price')
+  const modal = makeModal('Other without a name')
   const note = document.createElement('p'); note.className = 'ws-modal-note'
-  note.textContent = 'An "Other" from Dispatch has no description or price. Set its price, or remove the line, to generate this report.'
+  note.textContent = 'An "Other" on this call has no name. Set its name and price, or remove the line, to generate this report.'
   const resume = () => { openGenerateModal().catch(err => console.error('Could not open the report review:', err)) }
   modal.appendChild(note)
   modal.appendChild(makeActions([
@@ -1979,7 +1979,7 @@ function showUnpricedOtherPrompt (line) {
       afterItemChange(sectionIdForCategory(line.category))
       resume()
     } },
-    { label: 'Set price', cls: 'primary', fn: () => { overlay.remove(); openOtherPriceForm(line, resume) } },
+    { label: 'Set name & price', cls: 'primary', fn: () => { overlay.remove(); openOtherPriceForm(line, resume) } },
   ]))
   overlay.appendChild(modal)
   document.getElementById('ws-screen')?.appendChild(overlay)

@@ -13,7 +13,7 @@ Third step of Workspace: fixes performed during the visit, feeding the running p
 Same layout and rules as Accessories (`/docs/fieldops/workspace/ACC-SPEC.md`): the template replaces the full grid; 3 columns, wide group tiles span 2; ordered by price high → low; tiles selected on this call always show; **+ Add** last.
 
 - **Template content:** pinned ("yours"), else the 4 most-used tiles from the technician's last 30 completed Reports ("suggested", topped up from the default), else the **default**: Pressure Test · Open eCoil · Leaks, then + Add.
-- **+Add sheet:** search, the full catalog with price and usage, **Add** (this call only), **★** (pin), **+ Other** (description + $ + ✓). Fix Others are added to this report only, are not tech supplied, and several can be added per visit.
+- **+Add sheet:** search, the full catalog with price and usage, **Add** (this call only), **★** (pin), **+ Other** (name, required + $, blank = $0 + ✓; `shared/CATALOG.md`, "Other"). Fix Others are added to this report only, are not tech supplied, and several can be added per visit.
 
 ## Sub-options
 

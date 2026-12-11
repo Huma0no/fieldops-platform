@@ -368,8 +368,9 @@ function CorrectionDetail ({ correction, onBack }) {
                 <strong style={styles.itemName}>{item.itemName}</strong> <button type="button" className="vd-key sm" onClick={() => { setItems(current => current.filter(selected => selected.key !== item.key)); setDirty(current => ({ ...current, items: true })) }}>Remove</button>
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))', gap:'8px', marginTop:'6px' }}>
                   <label>Quantity<input className="vd-input sm" type="number" min="1" value={item.quantity} onChange={e => updateItem(item.key, { quantity: Number(e.target.value) })} /></label>
+                  {needsDescription && <label>Name (required)<input className="vd-input sm" value={item.description ?? ''} onChange={e => updateItem(item.key, { description: e.target.value })} /></label>}
+                  {/* "Other": blank price = $0 (shared/CATALOG.md). */}
                   {custom && <label>Price<input className="vd-input sm" type="number" min="0" step="0.01" value={item.price} onChange={e => updateItem(item.key, { price: Number(e.target.value) })} /></label>}
-                  {needsDescription && <label>Description<input className="vd-input sm" value={item.description ?? ''} onChange={e => updateItem(item.key, { description: e.target.value })} /></label>}
                 </div>
               </div>
             })}

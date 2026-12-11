@@ -261,8 +261,8 @@ router.post('/visits/create-manual', requireRole('owner', 'dispatcher'), async (
       scheduledTime, workType, notes, systems, isPriority, contactName, contactPhone,
       thermostat, thermostatQty: thermostatQtyRaw, accessories: accessoriesRaw,
     } = req.body;
-    const accessories = typeof accessoriesRaw === 'string'
-      ? accessoriesRaw.split(',').map(s => s.trim()).filter(Boolean)
+    const accessories = Array.isArray(accessoriesRaw) ? accessoriesRaw
+      : typeof accessoriesRaw === 'string' ? accessoriesRaw.split(',').map(s => s.trim()).filter(Boolean)
       : [];
 
     await validateCatalogSelections(pool, { thermostat: thermostat || null, accessories });

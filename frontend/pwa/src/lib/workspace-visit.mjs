@@ -275,10 +275,23 @@ export function setLocalVisitDraftItemQuantity (draft, itemId, quantity) {
   return true
 }
 
-// INV-02: an "Other" from Dispatch intake arrives at $0 with no description;
-// the technician sets its price in the field (ACC-SPEC, Other from Dispatch).
-export function isUnpricedOther (item) {
-  return item?.item_name === 'Other' && Number(item.price ?? 0) === 0 && !item.description
+// An "Other" always has a name (shared/CATALOG.md, "Other"); a line created
+// before 2026-12-10 may have none and is named in the field (ACC-SPEC).
+export function isNamelessOther (item) {
+  return item?.item_name === 'Other' && !item.description
+}
+
+const NAMED_ITEMS = new Set(['Other', 'Other Fix'])
+
+// The name + $ form: "Other" / "Other Fix" need a name and take a blank price
+// as $0; any other custom-price item needs its price. Null when not valid.
+export function readCustomPriceForm ({ itemName, name, price }) {
+  const named = NAMED_ITEMS.has(itemName)
+  const description = named ? (name ?? '').trim() : undefined
+  const text = (price ?? '').trim()
+  const value = text === '' && named ? 0 : parseFloat(text)
+  if (Number.isNaN(value) || value < 0 || (named && !description)) return null
+  return { price: value, description }
 }
 
 // Replaces one line's price and description in place: the same line, same

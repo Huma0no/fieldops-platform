@@ -268,9 +268,9 @@ describe('POST /api/dispatch/batch/:batchId/call/:index/confirm', () => {
     ]);
   });
 
-  // INV-02: Call Intake has no price field; an "Other" is saved at $0 and the
-  // technician prices it in the field.
-  it('saves a custom-price "Other" with no catalog price at $0, in PDF review and Manual Entry (INV-02)', async () => {
+  // "Other" is never saved as plain "Other": it carries a name and a price,
+  // blank = $0 (shared/CATALOG.md, "Other"; 2026-12-10).
+  it('saves an "Other" with its name and price, in PDF review and Manual Entry', async () => {
     const { token } = await seedDispatcherWithToken();
     await pool.query(
       `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied, custom_price)
@@ -284,21 +284,51 @@ describe('POST /api/dispatch/batch/:batchId/call/:index/confirm', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({
         orderNumber: 'ORD-001', address: '6914 Papillon Ln', city: 'Houston', state: 'TX', zip: '77001',
-        workType: 'AC', preIdentifiedAccessories: ['Other'],
+        workType: 'AC', preIdentifiedAccessories: [{ itemName: 'Other', description: 'Thermostat adapter', price: 25 }],
       });
     const manual = await request(app)
       .post('/api/dispatch/visits/create-manual')
       .set('Authorization', `Bearer ${token}`)
-      .send({ address: '6916 Papillon Ln', city: 'Houston', state: 'TX', zip: '77001', workType: 'AC', accessories: 'Other' });
+      .send({ address: '6916 Papillon Ln', city: 'Houston', state: 'TX', zip: '77001', workType: 'AC',
+        accessories: [{ itemName: 'Other', description: 'Free adapter', price: '' }] });
 
+    const lines = [];
     for (const res of [pdf, manual]) {
       expect(statusAndBody(res)).toMatchObject({ status: 200 });
       const items = await pool.query(
         'SELECT item_name, quantity, price, description FROM visit_items WHERE visit_id = $1',
         [res.body.visitId]
       );
-      expect(items.rows).toEqual([{ item_name: 'Other', quantity: 1, price: 0, description: null }]);
+      lines.push(...items.rows);
     }
+    expect(lines).toEqual([
+      { item_name: 'Other', quantity: 1, price: 25, description: 'Thermostat adapter' },
+      { item_name: 'Other', quantity: 1, price: 0, description: 'Free adapter' },
+    ]);
+  });
+
+  it('refuses an "Other" without a name at intake', async () => {
+    const { token } = await seedDispatcherWithToken();
+    await pool.query(
+      `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied, custom_price)
+       VALUES ('Other', 'accessory', NULL, true, true)
+       ON CONFLICT (item_name) DO UPDATE SET default_price = NULL, custom_price = true`
+    );
+    const { batchId } = await parsePdf(token);
+    const pdf = await request(app)
+      .post(`/api/dispatch/batch/${batchId}/call/1/confirm`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ orderNumber: 'ORD-001', address: '6914 Papillon Ln', city: 'Houston', state: 'TX', zip: '77001',
+        workType: 'AC', preIdentifiedAccessories: ['Other'] });
+    const manual = await request(app)
+      .post('/api/dispatch/visits/create-manual')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ address: '6916 Papillon Ln', city: 'Houston', state: 'TX', zip: '77001', workType: 'AC',
+        accessories: [{ itemName: 'Other', description: '  ', price: 5 }] });
+    for (const res of [pdf, manual]) {
+      expect(statusAndBody(res)).toMatchObject({ status: 400, body: { error: 'Other needs a name' } });
+    }
+    expect((await pool.query("SELECT count(*)::int AS n FROM visit_items WHERE item_name = 'Other'")).rows[0].n).toBe(0);
   });
 
   it('saves systems entered in review for a call with no equipment line read (D9-01)', async () => {

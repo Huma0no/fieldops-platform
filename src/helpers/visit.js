@@ -8,11 +8,28 @@ class CatalogInputError extends Error {
   }
 }
 
+function inputError(message) {
+  return Object.assign(new Error(message), { status: 400 });
+}
+
+// An accessory is a catalog name, or { itemName, description, price }. "Other"
+// is never saved plain: it needs a name; its price may be 0, blank = $0
+// (CATALOG.md, "Other").
+function accessoryEntry(entry) {
+  const itemName = typeof entry === 'string' ? entry : entry?.itemName;
+  if (itemName !== 'Other') return { itemName };
+  const description = typeof entry?.description === 'string' ? entry.description.trim() : '';
+  if (!description) throw inputError('Other needs a name');
+  const price = entry.price == null || entry.price === '' ? 0 : Number(entry.price);
+  if (!Number.isFinite(price) || price < 0) throw inputError('Other price must be 0 or more');
+  return { itemName, description, price };
+}
+
 async function validateCatalogSelections(queryable, { thermostat, accessories }) {
-  const resolvedAccessories = Array.isArray(accessories) ? accessories : [];
+  const resolvedAccessories = (Array.isArray(accessories) ? accessories : []).map(accessoryEntry);
   const selections = [
     ...(thermostat ? [{ field: 'thermostat', itemName: thermostat, category: 'thermostat' }] : []),
-    ...resolvedAccessories.map((itemName) => ({ field: 'accessory', itemName, category: 'accessory' })),
+    ...resolvedAccessories.map(({ itemName }) => ({ field: 'accessory', itemName, category: 'accessory' })),
   ];
   const resolved = new Map();
 
@@ -78,15 +95,16 @@ async function createVisitWithSystems(pool, { addressId, batchId, orderNumber, s
     }
 
     // Starts at the system count only when the item multiplies (D10-01, CATALOG.md).
-    for (const itemName of resolvedAccessories) {
+    for (const { itemName, description = null, price } of resolvedAccessories) {
       const cat = resolved.get(`accessory:${itemName}`);
       await client.query(
-        `INSERT INTO visit_items (visit_id, item_name, category, quantity, price, tech_supplied)
-         VALUES ($1, $2, 'accessory', $3, $4, $5)`,
-        // Intake has no price field: an unpriced custom-price item ("Other")
-        // is saved at $0 and priced in the field (INV-02, CATALOG.md).
+        `INSERT INTO visit_items (visit_id, item_name, category, quantity, price, tech_supplied, description)
+         VALUES ($1, $2, 'accessory', $3, $4, $5, $6)`,
+        // "Other" brings its own price. Another unpriced custom-price item
+        // (e.g. "Out of town fee") is saved at $0 and priced in the field
+        // (INV-02, CATALOG.md).
         [visitId, itemName, cat.multiplies_by_system_count ? systemList.length : 1,
-         cat.default_price ?? (cat.custom_price ? 0 : null), cat.tech_supplied]
+         price ?? cat.default_price ?? (cat.custom_price ? 0 : null), cat.tech_supplied, description]
       );
     }
 

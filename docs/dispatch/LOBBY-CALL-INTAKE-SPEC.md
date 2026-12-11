@@ -93,7 +93,8 @@ Termostato y accesorios son campos respaldados por `catalog_items` en ambos modo
 - Intake manual y la revisión asistida por PDF aplican la misma regla. Si la extracción de PDF no reconoce un termostato o accesorio, ese texto permanece como contexto en `companyNotes`; no se convierte en un ítem seleccionable ni crea un catálogo nuevo.
 - Call Intake nunca crea, actualiza ni hace upsert de filas globales de catálogo. Cada `visit_item` debe referenciar una entrada de catálogo válida de la categoría correcta.
 - El backend rechaza un nombre desconocido o de categoría incorrecta con un error de cliente controlado; no debe dejar que la FK de `visit_items` produzca un error 500.
-- **Custom-price accessories (INV-02, Kristo, 2026-12-09):** Call Intake has no price field. A custom-price accessory with no catalog price ("Other") selected at intake is saved at $0, with no description; the technician sets the real price in the field (`fieldops/workspace/ACC-SPEC.md`, Other from Dispatch).
+- **Custom-price accessories (INV-02, Kristo, 2026-12-09):** a custom-price accessory with no catalog price other than "Other" (e.g. "Out of town fee") selected at intake is saved at $0; the technician sets the real price in the field.
+- **"Other" (Kristo, 2026-12-10, replaces the INV-02 nameless $0 "Other"):** choosing "Other" in Manual Entry or PDF review shows two fields, **Name** (required) and **Price** ($0 valid; blank = $0). Confirm without a name stops with "Other needs a name". The line is saved with that name and price (`shared/CATALOG.md`). One "Other" per call at intake; more are added in the Workspace.
 
 Esta regla se limita a Termostato y Accesorios, que son campos respaldados por catálogo. No cambia el texto libre de campos cuyo spec no los define como catálogo.
 

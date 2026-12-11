@@ -457,6 +457,24 @@ describe('PATCH /api/dispatch/corrections/:id/apply', () => {
     expect(rows.rows).toEqual([{ description: 'Clamp', price: 7 }, { description: 'Strap', price: 4 }]);
   });
 
+  it('applies an "Other Fix" at $0 with its name, and refuses one without a name (CATALOG.md, "Other")', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken();
+    const { visitId } = await seedCompletedVisit({ technicianId: tech.id });
+    const corrId = await seedOpenCorrection(visitId, tech.id);
+    await pool.query(`INSERT INTO catalog_items (item_name, category, default_price, tech_supplied, custom_price)
+                      VALUES ('Other Fix', 'fix', NULL, false, true) ON CONFLICT (item_name) DO NOTHING`);
+    const apply = items => request(app).patch(`/api/dispatch/corrections/${corrId}/apply`)
+      .set('Authorization', `Bearer ${token}`).send({ changes: { items } });
+    const nameless = await apply([{ itemName: 'Other Fix', quantity: 1, price: 5, description: ' ' }]);
+    expect(nameless.status).toBe(400);
+    expect(nameless.body.error).toBe('Other items need a name');
+    const named = await apply([{ itemName: 'Other Fix', quantity: 1, price: 0, description: 'Reseal panel' }]);
+    expect(named.status).toBe(200);
+    const rows = await pool.query(`SELECT description, price FROM visit_items WHERE visit_id = $1`, [visitId]);
+    expect(rows.rows).toEqual([{ description: 'Reseal panel', price: 0 }]);
+  });
+
   it('notifies the requesting technician', async () => {
     const { token } = await seedDispatcherWithToken();
     const { tech } = await seedTechnicianWithToken();

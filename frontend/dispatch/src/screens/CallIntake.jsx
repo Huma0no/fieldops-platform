@@ -3,6 +3,7 @@ import { api } from '@shared/api.js'
 import AddressModal from '../components/AddressModal.jsx'
 import { emptySystem, reviewSystems } from '../lib/review-systems.mjs'
 import { confirmErrorText } from '../lib/confirm-error.mjs'
+import { hasOther, intakeAccessories, otherNameError } from '../lib/intake-other.mjs'
 
 // ── Stage constants (PDF flow) ─────────────────────────────
 const STAGE = { UPLOAD: 'upload', REVIEW: 'review', DONE: 'done' }
@@ -30,7 +31,7 @@ function emptyDraft() {
   return {
     address: '', subdivision: '', builder: '',
     systems: [{ indoorModel: '', outdoorModel: '', coilModel: '' }],
-    thermostat: '', thermostatQty: 1, accessories: '', notes: '',
+    thermostat: '', thermostatQty: 1, accessories: '', otherName: '', otherPrice: '', notes: '',
     scheduledTime: '', orderNumber: '', contactName: '', contactPhone: '',
     workType: '', isPriority: false,
   }
@@ -189,6 +190,20 @@ function MultiSelectChips({ value, onChange, options, placeholder, classes, allo
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+// "Other" is never saved plain (shared/CATALOG.md): name (required) and
+// price (blank = $0), shown while "Other" is among the accessories.
+function OtherFields({ accessories, name, price, onName, onPrice }) {
+  if (!hasOther(accessories)) return null
+  return (
+    <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+      <input className="vd-input" style={{ flex: 1 }} aria-label="Other name" placeholder="Other — name (required)"
+        value={name ?? ''} onChange={e => onName(e.target.value)} />
+      <input className="vd-input data" style={{ width: 96 }} type="number" min="0" step="0.01" aria-label="Other price"
+        placeholder="$ (blank = 0)" value={price ?? ''} onChange={e => onPrice(e.target.value)} />
     </div>
   )
 }
@@ -386,14 +401,15 @@ function PdfFlow({ onManualEntry, resume }) {
   }
 
   async function handleConfirm() {
+    const missingName = otherNameError(fields.preIdentifiedAccessories, fields.otherName)
+    if (missingName) { setConfirmError(confirmErrorText({ message: missingName })); return }
     setConfirming(true)
     setConfirmError('')
     try {
+      const { otherName, otherPrice, ...reviewed } = fields
       const body = {
-        ...fields,
-        preIdentifiedAccessories: fields.preIdentifiedAccessories
-          ? fields.preIdentifiedAccessories.split(',').map(s => s.trim()).filter(Boolean)
-          : [],
+        ...reviewed,
+        preIdentifiedAccessories: intakeAccessories(fields.preIdentifiedAccessories, { name: otherName, price: otherPrice }),
         preSpecifiedThermostatQty: parseInt(fields.preSpecifiedThermostatQty, 10) || 1,
         systems: editedSystems,
       }
@@ -617,6 +633,8 @@ function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, o
                   value={fields.preIdentifiedAccessories ?? ''} onChange={v => onFieldChange('preIdentifiedAccessories', v)}
                   options={accessoryOptions} placeholder="Search accessories…" classes={s.selectClasses} allowFreeText={false}
                 />
+                <OtherFields accessories={fields.preIdentifiedAccessories} name={fields.otherName} price={fields.otherPrice}
+                  onName={v => onFieldChange('otherName', v)} onPrice={v => onFieldChange('otherPrice', v)} />
                 <FlagNote flag={flags.preIdentifiedAccessories} />
               </div>
             </div>
@@ -757,6 +775,8 @@ function ManualFlow({ resume }) {
 
   async function handleConfirm() {
     if (!draft.address.trim()) { addressRef.current?.focus(); return }
+    const missingName = otherNameError(draft.accessories, draft.otherName)
+    if (missingName) { setConfirmError(confirmErrorText({ message: missingName })); return }
     closeSuggestions()
     setSaving(true)
     setConfirmError('')
@@ -990,6 +1010,8 @@ function ManualFlow({ resume }) {
               value={draft.accessories} onChange={v => setDraftField('accessories', v)}
               options={accessoryOptions} placeholder="Search accessories…" classes={m.selectClasses} allowFreeText={false}
             />
+            <OtherFields accessories={draft.accessories} name={draft.otherName} price={draft.otherPrice}
+              onName={v => setDraftField('otherName', v)} onPrice={v => setDraftField('otherPrice', v)} />
           </div>
         </div>
 
@@ -1084,7 +1106,7 @@ function buildBody(draft, batchId) {
     })),
     thermostat:    draft.thermostat.trim()                   || undefined,
     thermostatQty: parseInt(draft.thermostatQty, 10)         || 1,
-    accessories:   draft.accessories.trim()                  || undefined,
+    accessories:   intakeAccessories(draft.accessories, { name: draft.otherName, price: draft.otherPrice }),
     notes:        draft.notes.trim()        || undefined,
     scheduledTime: draft.scheduledTime      || undefined,
     orderNumber:  draft.orderNumber.trim()  || undefined,

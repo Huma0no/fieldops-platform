@@ -1,7 +1,6 @@
-// INV-02: an "Other" from Dispatch intake arrives at $0 with no description;
-// the technician sets its price in the Workspace (fieldops/workspace/ACC-SPEC.md,
-// Other from Dispatch).
-describe('Other from Dispatch', () => {
+// "Other" always has a name; a nameless legacy line is named and priced in the
+// Workspace (shared/CATALOG.md, "Other"; fieldops/workspace/ACC-SPEC.md).
+describe('Other in the Workspace', () => {
   let drafts
 
   beforeAll(async () => {
@@ -10,11 +9,21 @@ describe('Other from Dispatch', () => {
 
   const intakeOther = () => ({ id: 'srv-1', item_name: 'Other', category: 'accessory', description: null, quantity: 1, price: 0, tech_supplied: true })
 
-  it('marks an Other at $0 with no description as unpriced', () => {
-    expect(drafts.isUnpricedOther(intakeOther())).toBe(true)
-    expect(drafts.isUnpricedOther({ ...intakeOther(), price: 25, description: 'Adapter' })).toBe(false)
-    expect(drafts.isUnpricedOther({ ...intakeOther(), description: 'Free adapter' })).toBe(false)
-    expect(drafts.isUnpricedOther({ ...intakeOther(), item_name: 'HZ322', price: 0 })).toBe(false)
+  it('marks an Other with no name as nameless, whatever its price', () => {
+    expect(drafts.isNamelessOther(intakeOther())).toBe(true)
+    expect(drafts.isNamelessOther({ ...intakeOther(), price: 25 })).toBe(true)
+    expect(drafts.isNamelessOther({ ...intakeOther(), description: 'Free adapter' })).toBe(false)
+    expect(drafts.isNamelessOther({ ...intakeOther(), item_name: 'HZ322', price: 0 })).toBe(false)
+  })
+
+  it('reads the name + price form: name required, blank price = $0 for an Other', () => {
+    expect(drafts.readCustomPriceForm({ itemName: 'Other', name: ' Adapter ', price: '' })).toEqual({ price: 0, description: 'Adapter' })
+    expect(drafts.readCustomPriceForm({ itemName: 'Other Fix', name: 'Wire', price: '12.5' })).toEqual({ price: 12.5, description: 'Wire' })
+    expect(drafts.readCustomPriceForm({ itemName: 'Other', name: '  ', price: '10' })).toBeNull()
+    expect(drafts.readCustomPriceForm({ itemName: 'Other', name: 'x', price: '-1' })).toBeNull()
+    // Other custom-price items keep a required price.
+    expect(drafts.readCustomPriceForm({ itemName: 'Out of town fee', price: '' })).toBeNull()
+    expect(drafts.readCustomPriceForm({ itemName: 'Out of town fee', price: '35' })).toEqual({ price: 35, description: undefined })
   })
 
   it('replaces only that line with the price and description entered, keeping its quantity', () => {
