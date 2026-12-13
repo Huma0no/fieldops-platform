@@ -318,6 +318,15 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 ## Backlog / pendiente de decisión
 
 **Second round** (built and working; changes deferred):
+
+**Order after the pilot exit (Kristo, 2026-12-13).** This order takes precedence over any "Top priority" label in the items below. Each step is one change at a time, verified in the field before the next.
+1. Item 37 (report text line order), after Thu 2026-12-17.
+2. Retire the legacy app with two pieces. Neither is specified yet.
+   - **Dispatch day text:** covers all technicians, by date. It is generated on demand from the corrected data and has a Copy button.
+   - **Company Form on each History record.**
+3. Item 31 (photo upload redesign), spec first.
+4. The rest of the second round, in the order the planner sets with Kristo.
+
 1. **Top priority (planner, 2026-12-01): follow-up visit carry-over.** A follow-up visit at the same address/system prefills in FieldOps everything from the previous visit there (systems, Weigh-In, checklist answers, selected options), editable, with a subtle "from previous visit" label. Merges the D4-01 systems prefill and Kristo's Day 3 request. Design note: priced accessories/fixes must not be re-billed by default; decide per type which carry over active and which as unpriced reminders. Not specified yet; not built in pilot mode.
 2. **High (planner, 2026-12-01; D4-01):** Intake review: confirming a call while a field still has the "truncated in the source" flag asks for confirmation first. Not specified yet.
 3. **High (planner, 2026-12-01; Day 4):** Photos: a visible per-photo upload status (uploaded / pending / failed). Related: P-04 (no UI for photos the server rejected). Not specified yet.
