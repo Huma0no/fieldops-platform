@@ -277,6 +277,18 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 **No new failures** (Kristo's field report). **Pilot count: 3 of 5.**
 
+## Field test findings — Day 14 (2026-12-12, Saturday)
+
+**No new failures** (Kristo's field report). **Pilot count: 4 of 5.**
+
+## Field test findings — Day 15 (2026-12-13, Sunday)
+
+**No new failures** (Kristo's field report). **Pilot count: 5 of 5 (Dec 9–13): the pilot exit criterion is met.**
+
+**Pilot mode ends (2026-12-13).** The working rule from now on is one change at a time: each change is verified in the field before the next one starts. `main` still equals what the pilot Mac runs.
+
+**Watch (Wed 2026-12-16):** the auto-close of Dec 7–13 must include the Sunday Dec 13 calls. This is the first closed week with Sunday work, and the first field check of the Chicago-day Week assignment rule (INV-01). The period closes on the first run after `week_end < company date − 2`, which is Wed Dec 16.
+
 ## Investigation findings (2026-12-09)
 
 **Found by code reading, not in the field. Pilot count unchanged.**

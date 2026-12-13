@@ -296,6 +296,8 @@ Pilot: Kristo as the only technician, real jobs, in parallel with the legacy app
 
 **Pilot mode and exit criterion (decided 2026-11-29):** while the pilot runs, only failures found in the field are fixed; the second-round list (`docs/status/QA-TRACKER.md`, Backlog) is not started. Pilot mode ends after **5 consecutive field days with no new severe failure**; only a severe failure (blocks field work, loses or corrupts data, wrong billing or payout, wrong data sent to the Company, fails silently) restarts the count, while a minor one is logged and fixed without restarting it (2026-12-10). Field days and failures are recorded in QA-TRACKER (Field test findings).
 
+**Pilot exit (2026-12-13):** the criterion was met with 5 consecutive field days with no new severe failure (Dec 9–13, QA-TRACKER Days 11–15). Pilot mode has ended, and the second-round list may start. **Working rule from now on:** one change at a time, each verified in the field before the next; `main` still equals what the pilot Mac runs.
+
 | # | Item | Status | Evidence | Minimum work |
 |---|---|---|---|---|
 | 1 | Server reachable from the phone (HTTPS), daily backups | READY (installed 2026-11-23) | Pilot on Kristo's Mac per `docs/architecture/FIRST-LAUNCH-RUNBOOK.md` §5: server under launchd, private HTTPS via Tailscale Serve, nightly database + photos backup to Google Drive, restore test passed (PP-02). | Keep the Mac plugged in with the lid open (§5.5). |
