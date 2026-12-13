@@ -319,13 +319,48 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 **Second round** (built and working; changes deferred):
 
-**Order after the pilot exit (Kristo, 2026-12-13).** This order takes precedence over any "Top priority" label in the items below. Each step is one change at a time, verified in the field before the next.
-1. Item 37 (report text line order), after Thu 2026-12-17.
-2. Retire the legacy app with two pieces. Neither is specified yet.
-   - **Dispatch day text:** covers all technicians, by date. It is generated on demand from the corrected data and has a Copy button.
-   - **Company Form on each History record.**
-3. Item 31 (photo upload redesign), spec first.
-4. The rest of the second round, in the order the planner sets with Kristo.
+**Order after the pilot exit (Kristo, 2026-12-13).** This order takes precedence over any "Top priority" or "High" label in the items below. **Rule:** A → B → C, with a cleanup between blocks; D before the first additional technician, even if C is unfinished; E last. One change at a time, each verified in the field before the next. Numbers in brackets are the items below.
+
+*Fixed start*
+1. Report text line order, after Thu 2026-12-17 [37].
+2. Retire the legacy app: Dispatch day text [38] and the Company Form on each History record [39].
+3. Photo upload redesign, spec first [31].
+
+*Block A: daily time savers*
+
+4. Follow-up visit carry-over [1]. It covers equipment, Weigh-In, checklist and options, and priced items are not re-billed. It also adds the address's visit history in PDF and manual intake [40].
+5. Quick call to the contact from the card [14].
+6. Small items: "Other" last in the lists [32], "Other" for thermostats [33], and "Not in catalog" shown while typing [34].
+
+*Block B: Dispatch*
+
+7. Global search bar [21].
+8. Expandable History records [17].
+9. PDF review: auto-resume [18], Discard inside the review [19], and a confirmation prompt on truncated-in-source fields [2].
+10. Delete calls and services, evaluated first [29].
+11. Company notes collapsed [15]; sibling cards recede [41].
+
+*Block C: data and rules*
+
+12. Refrigerant auto-restock R-07 (tank 19.5–20 lb), spec first [36].
+13. Catalog add by series [42].
+14. Company-time dates in the History filters, the Corrections Finder and Inventory [27].
+15. Company Form "was it sent?" and its usage record [43].
+
+*Block D: before the first additional technician or a sale*
+
+16. A dedicated DB role, npm audit triage, and the final host decision (newer Mac or cloud) [44].
+
+*Block E: large integrations, one at a time*
+
+17. Calc v3 merge [45].
+18. Guided merge [46], with control type, stages and wiring [22] and CHPEA coil matching [23].
+19. Native Android wrapper [30].
+20. LV/Blower on the card [47]; AI-suggested accessories [48].
+
+*Cleanup between blocks:* remove the FieldOps day share once the Dispatch day text is verified [49]; remove the Dispatch "in progress" view if it is still unused [50]; remove the unused `correctionPeriodStatus` [28]; move the vendor manuals outside the repos [24].
+
+*Not placed yet* (to be ordered by the planner with Kristo): 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 20, 25, 26.
 
 1. **Top priority (planner, 2026-12-01): follow-up visit carry-over.** A follow-up visit at the same address/system prefills in FieldOps everything from the previous visit there (systems, Weigh-In, checklist answers, selected options), editable, with a subtle "from previous visit" label. Merges the D4-01 systems prefill and Kristo's Day 3 request. Design note: priced accessories/fixes must not be re-billed by default; decide per type which carry over active and which as unpriced reminders. Not specified yet; not built in pilot mode.
 2. **High (planner, 2026-12-01; D4-01):** Intake review: confirming a call while a field still has the "truncated in the source" flag asks for confirmation first. Not specified yet.
@@ -372,6 +407,22 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 35. ~~Accessory report scope~~ **Built 2026-12-11** (`5438f60`, Kristo moved it forward): restock lists thermostats, tech-supplied accessories and "Other" (`dispatch/REPORTS-SPEC.md` 2.1, `shared/CATALOG.md` 1.4).
 36. Refrigerant auto-restock R-07 (Kristo, 2026-12-11): a technician's refrigerant tank (19.5–20 lb) restocks automatically from the Adjusted oz used. Spec pending.
 37. **Open, scheduled (planner, 2026-12-11): report text line order.** The report text reads a visit's lines without a fixed order (`src/services/report.js`, the `visit_items` query near line 236), so thermostat order can vary; this makes `tests/service-per-system.test.js` ("two thermostat models") flaky. Decided: order by category, then name. Own commit **after Thu 2026-12-17**.
+38. Dispatch day text (Kristo, 2026-12-13): a text of the day's calls for all technicians, chosen by date. It is generated on demand from the corrected data and has a Copy button. Together with item 39, it retires the legacy app. Not specified.
+39. Company Form on each History record (Kristo, 2026-12-13): the Dispatch entry point deferred from FT-05. Not specified.
+40. Address visit history in PDF and manual intake (Kristo, 2026-12-13): goes with item 1. Item 16 is the same history on the My Calls card. Not specified.
+41. Sibling cards recede (Kristo, 2026-12-13): goes with item 15. Not specified.
+42. Catalog add by series (Kristo, 2026-12-13). Not specified.
+43. Company Form "was it sent?" and its usage record (deferred from FT-05): a prompt, plus a sent flag and date that never locks. Not specified.
+44. Before the first additional technician or a sale (planner, 2026-12-13):
+    - a dedicated DB role;
+    - npm audit triage, covering the dev-tooling remainder of CC-14;
+    - the final host decision: a newer Mac or the cloud.
+45. Calc v3 merge (planner, 2026-12-13): `feat/calc-v3` into `main`, with migration 040 (Day 9 branch rule). Phone QA comes first.
+46. Guided merge (planner, 2026-12-13): `feat/guided-ut3000` into `main`. Items 22 and 23 follow it.
+47. LV/Blower tools on the My Calls card (Kristo, 2026-12-13). Not specified.
+48. AI-suggested accessories (Kristo, 2026-12-13). Not specified.
+49. Cleanup: remove the FieldOps day share (R-SH-02) once the Dispatch day text (item 38) is verified in the field.
+50. Cleanup: remove the Dispatch "in progress" view if it is still unused.
 
 - `SERVICE-MULTISYSTEM-SPEC.md` — rediseño de sección Service multisistema. Especificado, no implementado.
 - `TROUBLESHOOTING-ENGINE-SPEC.md` (F11) — motor de troubleshooting. Especificado, spec a medias (pendiente decisión de schema para umbrales numéricos).
