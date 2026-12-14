@@ -328,17 +328,17 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 
 *Block A: daily time savers*
 
-4. Follow-up visit carry-over [1]. It covers equipment, Weigh-In, checklist and options, and priced items are not re-billed. It also adds the address's visit history in PDF and manual intake [40].
+4. Follow-up visit carry-over [1]. It covers equipment, Weigh-In, checklist and options, and priced items are not re-billed. It also adds the address's visit history in PDF and manual intake [40] and on the My Calls card [16].
 5. Quick call to the contact from the card [14].
-6. Small items: "Other" last in the lists [32], "Other" for thermostats [33], and "Not in catalog" shown while typing [34].
+6. Small items: "Other" last in the lists [32], "Other" for thermostats [33], and "Not in catalog" shown while typing [34]. On the FieldOps My Calls card: Company notes collapsed [15] and sibling cards recede [41].
 
 *Block B: Dispatch*
 
 7. Global search bar [21].
 8. Expandable History records [17].
-9. PDF review: auto-resume [18], Discard inside the review [19], and a confirmation prompt on truncated-in-source fields [2].
+9. PDF review: auto-resume [18] and resume after a server restart [20], Discard inside the review [19], a confirmation prompt on truncated-in-source fields [2], and the parser reading models in the notes [25].
 10. Delete calls and services, evaluated first [29].
-11. Company notes collapsed [15]; sibling cards recede [41].
+11. Technicians table at 768 px [11].
 
 *Block C: data and rules*
 
@@ -350,28 +350,32 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 *Block D: before the first additional technician or a sale*
 
 16. A dedicated DB role, npm audit triage, and the final host decision (newer Mac or cloud) [44].
+17. Lobby: waiting time, Return to lobby, priority order [6].
+18. Clearer commission share/kept label [9].
+19. First-run quick guide [12].
 
 *Block E: large integrations, one at a time*
 
-17. Calc v3 merge [45].
-18. Guided merge [46], with control type, stages and wiring [22] and CHPEA coil matching [23].
-19. Native Android wrapper [30].
-20. LV/Blower on the card [47]; AI-suggested accessories [48].
+20. Calc v3 merge [45].
+21. Guided merge [46], with control type, stages and wiring [22] and CHPEA coil matching [23].
+22. Native Android wrapper [30].
+23. LV/Blower on the card [47]; AI-suggested accessories [48] and the AI fallback for other PDF formats [7].
+24. Acc/Fix tiles and technician-editable prices (contractor pricing) [13]: a product decision that needs a UI change. Not a priority.
 
 *Cleanup between blocks:* remove the FieldOps day share once the Dispatch day text is verified [49]; remove the Dispatch "in progress" view if it is still unused [50]; remove the unused `correctionPeriodStatus` [28]; move the vendor manuals outside the repos [24].
 
-*Not placed yet* (to be ordered by the planner with Kristo): 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 20, 25, 26.
+*Closed or merged (planner + Kristo, 2026-12-13):* 3 was merged into 31; 4, 5, 8, 10 and 26 are closed (see each item).
 
 1. **Top priority (planner, 2026-12-01): follow-up visit carry-over.** A follow-up visit at the same address/system prefills in FieldOps everything from the previous visit there (systems, Weigh-In, checklist answers, selected options), editable, with a subtle "from previous visit" label. Merges the D4-01 systems prefill and Kristo's Day 3 request. Design note: priced accessories/fixes must not be re-billed by default; decide per type which carry over active and which as unpriced reminders. Not specified yet; not built in pilot mode.
 2. **High (planner, 2026-12-01; D4-01):** Intake review: confirming a call while a field still has the "truncated in the source" flag asks for confirmation first. Not specified yet.
-3. **High (planner, 2026-12-01; Day 4):** Photos: a visible per-photo upload status (uploaded / pending / failed). Related: P-04 (no UI for photos the server rejected). Not specified yet.
-4. Quick fix + notes when the server rejects a report for stale data.
-5. Intake: CATALOG / FREE TEXT field tags (FF-06).
+3. ~~Per-photo upload status~~ **Merged into item 31 (2026-12-13)**, shown in the thumbnail panel. Original: **High (planner, 2026-12-01; Day 4):** Photos: a visible per-photo upload status (uploaded / pending / failed). Related: P-04 (no UI for photos the server rejected). Not specified yet.
+4. ~~Quick fix + notes when the server rejects a report for stale data.~~ **Closed 2026-12-13** (Kristo): it never happened in the field, and the price snapshot no longer blocks a report.
+5. ~~Intake: CATALOG / FREE TEXT field tags (FF-06).~~ **Closed 2026-12-13**: superseded by item 34 ("Not in catalog" while typing).
 6. Lobby: waiting time, Return to lobby, priority order (FF-06).
 7. AI fallback for other PDF formats (FF-07).
-8. Printable Reports document (FF-08).
+8. ~~Printable Reports document (FF-08).~~ **Closed 2026-12-13**: built 2026-12-10/11 (Dispatch Reports redesign, D12-03).
 9. Clearer commission share/kept label (FF-09).
-10. Inventory mockup extras (FF-10).
+10. ~~Inventory mockup extras (FF-10).~~ **Closed 2026-12-13**: Inventory is not used yet; reopen when it is needed.
 11. Technicians table sideways scroll at 768 (FF-11).
 12. First-run quick guide (FF-12).
 13. Acc/Fix: tiles show the name only (no price); selected items listed below as chips with quantity and price. Open decision: if the price is editable, does the technician's price or the catalog win? (relates to FF-03 contractor pricing)
@@ -387,7 +391,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 23. PDF Intake (Guided handoff, 2026-12-03): match coils against the CHPEA catalog rows. After Guided merges into `main`. Not specified yet.
 24. Vendor manuals (planner, 2026-12-05): move `docs/Manuals/` to a folder outside both repos, and have Guided read it through a configurable path. Coordinate with the Guided session when Guided merges into `main`.
 25. PDF Intake (D9-01, 2026-12-07): the parser recognizes model lines inside the notes (e.g. "ML180UH110V60C// CK40HT-51/61// ML17KC2-060", "//"-separated) and suggests them as a system, flagged. Not specified yet.
-26. Reports downloads (planner, 2026-12-07 note): name the JSON and ZIP files by address (e.g. `4910-LITTLE-METALMARK-DR_photos.zip`) instead of `report-<id>`. Not specified yet.
+26. ~~Reports downloads: name the JSON and ZIP files by address instead of `report-<id>`.~~ **Closed 2026-12-13**: covered by item 31 (address-based photo file names; the JSON download was removed in `92f7e81`).
 27. Dates in company time (INV-01, 2026-12-09): Dispatch Reports (equipment, refrigerant), History filters and the Corrections Finder cut days by the UTC date of `completed_at`; Inventory consumption starts the week at a server-local Monday compared as UTC text. Apply the Chicago-day rule (`src/helpers/payPeriod.js`). Not fixed during the pilot. **Dispatch Reports done 2026-12-11** (`3dc1288`, with the Reports redesign); History, the Corrections Finder and Inventory remain.
 28. `correctionPeriodStatus` (`src/routes/corrections.js`) has no callers and still uses the old UTC/bare-date comparison. Remove or reuse it with the Week assignment rule.
 29. Dispatch: delete calls and services (Kristo, 2026-12-09). To evaluate later; not specified.
@@ -399,6 +403,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
     - **Location.** Every photo takes the call's location, whatever its source: camera, DCIM, Downloads, Google Photos or any gallery. The server embeds GPS in all photos, not only SCALE/FAN.
     - **Report rule.** The call has a saved location and at least one photo. This replaces the SCALE/FAN-with-GPS check.
     - **File names.** Address + number (`5522-DOVISH-BROOK-LN_1.jpg`). On multi-system calls, tagged photos add the tag (`…_FAN2.jpg`).
+    - **Upload status** (merged from item 3, 2026-12-13): each photo's status (uploaded / pending / failed) is shown in the thumbnail panel.
     - **Removed.** The per-button photo inputs (SCALE, FAN and the checklist "No").
     - **Out of scope.** No time-based call suggestion; it was dropped to avoid complexity.
 32. "Other" last in the accessory lists (Kristo, 2026-12-11): at intake and in Corrections, "Other" is listed after the catalog items. Not specified.
@@ -410,7 +415,7 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 38. Dispatch day text (Kristo, 2026-12-13): a text of the day's calls for all technicians, chosen by date. It is generated on demand from the corrected data and has a Copy button. Together with item 39, it retires the legacy app. Not specified.
 39. Company Form on each History record (Kristo, 2026-12-13): the Dispatch entry point deferred from FT-05. Not specified.
 40. Address visit history in PDF and manual intake (Kristo, 2026-12-13): goes with item 1. Item 16 is the same history on the My Calls card. Not specified.
-41. Sibling cards recede (Kristo, 2026-12-13): goes with item 15. Not specified.
+41. Sibling cards recede (Kristo, 2026-12-13): on the FieldOps My Calls card, together with item 15. Not specified.
 42. Catalog add by series (Kristo, 2026-12-13). Not specified.
 43. Company Form "was it sent?" and its usage record (deferred from FT-05): a prompt, plus a sent flag and date that never locks. Not specified.
 44. Before the first additional technician or a sale (planner, 2026-12-13):
