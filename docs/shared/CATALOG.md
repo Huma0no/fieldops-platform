@@ -40,7 +40,7 @@ Combination rules with modifiers (Finish, etc.) are resolved by the pricing engi
 
 ## Manufacturers
 
-`catalog_manufacturers` (per `/docs/shared/DATA_MODEL.md`): name, **oz/ft** and **default factory length**. They drive Weigh-In's **Approx Adjust oz** and the standalone **Quick Charge Calc** (`/docs/fieldops/CALC-SPEC.md`), and the default Factory length of both. Calc v3 uses Charge rules instead.
+`catalog_manufacturers` (per `/docs/shared/DATA_MODEL.md`): name, **oz/ft** and **default factory length**. Both Quick Charge Calc v3 (`/docs/fieldops/CALC-SPEC.md`) and Weigh-In Step 2 (`/docs/fieldops/workspace/WEIGHIN-SPEC.md`) use Charge rules below for manufacturers that have a rule; `catalog_manufacturers.oz_per_ft` remains only as a fallback for manufacturers without a charge rule and for legacy rows.
 
 **Formula:** `(actual lineset ft − factory length ft) × oz/ft`
 
@@ -53,11 +53,11 @@ Combination rules with modifiers (Finish, etc.) are resolved by the pricing engi
 
 Dispatch → Catalog → Manufacturers adds and edits them. The legacy `catalog_lineset_configs` table stays only for Weigh-In rows recorded before W3; it has no date windows and is no longer edited or used for new readings.
 
-## Charge rules (Quick Charge Calc v2)
+## Charge rules (Quick Charge Calc v3)
 
 Approved and seeded 2026-12-06 (migration 040, `scripts/seed-catalog.sql`).
 
-The standalone Quick Charge Calc (`/docs/fieldops/CALC-SPEC.md` v3) uses a charge rule per manufacturer, by line diameter. Weigh-In does not use them: it keeps the Manufacturers oz/ft above. Rules, their rates and the Daikin table are catalog data, seeded (`/docs/shared/DATA_MODEL.md`: `catalog_charge_rules`, `catalog_charge_rule_series`, `catalog_charge_rates`, `catalog_charge_table_rows`), never hardcoded. There is one rule per manufacturer for now; each rule lists the series it covers.
+Both standalone Quick Charge Calc (`/docs/fieldops/CALC-SPEC.md` v3) and Weigh-In Step 2 (`/docs/fieldops/workspace/WEIGHIN-SPEC.md` v2.1) use a charge rule per manufacturer, by line diameter, via `chargeAdjust` (`frontend/pwa/src/lib/lineset.mjs`). Rules, their rates and the Daikin table are catalog data, seeded (`/docs/shared/DATA_MODEL.md`: `catalog_charge_rules`, `catalog_charge_rule_series`, `catalog_charge_rates`, `catalog_charge_table_rows`), never hardcoded. There is one rule per manufacturer for now; each rule lists the series it covers.
 
 `L` = lineset ft. Rates are oz/ft. Line sizes are outside diameters in inches.
 

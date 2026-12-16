@@ -39,11 +39,12 @@ describe('Weigh-In + Calc lineset', () => {
     expect(m.lengthOptions(20, null, '30')).toEqual([10, 15, 20, 25, 30])
   })
 
-  it('computes Approx Adjust, subcooling, deviation and the new total', () => {
-    expect(m.approxAdjust(55, 30, 0.6)).toBe(15)
-    expect(m.approxAdjust(12, 15, 0.47)).toBe(-1.4)
-    expect(m.approxAdjust('', 30, 0.6)).toBeNull()
-    expect(m.approxAdjust(55, 30, null)).toBeNull()
+  it('computes chargeAdjust, subcooling, deviation and the new total', () => {
+    expect(m.chargeAdjust({ rule: null, totalFt: 55, factoryLengthFt: 30, ozPerFt: 0.6 }).oz).toBe(15)
+    expect(m.chargeAdjust({ rule: null, totalFt: 12, factoryLengthFt: 15, ozPerFt: 0.47 }).oz).toBe(0)
+    expect(m.chargeAdjust({ rule: null, totalFt: '', factoryLengthFt: 30, ozPerFt: 0.6 }).status).toBe('pending')
+    expect(m.chargeAdjust({ rule: null, totalFt: 55, factoryLengthFt: 30, ozPerFt: null }).status).toBe('pending')
+    expect(m.approxAdjust).toBeUndefined()
     expect(m.subcooling(105, 95)).toBe(10)
     expect(m.subcooling(105, null)).toBeNull()
     expect(m.scDeviation(12, 10)).toBe(2)
@@ -56,8 +57,8 @@ describe('Weigh-In + Calc lineset', () => {
 
   it('rounds to one decimal, half away from zero (shared with the Company form)', () => {
     expect([2.35, -2.35, 1.45, -1.45, 0.05, -0.04, 12].map(m.round1)).toEqual([2.4, -2.4, 1.5, -1.5, 0.1, 0, 12])
-    // A screen value: (lineset − baseline) × oz/ft = (10 − 15) × 0.47 = −2.35 → −2.4.
-    expect(m.approxAdjust(10, 15, 0.47)).toBe(-2.4)
+    // A screen value: (lineset − baseline) × oz/ft = (20 − 15) × 0.47 = 2.35 → 2.4.
+    expect(m.chargeAdjust({ rule: null, totalFt: 20, factoryLengthFt: 15, ozPerFt: 0.47 }).oz).toBe(2.4)
     expect(m.subcooling(107.25, 95)).toBe(12.3)
   })
 

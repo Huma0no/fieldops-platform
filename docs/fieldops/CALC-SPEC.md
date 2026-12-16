@@ -78,7 +78,7 @@ The code pass must reproduce these exactly.
 
 ## Relationship to Weigh-In
 
-Weigh-In's **Approx Adjust oz** keeps the single oz/ft per manufacturer (`/docs/shared/CATALOG.md`, Manufacturers) until a later step. The two can differ for the same lineset. Calc is the context-free tool, usable outside a visit; it stores nothing.
+Weigh-In (`/docs/fieldops/workspace/WEIGHIN-SPEC.md`, Step 2) shares the same `chargeAdjust` rules and fixed line-size lists (`frontend/pwa/src/lib/lineset.mjs`), reading `TABLE` tonnage from the system's saved outdoor model and persisting per-system `liquid_od` / `suction_od` on `weigh_in_data`. Calc remains the context-free tool, usable outside a visit; it stores nothing.
 
 ## Presentation
 

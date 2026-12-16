@@ -362,6 +362,8 @@ CREATE TABLE weigh_in_data (
   subcooling_deviation real,
   manufacturer         text,
   factory_length_ft    real,
+  liquid_od            text,
+  suction_od           text,
   oz_per_ft            real,
   refrigerant          text,
   factory_charge_source text CHECK (factory_charge_source IN ('catalog', 'edited')),

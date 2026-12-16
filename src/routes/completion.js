@@ -18,6 +18,7 @@ const {
 } = require('../services/visitServices');
 const { detachRemovedSystemPhotos, recordEvidenceRefs } = require('../services/photos');
 const { applySystemChanges } = require('../services/visitSystems');
+const { LIQUID_ODS, SUCTION_ODS, normalizeLineSize, computeWeighInAdjust } = require('../services/charge-rules');
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ const WEIGH_IN_FIELDS = [
   ['approxAdjustOz', 'approx_adjust_oz'], ['adjustedOz', 'adjusted_oz'], ['fanSpeedCfm', 'fan_speed_cfm'],
   ['liquidLineTemp', 'liquid_line_temp'], ['suctionLineTemp', 'suction_line_temp'], ['condenserSatTemp', 'condenser_sat_temp'],
   ['subcoolingValue', 'subcooling_value'], ['oemSubcoolingGoal', 'oem_subcooling_goal'], ['subcoolingDeviation', 'subcooling_deviation'],
-  ['manufacturer', 'manufacturer'], ['factoryLengthFt', 'factory_length_ft'], ['ozPerFt', 'oz_per_ft'],
+  ['manufacturer', 'manufacturer'], ['factoryLengthFt', 'factory_length_ft'], ['liquidOd', 'liquid_od'], ['suctionOd', 'suction_od'], ['ozPerFt', 'oz_per_ft'],
   ['refrigerant', 'refrigerant'], ['factoryChargeSource', 'factory_charge_source'],
 ];
 const WEIGH_IN_COLUMNS = WEIGH_IN_FIELDS.map(([, column]) => column);
@@ -160,6 +161,34 @@ async function applySnapshotWork(client, visit, snapshot, work = {}) {
     if (!Number.isInteger(systemNumber) || systemNumber < 1) continue;
     const reported = Object.fromEntries(WEIGH_IN_FIELDS.map(([field, column]) => [field, data[field] ?? data[column] ?? null]));
     if (!['catalog', 'edited'].includes(reported.factoryChargeSource)) reported.factoryChargeSource = null;
+    const liquidCheck = normalizeLineSize(reported.liquidOd, LIQUID_ODS, 'liquidOd');
+    if (liquidCheck.error) throw Object.assign(new Error(liquidCheck.error), { status: 400 });
+    const suctionCheck = normalizeLineSize(reported.suctionOd, SUCTION_ODS, 'suctionOd');
+    if (suctionCheck.error) throw Object.assign(new Error(suctionCheck.error), { status: 400 });
+    reported.liquidOd = liquidCheck.value;
+    reported.suctionOd = suctionCheck.value;
+    if (data.approxAdjustOz === undefined && data.approx_adjust_oz === undefined
+        && reported.linesetLength != null && (reported.manufacturer || reported.factoryLineConfig)) {
+      const sysRes = await client.query(
+        'SELECT outdoor_model FROM visit_systems WHERE visit_id = $1 AND system_number = $2',
+        [visit.id, systemNumber]
+      );
+      const computed = await computeWeighInAdjust(client, {
+        manufacturer: reported.manufacturer,
+        linesetLength: reported.linesetLength,
+        factoryLengthFt: reported.factoryLengthFt,
+        liquidOd: reported.liquidOd,
+        suctionOd: reported.suctionOd,
+        ozPerFt: reported.ozPerFt,
+        outdoorModel: sysRes.rows[0]?.outdoor_model ?? null,
+        factoryLineConfig: reported.factoryLineConfig,
+      });
+      if (!computed.error) {
+        reported.approxAdjustOz = computed.approxAdjustOz;
+        reported.factoryLengthFt = reported.factoryLengthFt ?? computed.factoryLengthFt;
+        reported.ozPerFt = reported.ozPerFt ?? computed.ozPerFt;
+      }
+    }
     const before = previous.get(systemNumber);
     if (before) {
       for (const [field, column] of WEIGH_IN_FIELDS) {

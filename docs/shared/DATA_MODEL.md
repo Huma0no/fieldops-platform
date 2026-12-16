@@ -68,7 +68,7 @@ Factory charge of an outdoor model per manufacturer + factory length (W3, migrat
 ---
 
 ### catalog_charge_rules
-Quick Charge Calc v2 charge rule (`/docs/shared/CATALOG.md`, Charge rules). Not used by Weigh-In, which reads `catalog_manufacturers.oz_per_ft`. Seeded; no Dispatch editing UI yet.
+Quick Charge Calc v3 charge rule (`/docs/shared/CATALOG.md`, Charge rules), used by standalone Quick Charge Calc and (Step 2) Weigh-In via `chargeAdjust` (`frontend/pwa/src/lib/lineset.mjs`), replacing `catalog_manufacturers.oz_per_ft` for catalog manufacturers. Seeded in migration `040_charge_rules.sql`; no Dispatch editing UI yet.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -533,11 +533,13 @@ Refrigerant charge data per system per address. Captured during a visit but belo
 | factory_charge_oz | real | Factory charge in oz used for the reading: the catalog charge for the chosen manufacturer + length, or the value the technician typed (see `factory_charge_source`) |
 | factory_line_config | text | Legacy preset config key (rows before W3); null for new readings |
 | manufacturer | text | Manufacturer chosen in Weigh-In (catalog name or typed with "+ New") |
-| factory_length_ft | real | Factory length chosen (standard or custom) |
-| oz_per_ft | real | oz/ft used (from the manufacturer, or typed with "+ New") |
+| factory_length_ft | real | Factory length chosen (standard, custom, or rule-fixed 15 ft for Goodman/Daikin) |
+| liquid_od | text, nullable | Liquid line OD chosen per system (`"1/4"`, `"5/16"`, `"3/8"`, `"1/2"`; default `"3/8"` when a catalog charge rule applies; null for `+ New` or legacy rows). Planned in migration `042` (Step 2). |
+| suction_od | text, nullable | Suction line OD chosen per system (`"5/8"`, `"3/4"`, `"7/8"`, `"1-1/8"`; set only when the manufacturer's charge rule requires suction — Goodman, Daikin; null otherwise and on legacy rows). Planned in migration `042` (Step 2). |
+| oz_per_ft | real | Rate typed with "+ New" (or legacy single rate from rows before Calc v3 Step 2) |
 | refrigerant | text | Refrigerant of the outdoor unit (catalog) or typed when missing |
 | factory_charge_source | text | `catalog` or `edited`; null when no factory charge |
-| approx_adjust_oz | real | (lineset_length − factory_length_ft) × oz_per_ft |
+| approx_adjust_oz | real | Calculated via `chargeAdjust` from the manufacturer's charge rule (`liquid_od`, `suction_od`, `lineset_length`, `factory_length_ft`, and outdoor model tonnage for `TABLE` rules; `+ New` uses typed `oz_per_ft` and `factory_length_ft`). Nullable when inputs are incomplete or the rule returns no value (e.g. beyond table / line size not in table). |
 | adjusted_oz | real | Recorded by technician |
 | fan_speed_cfm | real | Measured CFM |
 | liquid_line_temp | real | °F |
@@ -553,7 +555,8 @@ Refrigerant charge data per system per address. Captured during a visit but belo
 - A system's weigh-in may be captured across different visits — system 1 on visit 1, system 2 on visit 2. This is normal operating behavior.
 - If The Company never reassigns the address, some systems may remain without weigh-in data. This is acceptable — no row is created until data is actually captured.
 - `oem_subcooling_goal` is read from the catalog at capture time and stored explicitly for immutable history.
-- `approx_adjust_oz` is calculated from `lineset_length`, `factory_length_ft` and `oz_per_ft` (legacy rows: `factory_line_config`) and stored as evidence of what the technician saw in field.
+- `approx_adjust_oz` is calculated via `chargeAdjust` from the manufacturer's Calc v3 charge rule (`lineset_length`, `factory_length_ft`, `liquid_od`, `suction_od`, and outdoor model tonnage for `TABLE` rules; `+ New` uses `oz_per_ft`; legacy rows used `oz_per_ft` or `factory_line_config`) and stored as evidence of what the technician saw in field.
+- **Migration numbering (`feat/calc-v3` Step 2):** `040` belongs to `feat/calc-v3` (`040_charge_rules.sql`), `041` is used on `main`, and `038–039` and `050–059` are reserved for Guided — therefore Step 2 schema changes adding `liquid_od` and `suction_od` to `weigh_in_data` use migration `042` on `feat/calc-v3`.
 - `subcooling_deviation` is calculated by the server: positive = overcharged, negative = undercharged.
 - Corrections may change recorded raw measurement inputs through the existing address/system row. `approx_adjust_oz`, `subcooling_value`, and `subcooling_deviation` remain server-derived rather than direct inputs.
 
