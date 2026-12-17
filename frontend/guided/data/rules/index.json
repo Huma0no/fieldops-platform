@@ -45,5 +45,12 @@
   "thermostat.trane.json",
   "outdoor.trane.json",
   "coil.trane-sensor.json",
-  "float-switch.trane.json"
+  "float-switch.trane.json",
+  "zoning.honeywell-hz322.json",
+  "equip.hz322-goodman.json",
+  "equip.hz322-goodman.stage2.json",
+  "thermostat.hz322.json",
+  "zoning.hz322-damper.json",
+  "zoning.hz322-dats.json",
+  "zoning.hz322-xfmr.json"
 ]

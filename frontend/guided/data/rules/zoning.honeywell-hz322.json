@@ -1,0 +1,41 @@
+{
+  "id": "zoning.honeywell-hz322",
+  "order": 5,
+  "requires": {
+    "zoneBoard": { "key": "honeywell-hz322" },
+    "indoor": { "kind": "furnace", "maker": "Goodman", "control": "conventional" },
+    "thermostat": { "control": "conventional" }
+  },
+  "contributes": {
+    "map": {
+      "warning": {
+        "en": "Wire everything with power OFF. Connect the transformer last.",
+        "es": "Cablea todo con la energía APAGADA. Conecta el transformador al final."
+      }
+    },
+    "title": "HZ322 · Goodman conventional",
+    "setup": "conventional",
+    "maxZones": 3,
+    "board": { "node": "hz322", "component": { "role": "zoneBoard" } },
+    "boardItems": [
+      { "kind": "led", "id": "z1", "zone": 1, "label": "Z1" },
+      { "kind": "led", "id": "z2", "zone": 2, "label": "Z2" },
+      { "kind": "led", "id": "z3", "zone": 3, "label": "Z3" },
+      { "kind": "led", "id": "heat", "label": "HEAT" },
+      { "kind": "led", "id": "cool", "label": "COOL" },
+      { "kind": "led", "id": "purge", "label": "PURGE" },
+      { "kind": "part", "id": "cfg", "label": { "en": "Setup", "es": "Ajuste" } }
+    ],
+    "blocks": [
+      { "id": "d3", "type": "damper", "zone": 3, "side": "left", "terminals": ["M1", "M6"] },
+      { "id": "z3", "type": "zone", "zone": 3, "side": "left", "terminals": ["R", "C", "W1", "Y1", "G"] },
+      { "id": "power", "type": "power", "side": "left", "terminals": ["R", "C"] },
+      { "id": "equip", "type": "equip", "side": "left", "terminals": ["R", "C", "W1/E", "Y1", "Y2", "G"] },
+      { "id": "d2", "type": "damper", "zone": 2, "side": "right", "terminals": ["M1", "M6"] },
+      { "id": "z2", "type": "zone", "zone": 2, "side": "right", "terminals": ["R", "C", "W1", "Y1", "G"] },
+      { "id": "d1", "type": "damper", "zone": 1, "side": "right", "terminals": ["M1", "M6"] },
+      { "id": "z1", "type": "zone", "zone": 1, "side": "right", "terminals": ["R", "C", "W1", "Y1", "G"] },
+      { "id": "dats", "type": "dats", "side": "right", "terminals": ["DATS1", "DATS2"] }
+    ]
+  }
+}

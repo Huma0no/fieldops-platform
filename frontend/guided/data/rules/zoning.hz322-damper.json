@@ -1,0 +1,44 @@
+{
+  "id": "zoning.hz322-damper",
+  "order": 25,
+  "requires": {
+    "zoneBoard": { "key": "honeywell-hz322" },
+    "indoor": { "kind": "furnace", "maker": "Goodman", "control": "conventional" },
+    "thermostat": { "control": "conventional" }
+  },
+  "implies": ["honeywell-damper"],
+  "contributes": {
+    "colors": { "damperM1": "white", "damperM6": "blue" },
+    "devices": [
+      { "id": "damper3", "order": 10, "component": "honeywell-damper", "zone": 3, "side": "left", "column": "outer", "anchor": "d3", "in": ["M1", "M6"] },
+      { "id": "damper2", "order": 110, "component": "honeywell-damper", "zone": 2, "side": "right", "column": "outer", "anchor": "d2", "in": ["M1", "M6"] },
+      { "id": "damper1", "order": 140, "component": "honeywell-damper", "zone": 1, "side": "right", "column": "outer", "anchor": "d1", "in": ["M1", "M6"] }
+    ],
+    "wireTemplates": {
+      "perZone": [
+        { "from": "damper{n}.@damper-com", "to": "d{n}.@damper-com", "color": "damperM1" },
+        { "from": "damper{n}.@damper-close", "to": "d{n}.@damper-close", "color": "damperM6" }
+      ]
+    }
+  },
+  "step": {
+    "id": "damper{n}",
+    "title": {
+      "en": "Zone {n} damper → HZ322 ZONE {n} DAMPER",
+      "es": "Damper zona {n} → DAMPER zona {n} del HZ322"
+    },
+    "cable": {
+      "en": "18 AWG solid · 2 conductors (M1 white · M6 blue)",
+      "es": "18 AWG sólido · 2 conductores (M1 blanco · M6 azul)"
+    },
+    "notes": [
+      {
+        "en": "Connect M1 to M1 (common) and M6 to M6 (power close) for a 2-wire spring-return damper. Leave M4 empty.",
+        "es": "Conecta M1 con M1 (común) y M6 con M6 (cierre energizado) para damper de retorno por resorte de 2 cables. Deja M4 vacío."
+      }
+    ],
+    "facts": [
+      { "ref": "@damper1.spec.wiring", "label": { "en": "Damper", "es": "Damper" } }
+    ]
+  }
+}

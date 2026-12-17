@@ -1,0 +1,48 @@
+{
+  "implied": true,
+  "name": "Honeywell ZD / ARD damper",
+  "maker": "Honeywell",
+  "kind": "zone-damper",
+  "status": "ok",
+  "src": "Honeywell ARD / ZD damper & HZ322 manual (69-2199)",
+  "spec": {
+    "type": {
+      "en": "2-wire power-close, spring-return open damper (ARD / ZD)",
+      "es": "Damper de 2 cables, cierre energizado y apertura por resorte (ARD / ZD)"
+    },
+    "wiring": {
+      "en": "Connect M1 (common) and M6 (power close) only; M4 is unused",
+      "es": "Conecta solo M1 (común) y M6 (cierre energizado); M4 no se usa"
+    }
+  },
+  "terminals": {
+    "M1": {
+      "fn": "Common (M1)",
+      "function": "damper-com",
+      "desc": {
+        "en": "24 VAC common for the 2-wire spring-return actuator.",
+        "es": "Común de 24 VAC para el actuador de retorno por resorte de 2 cables."
+      },
+      "exp": {
+        "en": "0 V reference",
+        "es": "Referencia 0 V"
+      },
+      "src": "Honeywell ARD / ZD & HZ322 manual (69-2199)"
+    },
+    "M6": {
+      "fn": "Power close (M6)",
+      "function": "damper-close",
+      "desc": {
+        "en": "24 VAC closes the damper; spring opens it when power is removed.",
+        "es": "24 VAC cierra el damper; el resorte lo abre al cortar la energía."
+      },
+      "exp": {
+        "en": "24 VAC to M1 while closed",
+        "es": "24 VAC a M1 mientras está cerrado"
+      },
+      "src": "Honeywell ARD / ZD & HZ322 manual (69-2199)"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

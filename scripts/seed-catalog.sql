@@ -615,6 +615,11 @@ ON CONFLICT (model) DO UPDATE SET control = EXCLUDED.control;
 -- Trane Harness item: a charge only; the harness is drawn as part of the 5TXC MCB.
 UPDATE catalog_items SET wiring_profile = 'none' WHERE item_name = 'Trane Harness';
 
+-- Honeywell HZ322, remaining Honeywell Pro thermostats, and Bypass charge-only (same values as migration 053).
+UPDATE catalog_items SET wiring_profile = 'honeywell-hz322' WHERE item_name = 'HZ322';
+UPDATE catalog_items SET wiring_profile = 'honeywell-pro-wallplate' WHERE item_name IN ('T-10', 'T-4', 'T-8321', 'TH2110');
+UPDATE catalog_items SET wiring_profile = 'none' WHERE item_name = 'Bypass';
+
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 4c. catalog_manufacturers and catalog_equipment_charges (W3)

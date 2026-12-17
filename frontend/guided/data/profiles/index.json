@@ -34,5 +34,8 @@
   "trane.furnace.conventional.1.json",
   "trane.coil.conventional.json",
   "trane.condenser.conventional.1.json",
-  "trane-mcb.json"
+  "trane-mcb.json",
+  "honeywell-hz322.json",
+  "honeywell-dats.json",
+  "honeywell-damper.json"
 ]

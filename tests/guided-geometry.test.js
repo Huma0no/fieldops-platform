@@ -45,6 +45,17 @@ function matrix (profiles) {
       }
     }
   }
+  for (const outdoor of ['goodman.condenser.conventional.1', 'goodman.condenser.conventional.2']) {
+    for (const thermostat of THERMOSTATS) {
+      for (const zones of [1, 2, 3]) {
+        out.push({
+          name: `Goodman ${outdoor.slice(-1)}-stage HZ322 ${thermostat} ${zones} zones`,
+          selection: { indoor: 'goodman.furnace.conventional.1', coil: 'goodman.coil.conventional', outdoor, thermostat, accessories: ['honeywell-hz322'] },
+          ctx: { zones, dapc: false },
+        });
+      }
+    }
+  }
   return out;
 }
 
@@ -75,6 +86,17 @@ function samples (points) {
   for (const [a, b] of segmentsOf(points)) {
     const n = Math.max(1, Math.ceil(dist(a, b) / STEP));
     for (let i = 0; i <= n; i++) out.push({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n });
+  }
+  for (const outdoor of ['goodman.condenser.conventional.1', 'goodman.condenser.conventional.2']) {
+    for (const thermostat of THERMOSTATS) {
+      for (const zones of [1, 2, 3]) {
+        out.push({
+          name: `Goodman ${outdoor.slice(-1)}-stage HZ322 ${thermostat} ${zones} zones`,
+          selection: { indoor: 'goodman.furnace.conventional.1', coil: 'goodman.coil.conventional', outdoor, thermostat, accessories: ['honeywell-hz322'] },
+          ctx: { zones, dapc: false },
+        });
+      }
+    }
   }
   return out;
 }
@@ -135,7 +157,7 @@ describe('Guided drawing: wires never share a run or touch', () => {
   });
 
   it('checks every brand and system in the matrix', () => {
-    expect(cases.length).toBe(6 + 6 + 9 * 2 * 6);
+    expect(cases.length).toBe(6 + 6 + 9 * 2 * 6 + 2 * 2 * 3);
   });
 
   it('draws every composition with no shared run, no touch and no wire over a foreign terminal', () => {

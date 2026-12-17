@@ -19,7 +19,7 @@ function expandZoneTemplates (templates, maxZones) {
       wires.push({
         ...template,
         from: template.from.replaceAll('{n}', n),
-        to: template.to.replaceAll('{n}', n),
+        ...(template.to && { to: template.to.replaceAll('{n}', n) }),
         zone: n,
       })
     }

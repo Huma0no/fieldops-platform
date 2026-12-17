@@ -1,0 +1,48 @@
+{
+  "implied": true,
+  "name": "Honeywell DATS",
+  "maker": "Honeywell",
+  "kind": "sensor",
+  "status": "ok",
+  "src": "Honeywell C7735A1000 DATS / HZ322 manual (69-2199)",
+  "spec": {
+    "type": {
+      "en": "10 kΩ NTC thermistor (C7735A1000), 2-wire non-polarized",
+      "es": "Termistor NTC de 10 kΩ (C7735A1000), 2 cables sin polaridad"
+    },
+    "test": {
+      "en": "Disconnect both leads and measure resistance; ≈ 10 kΩ at 77°F",
+      "es": "Desconecta ambos cables y mide resistencia; ≈ 10 kΩ a 77°F"
+    }
+  },
+  "terminals": {
+    "a": {
+      "fn": "Sensor lead",
+      "function": "dats-sensor",
+      "desc": {
+        "en": "DATS thermistor lead (non-polarized).",
+        "es": "Cable del termistor DATS (sin polaridad)."
+      },
+      "exp": {
+        "en": "≈ 10 kΩ at 77°F",
+        "es": "≈ 10 kΩ a 77°F"
+      },
+      "src": "Honeywell C7735A1000 / HZ322 manual (69-2199)"
+    },
+    "b": {
+      "fn": "Sensor lead",
+      "function": "dats-sensor",
+      "desc": {
+        "en": "DATS thermistor lead (non-polarized).",
+        "es": "Cable del termistor DATS (sin polaridad)."
+      },
+      "exp": {
+        "en": "≈ 10 kΩ at 77°F",
+        "es": "≈ 10 kΩ a 77°F"
+      },
+      "src": "Honeywell C7735A1000 / HZ322 manual (69-2199)"
+    }
+  },
+  "parts": [],
+  "leds": []
+}

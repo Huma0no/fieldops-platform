@@ -30,7 +30,7 @@ describe('Guided profile files', () => {
 
   it('marks exactly the implied profiles', () => {
     expect(index().filter(file => readProfile(file).implied === true).sort()).toEqual(
-      ['chpea-xfmr.json', 'ewc-damper.json', 'ewc-sas.json', 'pressure-taps.json', 'xfmr-dedicated.json']);
+      ['chpea-xfmr.json', 'ewc-damper.json', 'ewc-sas.json', 'honeywell-damper.json', 'honeywell-dats.json', 'pressure-taps.json', 'xfmr-dedicated.json']);
   });
 
   it('precaches index.json and every file it lists', async () => {
@@ -50,7 +50,8 @@ describe('Guided profile files', () => {
         'goodman.condenser.conventional.2', 'honeywell-pro-wallplate', 'ecobee', 'honeywell-dh90',
         'lennox.furnace.conventional.1.a', 'lennox.furnace.conventional.1.b', 'lennox.furnace.conventional.1.c', 'lennox.furnace.conventional.2.d',
         'lennox.furnace.conventional.1.e', 'lennox.furnace.conventional.2.f', 'lennox.coil.conventional', 'lennox.condenser.conventional.1', 'rds-27a02',
-        'trane.furnace.conventional.1', 'trane.coil.conventional', 'trane.condenser.conventional.1', 'trane-mcb']);
+        'trane.furnace.conventional.1', 'trane.coil.conventional', 'trane.condenser.conventional.1', 'trane-mcb',
+        'honeywell-hz322', 'honeywell-dats', 'honeywell-damper']);
     expect(Object.values(components).every(Boolean)).toBe(true);
   });
 });

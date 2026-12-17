@@ -11,7 +11,7 @@
  * assets; a test fails when the stamp is stale. Do not edit it by hand.
  */
 
-const SHELL_CACHE  = 'fieldops-shell-5cc2b7b37bd0'
+const SHELL_CACHE  = 'fieldops-shell-90102cc29e18'
 const CATALOG_CACHE = 'fieldops-catalog-v1'
 
 const SHELL_ASSETS = [
@@ -117,6 +117,9 @@ const SHELL_ASSETS = [
   '/guided/data/profiles/trane.coil.conventional.json',
   '/guided/data/profiles/trane.condenser.conventional.1.json',
   '/guided/data/profiles/trane-mcb.json',
+  '/guided/data/profiles/honeywell-hz322.json',
+  '/guided/data/profiles/honeywell-dats.json',
+  '/guided/data/profiles/honeywell-damper.json',
   '/guided/data/rules/index.json',
   '/guided/data/rules/zoning.ewc-ut3000.json',
   '/guided/data/rules/hub.daikin-furnace.json',
@@ -165,6 +168,13 @@ const SHELL_ASSETS = [
   '/guided/data/rules/outdoor.trane.json',
   '/guided/data/rules/coil.trane-sensor.json',
   '/guided/data/rules/float-switch.trane.json',
+  '/guided/data/rules/zoning.honeywell-hz322.json',
+  '/guided/data/rules/equip.hz322-goodman.json',
+  '/guided/data/rules/equip.hz322-goodman.stage2.json',
+  '/guided/data/rules/thermostat.hz322.json',
+  '/guided/data/rules/zoning.hz322-damper.json',
+  '/guided/data/rules/zoning.hz322-dats.json',
+  '/guided/data/rules/zoning.hz322-xfmr.json',
 ]
 
 const CATALOG_PATHS = [

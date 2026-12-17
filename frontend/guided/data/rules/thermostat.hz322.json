@@ -1,0 +1,49 @@
+{
+  "id": "thermostat.hz322",
+  "order": 20,
+  "requires": {
+    "zoneBoard": { "key": "honeywell-hz322" },
+    "indoor": { "kind": "furnace", "maker": "Goodman", "control": "conventional" },
+    "thermostat": { "control": "conventional" }
+  },
+  "contributes": {
+    "devices": [
+      { "id": "tstat3", "order": 30, "component": { "role": "thermostat" }, "zone": 3, "side": "left", "column": "outer", "anchor": "z3" },
+      { "id": "tstat2", "order": 130, "component": { "role": "thermostat" }, "zone": 2, "side": "right", "column": "outer", "anchor": "z2" },
+      { "id": "tstat1", "order": 160, "component": { "role": "thermostat" }, "zone": 1, "side": "right", "column": "outer", "anchor": "z1" }
+    ],
+    "wireTemplates": {
+      "perZone": [
+        { "from": "tstat{n}.@24v-hot", "to": "z{n}.@24v-hot", "color": "red" },
+        { "from": "tstat{n}.@common", "to": "z{n}.@common", "color": "blue" },
+        { "from": "tstat{n}.@heat-1", "to": "z{n}.@heat-1", "color": "white" },
+        { "from": "tstat{n}.@cool-1", "to": "z{n}.@cool-1", "color": "yellow" },
+        { "from": "tstat{n}.@fan-call", "type": "open", "color": "green" }
+      ]
+    }
+  },
+  "step": {
+    "id": "tstat{n}",
+    "title": {
+      "en": "Zone {n} thermostat → HZ322 ZONE {n}",
+      "es": "Termostato zona {n} → ZONE {n} del HZ322"
+    },
+    "cable": {
+      "en": "18 AWG thermostat cable: R red · C blue · W white · Y yellow · G green (capped)",
+      "es": "Cable de termostato 18 AWG: R rojo · C azul · W blanco · Y amarillo · G verde (con capuchón)"
+    },
+    "notes": [
+      {
+        "en": "Land zone {n} thermostat R, C, W and Y on HZ322 ZONE {n} R, C, W1 and Y1.",
+        "es": "Conecta R, C, W y Y del termostato de la zona {n} en R, C, W1 y Y1 de ZONE {n} del HZ322."
+      },
+      {
+        "en": "G is connected at the zone {n} thermostat and capped with a wirenut; do not land it on HZ322 ZONE {n} (company wiring).",
+        "es": "G va conectado en el termostato de la zona {n} y tapado con capuchón; no lo conectes en ZONE {n} del HZ322 (cableado de la empresa)."
+      }
+    ],
+    "facts": [
+      { "ref": "@tstat1.spec.wiring", "label": { "en": "Run", "es": "Tramo" } }
+    ]
+  }
+}

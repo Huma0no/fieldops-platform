@@ -1,0 +1,40 @@
+{
+  "id": "zoning.hz322-dats",
+  "order": 75,
+  "requires": {
+    "zoneBoard": { "key": "honeywell-hz322" },
+    "indoor": { "kind": "furnace", "maker": "Goodman", "control": "conventional" },
+    "thermostat": { "control": "conventional" }
+  },
+  "implies": ["honeywell-dats"],
+  "contributes": {
+    "devices": [
+      { "id": "datsSensor", "order": 170, "component": "honeywell-dats", "side": "right", "column": "outer", "anchor": "dats", "in": ["a", "b"] }
+    ],
+    "wires": [
+      { "order": 210, "from": "datsSensor.@dats-sensor", "to": "dats.@dats-sensor", "color": "black" },
+      { "order": 220, "from": "datsSensor.@dats-sensor#2", "to": "dats.@dats-sensor#2", "color": "black" }
+    ]
+  },
+  "step": {
+    "id": "dats",
+    "title": {
+      "en": "Discharge air temperature sensor (DATS)",
+      "es": "Sensor de temperatura de aire de descarga (DATS)"
+    },
+    "cable": {
+      "en": "18 AWG solid · 2 conductors",
+      "es": "18 AWG sólido · 2 conductores"
+    },
+    "notes": [
+      {
+        "en": "Land both DATS leads on HZ322 DATS1 and DATS2 (non-polarized).",
+        "es": "Conecta ambos cables del DATS en DATS1 y DATS2 del HZ322 (sin polaridad)."
+      }
+    ],
+    "facts": [
+      { "ref": "@datsSensor.spec.type", "label": { "en": "Sensor", "es": "Sensor" } },
+      { "ref": "@datsSensor.spec.test", "label": { "en": "Test", "es": "Prueba" } }
+    ]
+  }
+}

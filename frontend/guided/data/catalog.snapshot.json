@@ -2280,7 +2280,7 @@
     {
       "item_name": "Bypass",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "none"
     },
     {
       "item_name": "DAPC",
@@ -2320,7 +2320,7 @@
     {
       "item_name": "HZ322",
       "category": "accessory",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-hz322"
     },
     {
       "item_name": "Harmony",
@@ -2400,12 +2400,12 @@
     {
       "item_name": "T-10",
       "category": "thermostat",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-pro-wallplate"
     },
     {
       "item_name": "T-4",
       "category": "thermostat",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-pro-wallplate"
     },
     {
       "item_name": "T-6",
@@ -2415,12 +2415,12 @@
     {
       "item_name": "T-8321",
       "category": "thermostat",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-pro-wallplate"
     },
     {
       "item_name": "TH2110",
       "category": "thermostat",
-      "wiring_profile": null
+      "wiring_profile": "honeywell-pro-wallplate"
     }
   ]
 }

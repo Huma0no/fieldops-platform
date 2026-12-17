@@ -112,7 +112,11 @@ export function composeSystem (selection, profiles, rules) {
   }
   // Wires need maxZones, so they merge after every rule has set it.
   const zoneNumbers = Array.from({ length: system.maxZones ?? 0 }, (_, i) => i + 1)
-  const atZone = (wire, n) => ({ ...wire, from: wire.from.replaceAll('{n}', n), to: wire.to.replaceAll('{n}', n) })
+  const atZone = (wire, n) => ({
+    ...wire,
+    from: wire.from.replaceAll('{n}', n),
+    ...(wire.to && { to: wire.to.replaceAll('{n}', n) }),
+  })
   const hubPrefix = `${system.board?.node}.`
   const onHub = ref => ref.startsWith(hubPrefix) ? ref.slice(hubPrefix.length) : ref
   const byFunction = ref => {
@@ -120,17 +124,27 @@ export function composeSystem (selection, profiles, rules) {
     const [node, wanted] = ref.split('.@')
     if (wanted === undefined) return ref
     const [name, nth = 1] = wanted.split('#')
-    const component = node === system.board?.node ? system.board.component : system.devices.find(device => device.id === node)?.component
-    if (!component) return ref // not a node of this composition: unsupported (no hub) or a dangling end, reported below
-    const id = terminalsOf(profiles[component]).filter(([, fact]) => fact.function === name)[nth - 1]?.[0]
+    const lookup = node.replaceAll('{n}', '1')
+    const block = system.blocks.find(entry => entry.id === lookup)
+    let terminals
+    if (block) {
+      terminals = Object.entries(profiles[system.board?.component]?.blocks?.[block.type]?.terminals ?? {})
+    } else {
+      const component = lookup === system.board?.node ? system.board.component : system.devices.find(device => device.id === lookup)?.component
+      if (!component) return ref // not a node of this composition: unsupported (no hub) or a dangling end, reported below
+      terminals = terminalsOf(profiles[component])
+    }
+    const id = terminals.filter(([, fact]) => fact.function === name)[nth - 1]?.[0]
     if (!id) throw new Error(`Guided rules: ${node} has no terminal with function "${wanted}"`)
     return `${node}.${id}`
   }
+  const resolveWire = raw => ({ ...raw, from: onHub(byFunction(raw.from)), ...(raw.to && { to: onHub(byFunction(raw.to)) }) })
   const drawn = []
   const drawnBy = new Map() // rule → its wires, zone templates unexpanded
   for (const rule of applied) {
     const own = []
-    for (const wire of rule.contributes.wireTemplates?.perZone ?? []) {
+    for (const raw of rule.contributes.wireTemplates?.perZone ?? []) {
+      const wire = resolveWire(raw)
       if (!matches(wire.when, context)) continue
       const expanded = zoneNumbers.map(n => atZone(wire, n))
       if (expanded.map(w => claimWire(w, rule)).some(Boolean)) system.wireTemplates.perZone.push(wire)
@@ -139,7 +153,7 @@ export function composeSystem (selection, profiles, rules) {
     }
     for (const raw of rule.contributes.wires ?? []) {
       // An `open` wire has no `to`: connected at its device, not landed at the other end.
-      const wire = { ...raw, from: onHub(byFunction(raw.from)), ...(raw.to && { to: onHub(byFunction(raw.to)) }) }
+      const wire = resolveWire(raw)
       if (!matches(wire.when, context) || !claimWire(wire, rule)) continue
       system.wires.push(wire)
       drawn.push(wire)

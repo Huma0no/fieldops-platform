@@ -1,0 +1,370 @@
+{
+  "name": "Honeywell HZ322",
+  "maker": "Honeywell",
+  "kind": "zone-control",
+  "control": "conventional",
+  "status": "ok",
+  "src": "Honeywell TrueZONE HZ322 installation instructions (69-2199)",
+  "spec": {
+    "zones": {
+      "en": "Up to 3 zones (conventional 2H/2C or heat pump)",
+      "es": "Hasta 3 zonas (convencional 2H/2C o bomba de calor)"
+    },
+    "power": {
+      "en": "Dedicated 24 VAC transformer, 40 VA min (75 VA max with dampers)",
+      "es": "Transformador dedicado de 24 VAC, 40 VA mín. (75 VA máx. con dampers)"
+    },
+    "dats": {
+      "en": "Discharge Air Temperature Sensor (DATS) on the DATS terminals; 2-wire non-polarized",
+      "es": "Sensor de temperatura de aire de descarga (DATS) en los terminales DATS; 2 cables sin polaridad"
+    },
+    "dampers": {
+      "en": "2-wire spring-return dampers (M1 common, M6 power close)",
+      "es": "Dampers de retorno por resorte de 2 cables (M1 común, M6 cierre energizado)"
+    },
+    "wiring": {
+      "en": "18 AWG solid thermostat cable for zones, equipment, dampers and DATS",
+      "es": "Cable de termostato 18 AWG sólido para zonas, equipo, dampers y DATS"
+    }
+  },
+  "blocks": {
+    "power": {
+      "title": "POWER (24 VAC)",
+      "terminals": {
+        "R": {
+          "fn": "24 VAC power in",
+          "function": "24v-hot",
+          "desc": {
+            "en": "24 VAC input from the dedicated zone panel transformer.",
+            "es": "Entrada de 24 VAC desde el transformador dedicado del panel de zonas."
+          },
+          "exp": {
+            "en": "24 VAC (to C)",
+            "es": "24 VAC (a C)"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "C": {
+          "fn": "24 VAC common",
+          "function": "common",
+          "desc": {
+            "en": "24 VAC common from the dedicated zone panel transformer.",
+            "es": "Común de 24 VAC desde el transformador dedicado del panel de zonas."
+          },
+          "exp": {
+            "en": "0 V reference",
+            "es": "Referencia 0 V"
+          },
+          "src": "HZ322 manual (69-2199)"
+        }
+      }
+    },
+    "equip": {
+      "title": "EQUIPMENT",
+      "terminals": {
+        "R": {
+          "fn": "Equipment 24 VAC",
+          "function": "24v-hot",
+          "desc": {
+            "en": "24 VAC from the furnace R terminal (Rc/Rh jumper factory installed).",
+            "es": "24 VAC desde el terminal R del furnace (puente Rc/Rh de fábrica)."
+          },
+          "exp": {
+            "en": "24 VAC (to C)",
+            "es": "24 VAC (a C)"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "C": {
+          "fn": "Equipment common",
+          "function": "common",
+          "desc": {
+            "en": "24 VAC common to the furnace C terminal.",
+            "es": "Común de 24 VAC al terminal C del furnace."
+          },
+          "exp": {
+            "en": "0 V reference",
+            "es": "Referencia 0 V"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "W1/E": {
+          "fn": "Heat call · stage 1",
+          "function": "heat-1",
+          "direction": "out",
+          "desc": {
+            "en": "Stage 1 heat output to the furnace W terminal.",
+            "es": "Salida de calefacción etapa 1 al terminal W del furnace."
+          },
+          "exp": {
+            "en": "24 VAC to C on a heat call",
+            "es": "24 VAC a C en llamada de calor"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "Y1": {
+          "fn": "Cooling call · stage 1",
+          "function": "cool-1",
+          "direction": "out",
+          "desc": {
+            "en": "Stage 1 cooling output to the furnace Y/Y1 terminal.",
+            "es": "Salida de enfriamiento etapa 1 al terminal Y/Y1 del furnace."
+          },
+          "exp": {
+            "en": "24 VAC to C on a cooling call",
+            "es": "24 VAC a C en llamada de frío"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "Y2": {
+          "fn": "Cooling call · stage 2",
+          "function": "cool-2",
+          "direction": "out",
+          "shown": true,
+          "desc": {
+            "en": "Stage 2 cooling output to the furnace Y2 terminal (two-stage outdoor unit only).",
+            "es": "Salida de enfriamiento etapa 2 al terminal Y2 del furnace (solo unidad exterior de dos etapas)."
+          },
+          "exp": {
+            "en": "24 VAC to C on a stage 2 cooling call",
+            "es": "24 VAC a C en llamada de frío etapa 2"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "G": {
+          "fn": "Fan call",
+          "function": "fan-call",
+          "direction": "out",
+          "shown": true,
+          "desc": {
+            "en": "Fan output to the furnace. Not wired (company wiring).",
+            "es": "Salida de ventilador al furnace. No se cablea (cableado de la empresa)."
+          },
+          "exp": {
+            "en": "Not landed",
+            "es": "Sin conectar"
+          },
+          "src": "Field practice, Kristo 2026-12-16"
+        }
+      }
+    },
+    "zone": {
+      "title": "ZONE n · T-STAT",
+      "terminals": {
+        "R": {
+          "fn": "Zone 24 VAC",
+          "function": "24v-hot",
+          "desc": {
+            "en": "24 VAC power to the zone thermostat.",
+            "es": "Alimentación de 24 VAC al termostato de la zona."
+          },
+          "exp": {
+            "en": "24 VAC (to C)",
+            "es": "24 VAC (a C)"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "C": {
+          "fn": "Zone common",
+          "function": "common",
+          "desc": {
+            "en": "24 VAC common for the zone thermostat.",
+            "es": "Común de 24 VAC para el termostato de la zona."
+          },
+          "exp": {
+            "en": "0 V reference",
+            "es": "Referencia 0 V"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "W1": {
+          "fn": "Zone heat call",
+          "function": "heat-1",
+          "desc": {
+            "en": "Heat stage 1 call from the zone thermostat.",
+            "es": "Llamada de calefacción etapa 1 desde el termostato de la zona."
+          },
+          "exp": {
+            "en": "24 VAC to C on a heat call",
+            "es": "24 VAC a C en llamada de calor"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "Y1": {
+          "fn": "Zone cooling call",
+          "function": "cool-1",
+          "desc": {
+            "en": "Cooling stage 1 call from the zone thermostat.",
+            "es": "Llamada de enfriamiento etapa 1 desde el termostato de la zona."
+          },
+          "exp": {
+            "en": "24 VAC to C on a cooling call",
+            "es": "24 VAC a C en llamada de frío"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "G": {
+          "fn": "Zone fan call",
+          "function": "fan-call",
+          "shown": true,
+          "desc": {
+            "en": "Fan call input from the zone thermostat. Not wired (company wiring).",
+            "es": "Entrada de ventilador desde el termostato de la zona. No se cablea (cableado de la empresa)."
+          },
+          "exp": {
+            "en": "Not landed",
+            "es": "Sin conectar"
+          },
+          "src": "Field practice, Kristo 2026-12-16"
+        }
+      }
+    },
+    "damper": {
+      "title": "ZONE n · DAMPER",
+      "terminals": {
+        "M1": {
+          "fn": "Damper common (M1)",
+          "function": "damper-com",
+          "desc": {
+            "en": "Common terminal for a 2-wire spring-return damper.",
+            "es": "Terminal común para damper de retorno por resorte de 2 cables."
+          },
+          "exp": {
+            "en": "0 V reference",
+            "es": "Referencia 0 V"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "M6": {
+          "fn": "Power close (M6)",
+          "function": "damper-close",
+          "desc": {
+            "en": "Energized with 24 VAC to drive the spring-return damper closed; spring opens it when de-energized.",
+            "es": "Se energiza con 24 VAC para cerrar el damper de retorno por resorte; el resorte lo abre al desenergizar."
+          },
+          "exp": {
+            "en": "24 VAC to M1 when zone is closed",
+            "es": "24 VAC a M1 cuando la zona está cerrada"
+          },
+          "src": "HZ322 manual (69-2199)"
+        }
+      }
+    },
+    "dats": {
+      "title": "DATS",
+      "terminals": {
+        "DATS1": {
+          "fn": "DATS lead 1",
+          "function": "dats-sensor",
+          "desc": {
+            "en": "Discharge air temperature sensor input (non-polarized).",
+            "es": "Entrada del sensor de temperatura de aire de descarga (sin polaridad)."
+          },
+          "exp": {
+            "en": "10 kΩ NTC thermistor",
+            "es": "Termistor NTC de 10 kΩ"
+          },
+          "src": "HZ322 manual (69-2199)"
+        },
+        "DATS2": {
+          "fn": "DATS lead 2",
+          "function": "dats-sensor",
+          "desc": {
+            "en": "Discharge air temperature sensor input (non-polarized).",
+            "es": "Entrada del sensor de temperatura de aire de descarga (sin polaridad)."
+          },
+          "exp": {
+            "en": "10 kΩ NTC thermistor",
+            "es": "Termistor NTC de 10 kΩ"
+          },
+          "src": "HZ322 manual (69-2199)"
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "cfg",
+      "block": null,
+      "type": "info",
+      "title": {
+        "en": "Panel setup · LCD & buttons",
+        "es": "Configuración del panel · LCD y botones"
+      },
+      "setting": {
+        "en": "Conventional gas furnace · set zones (2 or 3) · DATS enabled",
+        "es": "Furnace de gas convencional · configurar zonas (2 o 3) · DATS habilitado"
+      },
+      "desc": {
+        "en": "Use Mode, Back, Next and Adjust buttons on the HZ322 to configure system type, number of zones, and discharge air temperature limits.",
+        "es": "Usa los botones Mode, Back, Next y Adjust del HZ322 para configurar tipo de sistema, número de zonas y límites de temperatura de descarga."
+      },
+      "src": "HZ322 manual (69-2199)"
+    }
+  ],
+  "leds": [
+    {
+      "id": "z1",
+      "board": true,
+      "color": "green",
+      "title": "ZONE 1",
+      "states": {
+        "green": "Zone 1 damper open",
+        "red": "Zone 1 damper closed"
+      },
+      "src": "HZ322 manual (69-2199)"
+    },
+    {
+      "id": "z2",
+      "board": true,
+      "color": "green",
+      "title": "ZONE 2",
+      "states": {
+        "green": "Zone 2 damper open",
+        "red": "Zone 2 damper closed"
+      },
+      "src": "HZ322 manual (69-2199)"
+    },
+    {
+      "id": "z3",
+      "board": true,
+      "color": "green",
+      "title": "ZONE 3",
+      "states": {
+        "green": "Zone 3 damper open",
+        "red": "Zone 3 damper closed"
+      },
+      "src": "HZ322 manual (69-2199)"
+    },
+    {
+      "id": "heat",
+      "board": true,
+      "color": "red",
+      "title": "HEAT",
+      "states": {
+        "on": "Heat output energized"
+      },
+      "src": "HZ322 manual (69-2199)"
+    },
+    {
+      "id": "cool",
+      "board": true,
+      "color": "green",
+      "title": "COOL",
+      "states": {
+        "on": "Cooling output energized"
+      },
+      "src": "HZ322 manual (69-2199)"
+    },
+    {
+      "id": "purge",
+      "board": true,
+      "color": "yellow",
+      "title": "PURGE",
+      "states": {
+        "on": "Post-call purge active"
+      },
+      "src": "HZ322 manual (69-2199)"
+    }
+  ]
+}

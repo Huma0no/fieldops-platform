@@ -42,7 +42,8 @@ describe('Guided catalog values', () => {
         DELETE FROM catalog_items WHERE item_name = 'S900B';
         UPDATE catalog_items SET wiring_profile = NULL`);
       for (const file of ['038_guided_wiring_profile_fields.sql', '039_guided_fresh_air_items.sql',
-        '050_guided_goodman_conventional.sql', '051_guided_lennox_conventional.sql', '052_guided_trane_conventional.sql']) {
+        '050_guided_goodman_conventional.sql', '051_guided_lennox_conventional.sql', '052_guided_trane_conventional.sql',
+        '053_guided_hz322.sql']) {
         await client.query(read(`src/db/migrations/${file}`));
         await client.query(read(`src/db/migrations/${file}`));
       }
@@ -53,7 +54,7 @@ describe('Guided catalog values', () => {
     }
   });
 
-  it('migrations 038, 039, 050, 051 and 052 write the same values as the seed', () => {
+  it('migrations 038, 039, 050, 051, 052 and 053 write the same values as the seed', () => {
     expect(migrated).toEqual(seeded);
   });
 
@@ -157,6 +158,11 @@ describe('Guided catalog values', () => {
       RDS: 'rds-27a02',
       // Migration 052: a charge only; the harness is drawn with the 5TXC MCB.
       'Trane Harness': 'none',
+      // Migration 053: HZ322 zone panel, remaining Honeywell Pro thermostats, and Bypass charge-only.
+      HZ322: 'honeywell-hz322',
+      'T-10': 'honeywell-pro-wallplate', 'T-4': 'honeywell-pro-wallplate',
+      'T-8321': 'honeywell-pro-wallplate', TH2110: 'honeywell-pro-wallplate',
+      Bypass: 'none',
     });
     for (const row of withProfile.filter(row => row.wiring_profile !== 'none')) {
       expect(fs.existsSync(path.join(profilesDir, `${row.wiring_profile}.json`))).toBe(true);

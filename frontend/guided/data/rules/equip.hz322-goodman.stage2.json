@@ -1,0 +1,18 @@
+{
+  "id": "equip.hz322-goodman.stage2",
+  "stepWith": "equip.hz322-goodman",
+  "order": 11,
+  "requires": {
+    "zoneBoard": { "key": "honeywell-hz322" },
+    "indoor": { "kind": "furnace", "maker": "Goodman", "control": "conventional" },
+    "coil": { "control": "conventional", "function": "refrigerant-sensor" },
+    "outdoor": { "control": "conventional", "stages": "2" },
+    "thermostat": { "control": "conventional" }
+  },
+  "contributes": {
+    "wires": [
+      { "order": 45, "from": "equip.@cool-2", "to": "furnace.@cool-2", "color": "black" },
+      { "order": 65, "from": "outdoor.@cool-2", "to": "furnace.@cool-2", "color": "black" }
+    ]
+  }
+}

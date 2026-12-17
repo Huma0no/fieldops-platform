@@ -1,7 +1,7 @@
 {
   "id": "jumper.goodman.single-stage",
   "order": 35,
-  "requires": { "zoneBoard": null, "indoor": { "kind": "furnace", "control": "conventional", "maker": "Goodman" }, "outdoor": { "control": "conventional", "stages": "1" }, "thermostat": { "control": "conventional" } },
+  "requires": { "indoor": { "kind": "furnace", "control": "conventional", "maker": "Goodman" }, "outdoor": { "control": "conventional", "stages": "1" }, "thermostat": { "control": "conventional" } },
   "contributes": {
     "wires": [
       { "order": 315, "from": "furnace.@cool-1", "to": "furnace.@fan-call", "type": "jumper", "color": "green" },

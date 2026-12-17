@@ -1,0 +1,101 @@
+{
+  "id": "equip.hz322-goodman",
+  "order": 10,
+  "requires": {
+    "zoneBoard": { "key": "honeywell-hz322" },
+    "indoor": { "kind": "furnace", "maker": "Goodman", "control": "conventional" },
+    "coil": { "control": "conventional", "function": "refrigerant-sensor" },
+    "outdoor": { "control": "conventional" },
+    "thermostat": { "control": "conventional" }
+  },
+  "contributes": {
+    "devices": [
+      { "id": "furnace", "order": 80, "component": { "role": "indoor" }, "side": "left", "column": "outer", "anchor": "equip" },
+      { "id": "coil", "order": 90, "component": { "role": "coil" }, "side": "left", "column": "outer", "anchor": "equip" },
+      { "id": "outdoor", "order": 100, "component": { "role": "outdoor" }, "side": "left", "column": "outer", "anchor": "equip" }
+    ],
+    "wires": [
+      { "order": 10, "from": "equip.@24v-hot", "to": "furnace.@24v-hot", "color": "red" },
+      { "order": 20, "from": "equip.@common", "to": "furnace.@common", "color": "blue" },
+      { "order": 30, "from": "equip.@heat-1", "to": "furnace.@heat-1", "color": "white" },
+      { "order": 40, "from": "equip.@cool-1", "to": "furnace.@cool-1", "color": "yellow" },
+      { "order": 50, "from": "coil.@refrigerant-sensor", "to": "furnace.@refrigerant-sensor", "type": "cable", "color": "black" },
+      { "order": 60, "from": "outdoor.@cool-1", "to": "furnace.@cool-1", "color": "yellow" },
+      { "order": 70, "from": "outdoor.@common", "to": "furnace.@common", "color": "blue" }
+    ]
+  },
+  "steps": [
+    {
+      "id": "hz322Equip",
+      "frame": ["equip", "furnace"],
+      "wires": ["equip~furnace"],
+      "title": {
+        "en": "HZ322 EQUIPMENT → furnace 24 V",
+        "es": "EQUIPMENT del HZ322 → 24 V del furnace"
+      },
+      "cable": {
+        "en": "18 AWG solid · R red · C blue · W1/E white · Y1 yellow (Y2 black when two-stage)",
+        "es": "18 AWG sólido · R rojo · C azul · W1/E blanco · Y1 amarillo (Y2 negro si es de dos etapas)"
+      },
+      "notes": [
+        {
+          "en": "Land HZ322 EQUIPMENT R, C, W1/E and Y1 on furnace R, C, W and Y/Y1 (plus Y2 to furnace Y2 on a two-stage outdoor unit).",
+          "es": "Conecta R, C, W1/E y Y1 de EQUIPMENT del HZ322 en R, C, W y Y/Y1 del furnace (más Y2 a Y2 del furnace en unidad exterior de dos etapas)."
+        },
+        {
+          "en": "Do not connect G between HZ322 EQUIPMENT and the furnace (company wiring: furnace Y/Y1 is jumpered to G).",
+          "es": "No conectes G entre EQUIPMENT del HZ322 y el furnace (cableado de la empresa: Y/Y1 del furnace va puenteado con G)."
+        }
+      ],
+      "facts": [
+        { "ref": "@furnace.blocks.lv.terminals.R.exp", "label": { "en": "Furnace R", "es": "R del furnace" } },
+        { "ref": "@hz322.spec.wiring", "label": { "en": "Cable", "es": "Cable" } }
+      ]
+    },
+    {
+      "id": "hz322Outdoor",
+      "frame": ["furnace", "outdoor"],
+      "wires": ["outdoor~furnace"],
+      "title": {
+        "en": "Outdoor unit → furnace 24 V",
+        "es": "Unidad exterior → 24 V del furnace"
+      },
+      "cable": {
+        "en": "18 AWG · Y yellow · C blue (Y2 black when two-stage)",
+        "es": "18 AWG · Y amarillo · C azul (Y2 negro si es de dos etapas)"
+      },
+      "notes": [
+        {
+          "en": "Land outdoor Y and C on the furnace 24 V strip (Y/Y1 and C; plus Y2 to furnace Y2 on a two-stage outdoor unit).",
+          "es": "Conecta Y y C de la unidad exterior en la regleta de 24 V del furnace (Y/Y1 y C; más Y2 a Y2 del furnace en unidad exterior de dos etapas)."
+        }
+      ],
+      "facts": [
+        { "ref": "@furnace.spec.outdoor", "label": { "en": "Outdoor", "es": "Exterior" } }
+      ]
+    },
+    {
+      "id": "hz322CoilSensor",
+      "frame": ["furnace", "coil"],
+      "wires": ["coil~furnace"],
+      "title": {
+        "en": "Coil refrigerant sensor → furnace board",
+        "es": "Sensor de refrigerante del coil → board del furnace"
+      },
+      "cable": {
+        "en": "Factory refrigerant sensor cable (from the coil)",
+        "es": "Cable de fábrica del sensor de refrigerante (viene del coil)"
+      },
+      "notes": [
+        {
+          "en": "Plug the coil's sensor cable into the furnace board R-32 SENSOR connector, away from the flue pipe.",
+          "es": "Conecta el cable del sensor del coil al conector R-32 SENSOR del board del furnace, lejos del tubo de escape."
+        }
+      ],
+      "facts": [
+        { "ref": "@furnace.spec.a2l", "label": { "en": "A2L function", "es": "Función A2L" } },
+        { "ref": "@furnace.spec.sensorCheck", "label": { "en": "Check", "es": "Verifica" } }
+      ]
+    }
+  ]
+}

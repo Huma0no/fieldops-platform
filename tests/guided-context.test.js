@@ -159,7 +159,7 @@ describe('Guided context from the call (module side)', () => {
     const odd = {
       ...detail,
       systems: [{ systemNumber: 1, indoorModel: 'XYZ-123', outdoorModel: 'ML17XC1-036', coilModel: 'CHPEA3626C3' }],
-      items: [thermostat('Daikin One', 1), { itemName: 'Bypass', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
+      items: [thermostat('Daikin One', 1), { itemName: 'Harmony', category: 'accessory', quantity: 1 }, { itemName: 'Mystery Box', category: 'accessory', quantity: 1 }],
     };
     const context = contextOf(odd);
     expect(context.selection).toMatchObject({ indoor: null, outdoor: null, coil: 'Daikin CHPEA', accessories: ['Daikin One'] });
@@ -167,7 +167,7 @@ describe('Guided context from the call (module side)', () => {
     expect(context.notices).toEqual([
       { type: 'notInCatalog', name: 'XYZ-123', tab: 'indoor' },
       { type: 'noDiagram', name: 'Lennox ML17XC1', tab: 'outdoor' },
-      { type: 'noDiagram', name: 'Bypass', tab: 'accessories' },
+      { type: 'noDiagram', name: 'Harmony', tab: 'accessories' },
       { type: 'notInCatalog', name: 'Mystery Box', tab: 'accessories' },
     ]);
   });

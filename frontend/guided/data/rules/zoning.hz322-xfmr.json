@@ -1,0 +1,43 @@
+{
+  "id": "zoning.hz322-xfmr",
+  "order": 80,
+  "requires": {
+    "zoneBoard": { "key": "honeywell-hz322" },
+    "indoor": { "kind": "furnace", "maker": "Goodman", "control": "conventional" },
+    "thermostat": { "control": "conventional" }
+  },
+  "implies": ["xfmr-dedicated"],
+  "contributes": {
+    "devices": [
+      { "id": "xfmr", "order": 70, "component": "xfmr-dedicated", "side": "left", "column": "outer", "anchor": "power", "in": ["R", "C"], "labels": { "R": "24V", "C": "COM" } }
+    ],
+    "wires": [
+      { "order": 110, "from": "xfmr.R", "to": "power.@24v-hot", "color": "red" },
+      { "order": 120, "from": "xfmr.C", "to": "power.@common", "color": "blue" }
+    ]
+  },
+  "step": {
+    "id": "xfmr",
+    "title": {
+      "en": "Dedicated transformer → HZ322 POWER (last)",
+      "es": "Transformador dedicado → POWER del HZ322 (al final)"
+    },
+    "cable": {
+      "en": "18 AWG solid · 2 conductors (24V red · COM blue)",
+      "es": "18 AWG sólido · 2 conductores (24V rojo · COM azul)"
+    },
+    "notes": [
+      {
+        "en": "Land the dedicated 24 VAC transformer secondary on HZ322 POWER R and C last, after all other wiring.",
+        "es": "Conecta el secundario del transformador dedicado de 24 VAC en R y C de POWER del HZ322 al final, después de todo el demás cableado."
+      },
+      {
+        "en": "Do not power the HZ322 panel from the furnace transformer.",
+        "es": "No alimentes el panel HZ322 desde el transformador del furnace."
+      }
+    ],
+    "facts": [
+      { "ref": "@hz322.spec.power", "label": { "en": "Power", "es": "Alimentación" } }
+    ]
+  }
+}
