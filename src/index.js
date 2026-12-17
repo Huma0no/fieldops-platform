@@ -98,8 +98,11 @@ if (require.main === module) {
       await ensureCurrentPeriodExists();
       await autoClosePeriods();
     }
-    runPayPeriodJob();
-    setInterval(runPayPeriodJob, 24 * 60 * 60 * 1000);
+    const triggerPayPeriodJob = () => {
+      runPayPeriodJob().catch(err => console.error('Pay period job failed:', err));
+    };
+    triggerPayPeriodJob();
+    setInterval(triggerPayPeriodJob, 15 * 60 * 1000);
   }).catch(err => {
     console.error(`Authentication bootstrap failed: ${err.message}`);
     process.exitCode = 1;

@@ -4,6 +4,11 @@ const { computeCommission } = require('../helpers/commission');
 const { companyDateSql, completedInWeekSql } = require('../helpers/payPeriod');
 const { COMPANY_TIME_ZONE } = require('../routes/auth');
 
+function parseDateOnly(value) {
+  const str = value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  return new Date(`${str}T00:00:00Z`);
+}
+
 function mondayOf(date) {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   const day = d.getUTCDay(); // 0 = Sunday ... 6 = Saturday
@@ -26,13 +31,18 @@ function toDateStr(date) {
 // any week missed since the last row (e.g. the server was down across a Monday).
 // Never touches existing rows — only inserts missing weeks, oldest first.
 async function ensureCurrentPeriodExists() {
-  const { rows } = await pool.query('SELECT CURRENT_DATE AS today');
-  const currentMonday = mondayOf(new Date(rows[0].today));
+  const { rows } = await pool.query(
+    `SELECT ${companyDateSql('now()', '$1')}::text AS today`,
+    [COMPANY_TIME_ZONE]
+  );
+  const currentMonday = mondayOf(parseDateOnly(rows[0].today));
 
   const lastResult = await pool.query('SELECT MAX(week_start) AS last_week_start FROM pay_periods');
   const lastWeekStart = lastResult.rows[0].last_week_start;
 
-  let cursor = lastWeekStart ? addDays(new Date(lastWeekStart), 7) : currentMonday;
+  let cursor = lastWeekStart
+    ? mondayOf(addDays(parseDateOnly(lastWeekStart), 7))
+    : currentMonday;
 
   while (cursor <= currentMonday) {
     const weekStart = toDateStr(cursor);
@@ -62,7 +72,8 @@ async function ensureCurrentPeriodExists() {
 async function autoClosePeriods() {
   const overdue = await pool.query(
     `SELECT * FROM pay_periods
-     WHERE status = 'open' AND week_end::date < ${companyDateSql('now()', '$1')} - 2`,
+     WHERE status = 'open'
+       AND (now() AT TIME ZONE $1) >= ((week_end::date + 3) + TIME '18:00')`,
     [COMPANY_TIME_ZONE]
   );
   if (overdue.rows.length === 0) return;

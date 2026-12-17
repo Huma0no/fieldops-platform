@@ -1,7 +1,7 @@
 # Ledger
 
-**Version:** 1.1
-**Date:** 2026-12-09 (1.1: week assignment by company-time completion date)
+**Version:** 1.2
+**Date:** 2026-12-16 (1.2: Wednesday 18:00 America/Chicago auto-close cutoff; 1.1: week assignment by company-time completion date)
 **Status:** Closed design — matches `ledger-mockup.html`. Verify against current implementation before treating as fully built (see Open Items).
 
 ## Purpose
@@ -14,7 +14,7 @@ Monday–Sunday work week → auto-closes the following Wednesday (a scheduled j
 
 States: `open` (accumulating) → `closed` (auto, totals locked) → `paid` (check received, dispatcher marks it).
 
-**Auto-close day (2026-12-09):** the daily job closes an open week on its first run on or after the Wednesday that follows it, by company date (`week_end` < today − 2 days, Chicago). A run on Tuesday evening Chicago time (already Wednesday UTC) does not close it.
+**Auto-close cutoff (2026-12-16):** the scheduled job (polling every 15 minutes) closes an open week on its first run on or after **Wednesday 18:00 `America/Chicago`** (`(now() AT TIME ZONE $1) >= ((week_end::date + 3) + TIME '18:00')`). A run on Tuesday evening or Wednesday before 18:00 Chicago time does not close it.
 
 ### Week assignment
 

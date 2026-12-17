@@ -322,7 +322,7 @@ function StatusBadge ({ status }) {
 
 function formatRange (start, end) {
   if (!start || !end) return '—'
-  const fmt = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const fmt = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
   return `${fmt(start)} – ${fmt(end)}`
 }
 

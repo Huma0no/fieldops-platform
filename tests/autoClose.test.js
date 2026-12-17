@@ -1,13 +1,15 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { pool, truncateTables } = require('./helpers/db');
 const { seedTechnicianWithToken, seedCompletedVisit } = require('./helpers/seeds');
 const { autoClosePeriods, ensureCurrentPeriodExists } = require('../src/services/autoClose');
 const { pool: servicePool } = require('../src/db/pool');
 
-// The service reads "today" from Postgres (CURRENT_DATE, and now() for the
-// company date). Pin both to a fixed Thursday, noon Chicago, so the
-// week-boundary assertions hold whatever day the suite runs. A test may move
-// fixedNow to check the auto-close day.
+// The service reads "today" and auto-close time from Postgres now() in
+// America/Chicago. Pin to a fixed Thursday, noon Chicago, so week-boundary
+// assertions hold whatever day the suite runs. A test may move fixedNow to
+// check boundary timestamps.
 const FIXED_TODAY = '2026-11-19';
 const DEFAULT_NOW = `${FIXED_TODAY}T18:00:00Z`;
 let fixedNow = DEFAULT_NOW;
@@ -119,15 +121,31 @@ describe('autoClosePeriods', () => {
     expect(corr.rows[0].status).toBe('expired');
   });
 
-  // LEDGER-SPEC "Auto-close day": the first run on or after the following
-  // Wednesday, by Chicago date. Week Nov 9-15 2026; Wednesday is Nov 18.
+  // LEDGER-SPEC "Auto-close cutoff": Wednesday >= 18:00 America/Chicago.
+  // Week Nov 9-15 2026 (CST, UTC-6); Wednesday is Nov 18 (18:00 CST = Nov 19 00:00Z).
   it.each([
     ['Tuesday 7 pm Chicago (already Wednesday UTC)', '2026-11-18T01:00:00Z', 'open'],
-    ['Wednesday 00:30 Chicago', '2026-11-18T06:30:00Z', 'closed'],
-    ['Wednesday noon Chicago', '2026-11-18T18:00:00Z', 'closed'],
-  ])('auto-close day: %s', async (_label, now, status) => {
+    ['Wednesday 00:30 Chicago', '2026-11-18T06:30:00Z', 'open'],
+    ['Wednesday 17:59 Chicago', '2026-11-18T23:59:00Z', 'open'],
+    ['Wednesday 18:00 Chicago', '2026-11-19T00:00:00Z', 'closed'],
+    ['Wednesday 18:15 Chicago', '2026-11-19T00:15:00Z', 'closed'],
+  ])('auto-close cutoff (CST): %s', async (_label, now, status) => {
     fixedNow = now;
     const periodId = await seedPayPeriod('2026-11-09', '2026-11-15', 'open');
+
+    await autoClosePeriods();
+
+    const period = await pool.query('SELECT status FROM pay_periods WHERE id = $1', [periodId]);
+    expect(period.rows[0].status).toBe(status);
+  });
+
+  // Week Jul 6-12 2026 (CDT, UTC-5); Wednesday is Jul 15 (18:00 CDT = Jul 15 23:00Z).
+  it.each([
+    ['Wednesday 17:59 CDT', '2026-07-15T22:59:00Z', 'open'],
+    ['Wednesday 18:00 CDT', '2026-07-15T23:00:00Z', 'closed'],
+  ])('auto-close cutoff (CDT): %s', async (_label, now, status) => {
+    fixedNow = now;
+    const periodId = await seedPayPeriod('2026-07-06', '2026-07-12', 'open');
 
     await autoClosePeriods();
 
@@ -237,5 +255,50 @@ describe('ensureCurrentPeriodExists', () => {
     // The current week is not yet overdue.
     expect(rows[3].week_start).toBe(toDateStr(monday));
     expect(rows[3].status).toBe('open');
+  });
+
+  it('computes currentMonday using America/Chicago date on Sunday evening (already Monday UTC)', async () => {
+    // Sunday Nov 15, 20:00 CST = Monday Nov 16, 02:00 UTC
+    fixedNow = '2026-11-16T02:00:00Z';
+
+    await ensureCurrentPeriodExists();
+
+    const all = await pool.query('SELECT week_start, week_end FROM pay_periods');
+    expect(all.rows).toEqual([{ week_start: '2026-11-09', week_end: '2026-11-15' }]);
+  });
+
+  it('re-aligns cursor to Monday-Sunday even if an earlier row started on Sunday', async () => {
+    // Seed a misaligned Sun-Sat row (Sun Nov 8 - Sat Nov 14)
+    await seedPayPeriod('2026-11-08', '2026-11-14', 'closed');
+
+    await ensureCurrentPeriodExists();
+
+    const all = await pool.query('SELECT week_start, week_end FROM pay_periods ORDER BY week_start');
+    const created = all.rows.filter((r) => r.week_start !== '2026-11-08');
+    expect(created).toEqual([
+      { week_start: '2026-11-09', week_end: '2026-11-15' },
+      { week_start: '2026-11-16', week_end: '2026-11-22' },
+    ]);
+  });
+});
+
+describe('Ledger UI formatRange (Mon-Sun UTC date-only formatting)', () => {
+  function extractFormatRange(relPath) {
+    const src = fs.readFileSync(path.join(__dirname, '..', relPath), 'utf8');
+    const match = src.match(/(?:export\s+)?function\s+formatRange\s*\([\s\S]*?\n\}/);
+    if (!match) throw new Error(`formatRange not found in ${relPath}`);
+    const fnBody = match[0].replace(/^export\s+/, '');
+    return new Function(`${fnBody}; return formatRange;`)();
+  }
+
+  it.each([
+    'frontend/dispatch/src/screens/PayPeriods.jsx',
+    'frontend/pwa/src/screens/pay.js',
+  ])('%s formats Mon-Sun date-only strings without shifting back a day', (relPath) => {
+    const formatRange = extractFormatRange(relPath);
+    expect(formatRange('2026-12-07', '2026-12-13')).toBe('Dec 7 – Dec 13');
+    expect(formatRange('2026-12-14', '2026-12-20')).toBe('Dec 14 – Dec 20');
+    expect(formatRange('2026-12-28', '2027-01-03')).toBe('Dec 28 – Jan 3');
+    expect(formatRange(null, '2026-12-13')).toBe('—');
   });
 });
