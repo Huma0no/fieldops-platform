@@ -10,9 +10,12 @@ import { api } from '@shared/api.js'
 import { formatMoney } from '@shared/money.mjs'
 
 export default function PayPeriods () {
-  const [periods, setPeriods]   = useState([])
-  const [loading, setLoading]   = useState(true)
-  const [selected, setSelected] = useState(null)
+  const [periods, setPeriods]         = useState([])
+  const [loading, setLoading]         = useState(true)
+  const [selected, setSelected]       = useState(null)
+  const [expandedWeeks, setExpandedWeeks] = useState({})
+  const [expandedTechs, setExpandedTechs] = useState({})
+  const [breakdowns, setBreakdowns]   = useState({})
 
   useEffect(() => { loadPeriods() }, [])
 
@@ -26,6 +29,48 @@ export default function PayPeriods () {
     } finally {
       setLoading(false)
     }
+  }
+
+  async function fetchBreakdown (periodId) {
+    setBreakdowns(prev => ({
+      ...prev,
+      [periodId]: { ...(prev[periodId] ?? {}), loading: true, error: '' },
+    }))
+    try {
+      const detail = await api.get(`/dispatch/pay-periods/${periodId}`)
+      setBreakdowns(prev => ({
+        ...prev,
+        [periodId]: {
+          loading: false,
+          error: '',
+          technicians: detail?.technicians ?? [],
+          totalGross: detail?.totalGross ?? 0,
+        },
+      }))
+    } catch (err) {
+      console.error('period breakdown load failed:', err)
+      setBreakdowns(prev => ({
+        ...prev,
+        [periodId]: {
+          ...(prev[periodId] ?? {}),
+          loading: false,
+          error: err.message ?? 'Could not load breakdown.',
+        },
+      }))
+    }
+  }
+
+  function toggleWeek (periodId) {
+    const nextOpen = !expandedWeeks[periodId]
+    setExpandedWeeks(prev => ({ ...prev, [periodId]: nextOpen }))
+    if (nextOpen && !breakdowns[periodId]?.technicians && !breakdowns[periodId]?.loading) {
+      fetchBreakdown(periodId)
+    }
+  }
+
+  function toggleTech (periodId, technicianId) {
+    const key = `${periodId}:${technicianId}`
+    setExpandedTechs(prev => ({ ...prev, [key]: !prev[key] }))
   }
 
   async function openPeriod (period) {
@@ -44,7 +89,13 @@ export default function PayPeriods () {
     return (
       <PeriodDetail
         period={selected}
-        onBack={() => { setSelected(null); loadPeriods() }}
+        onBack={() => {
+          const openIds = Object.keys(expandedWeeks).filter(id => expandedWeeks[id])
+          setSelected(null)
+          setBreakdowns({})
+          loadPeriods()
+          openIds.forEach(id => fetchBreakdown(id))
+        }}
         onUpdated={openPeriod}
       />
     )
@@ -69,22 +120,136 @@ export default function PayPeriods () {
                   </tr>
                 </thead>
                 <tbody>
-                  {periods.map(p => (
-                    <tr key={p.id}>
-                      <td className="num" style={styles.nowrap}>{formatRange(p.weekStart, p.weekEnd)}</td>
-                      <td><StatusBadge status={p.status} /></td>
-                      <td className="num" style={styles.right}>{formatPrice(p.totalGross)}</td>
-                      <td style={styles.right}>
-                        <button type="button" className="vd-key sm" onClick={() => openPeriod(p)}>Open</button>
-                      </td>
-                    </tr>
-                  ))}
+                  {periods.map(p => {
+                    const isWeekOpen = Boolean(expandedWeeks[p.id])
+                    const bd = breakdowns[p.id]
+                    return (
+                      <Fragment key={p.id}>
+                        <tr>
+                          <td className="num" style={styles.nowrap}>
+                            <button
+                              type="button"
+                              aria-expanded={isWeekOpen}
+                              onClick={() => toggleWeek(p.id)}
+                              style={styles.disclosureBtn}
+                            >
+                              <span style={styles.caret} aria-hidden="true">{isWeekOpen ? '▾' : '▸'}</span>
+                              <span>{formatRange(p.weekStart, p.weekEnd)}</span>
+                            </button>
+                          </td>
+                          <td><StatusBadge status={p.status} /></td>
+                          <td className="num" style={styles.right}>{formatPrice(p.totalGross)}</td>
+                          <td style={styles.right}>
+                            <button type="button" className="vd-key sm" onClick={() => openPeriod(p)}>Open</button>
+                          </td>
+                        </tr>
+
+                        {isWeekOpen && (
+                          <tr>
+                            <td colSpan={4} style={styles.weekBreakdownCell}>
+                              <WeekBreakdown
+                                periodId={p.id}
+                                breakdown={bd}
+                                expandedTechs={expandedTechs}
+                                onToggleTech={toggleTech}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+function WeekBreakdown ({ periodId, breakdown, expandedTechs, onToggleTech }) {
+  if (!breakdown || breakdown.loading) {
+    return <p className="vd-hint" style={styles.breakdownMsg}>Loading breakdown…</p>
+  }
+  if (breakdown.error) {
+    return <p className="vd-error" style={styles.breakdownMsg}>{breakdown.error}</p>
+  }
+  const technicians = breakdown.technicians ?? []
+  if (technicians.length === 0) {
+    return <p className="vd-hint" style={styles.breakdownMsg}>No activity recorded for this period.</p>
+  }
+
+  return (
+    <div style={styles.techList}>
+      {technicians.map(tech => {
+        const techKey = `${periodId}:${tech.technicianId}`
+        const isTechOpen = Boolean(expandedTechs[techKey])
+        return (
+          <div key={tech.technicianId} style={styles.techCard}>
+            <button
+              type="button"
+              aria-expanded={isTechOpen}
+              onClick={() => onToggleTech(periodId, tech.technicianId)}
+              style={styles.techRowBtn}
+            >
+              <span style={styles.techNameWrap}>
+                <span style={styles.caret} aria-hidden="true">{isTechOpen ? '▾' : '▸'}</span>
+                <span style={styles.techName}>{tech.technicianName}</span>
+              </span>
+              <span style={styles.techMeta}>
+                <span className="vd-hint">{formatVisitCount(tech.visitCount)}</span>
+                <span className="vd-data" style={styles.techTotal}>{formatPrice(tech.totalGross)}</span>
+              </span>
+            </button>
+
+            {isTechOpen && (
+              <div style={styles.daysWrap}>
+                {(tech.days ?? []).map((day, idx, arr) => {
+                  const hasActivity = day.visitCount > 0
+                  const isLast = idx === arr.length - 1
+                  return (
+                    <div key={day.date} style={isLast ? styles.dayRowLast : styles.dayRow}>
+                      <div style={styles.dayHead}>
+                        <span className="vd-data" style={hasActivity ? styles.dayDate : styles.dayDateMuted}>
+                          {formatWeekdayDate(day.date)}
+                        </span>
+                        {hasActivity ? (
+                          <span style={styles.dayMeta}>
+                            <span className="vd-hint">{formatVisitCount(day.visitCount)}</span>
+                            <span className="vd-data" style={styles.dayTotal}>{formatPrice(day.totalGross)}</span>
+                          </span>
+                        ) : (
+                          <span style={styles.dayMeta}>
+                            <span className="vd-hint">No activity</span>
+                            <span className="vd-hint" style={styles.dayTotal}>{formatPrice(0)}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {hasActivity && (
+                        <ul style={styles.jobList}>
+                          {(day.visits ?? []).map(v => (
+                            <li key={v.id} style={styles.jobItem}>
+                              <span style={styles.jobAddr}>
+                                <span>{v.address || '—'}</span>
+                                {v.workType && <span className="vd-hint" style={styles.jobTag}>{v.workType}</span>}
+                                {v.status === 'temporarily' && <span className="vd-hint" style={styles.jobTag}>temp</span>}
+                              </span>
+                              <span className="vd-data" style={styles.jobPrice}>{formatPrice(v.totalPrice)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -326,6 +491,17 @@ function formatRange (start, end) {
   return `${fmt(start)} – ${fmt(end)}`
 }
 
+function formatWeekdayDate (dateStr) {
+  if (!dateStr) return '—'
+  return new Date(`${String(dateStr).slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
+  })
+}
+
+function formatVisitCount (count) {
+  return count === 1 ? '1 visit' : `${count} visits`
+}
+
 function formatDay (iso) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
@@ -352,4 +528,35 @@ const styles = {
   errorGap:    { marginTop: '8px' },
   actions:     { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' },
   actionError: { width: '100%' },
+  disclosureBtn: {
+    display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '2px 4px', marginLeft: '-4px',
+    border: 'none', background: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', textAlign: 'left',
+  },
+  caret:             { display: 'inline-block', width: '12px', fontSize: '11px', color: 'var(--vd-dim)' },
+  weekBreakdownCell: { padding: '10px 12px 12px 24px', background: 'var(--vd-panel)' },
+  breakdownMsg:      { margin: 0, padding: '4px 0' },
+  techList:          { display: 'flex', flexDirection: 'column', gap: '8px' },
+  techCard:          { border: '1.5px solid var(--vd-ink)', background: 'var(--vd-plate)' },
+  techRowBtn: {
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
+    width: '100%', padding: '8px 12px', border: 'none', background: 'none', color: 'var(--vd-ink)',
+    cursor: 'pointer', textAlign: 'left', fontSize: '12px',
+  },
+  techNameWrap: { display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0 },
+  techName:     { fontWeight: 700 },
+  techMeta:     { display: 'inline-flex', alignItems: 'center', gap: '14px', flexShrink: 0 },
+  techTotal:    { minWidth: '80px', textAlign: 'right', fontSize: '12px' },
+  daysWrap:     { borderTop: '1px solid var(--vd-line)', padding: '6px 12px 8px 24px', background: 'var(--vd-panel)' },
+  dayRow:       { padding: '6px 0', borderBottom: '1px solid var(--vd-line)' },
+  dayRowLast:   { padding: '6px 0' },
+  dayHead:      { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' },
+  dayDate:      { fontSize: '11px' },
+  dayDateMuted: { fontSize: '11px', color: 'var(--vd-dim)', fontWeight: 400 },
+  dayMeta:      { display: 'inline-flex', alignItems: 'center', gap: '14px', flexShrink: 0 },
+  dayTotal:     { minWidth: '80px', textAlign: 'right', fontSize: '11px' },
+  jobList:      { listStyle: 'none', margin: '5px 0 0', padding: '0 0 0 12px', display: 'flex', flexDirection: 'column', gap: '3px' },
+  jobItem:      { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px', fontSize: '11px' },
+  jobAddr:      { display: 'inline-flex', alignItems: 'baseline', gap: '6px', flexWrap: 'wrap', minWidth: 0 },
+  jobTag:       { fontFamily: 'var(--vd-font-stencil)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '9px' },
+  jobPrice:     { minWidth: '72px', textAlign: 'right', fontSize: '11px', flexShrink: 0 },
 }

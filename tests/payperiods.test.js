@@ -67,8 +67,40 @@ describe('GET /api/dispatch/pay-periods', () => {
     expect(p).toHaveProperty('weekStart');
     expect(p).toHaveProperty('weekEnd');
     expect(p).toHaveProperty('status');
+    expect(p).toHaveProperty('totalGross', 0);
     expect(p).toHaveProperty('paidAt');
     expect(p).toHaveProperty('createdAt');
+  });
+
+  it('computes totalGross directly from completed/temporarily visits in America/Chicago Mon-Sun bounds', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech: techA } = await seedTechnicianWithToken({ name: 'Alpha Tech' });
+    const { tech: techB } = await seedTechnicianWithToken({ name: 'Beta Tech' });
+
+    // Mon Dec 7 – Sun Dec 13, 2026 (CST = UTC-6) and Mon Dec 14 – Sun Dec 20, 2026
+    const period1 = await seedPayPeriod('2026-12-07', '2026-12-13');
+    const period2 = await seedPayPeriod('2026-12-14', '2026-12-20');
+
+    // Mon Dec 7, 10:00 CST -> period1 ($150.25)
+    await seedVisitInPeriod(techA.id, '2026-12-07T16:00:00Z', 150.25);
+    // Sun Dec 13, 22:30 CST = Mon Dec 14, 04:30 UTC -> STILL period1 ($200.50)
+    await seedVisitInPeriod(techB.id, '2026-12-14T04:30:00Z', 200.50);
+    // Temporarily visit on Wed Dec 9 -> counts toward period1 ($99.25)
+    const tempVisitId = await seedVisitInPeriod(techA.id, '2026-12-09T18:00:00Z', 99.25);
+    await pool.query(`UPDATE visits SET status = 'temporarily' WHERE id = $1`, [tempVisitId]);
+    // Cancelled visit on Thu Dec 10 -> MUST NOT count
+    const cancelledVisitId = await seedVisitInPeriod(techA.id, '2026-12-10T18:00:00Z', 500);
+    await pool.query(`UPDATE visits SET status = 'cancelled' WHERE id = $1`, [cancelledVisitId]);
+
+    const res = await request(app)
+      .get('/api/dispatch/pay-periods')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    const p1 = res.body.find((p) => p.id === period1);
+    const p2 = res.body.find((p) => p.id === period2);
+    expect(p1.totalGross).toBe(450);
+    expect(p2.totalGross).toBe(0);
   });
 
   it('returns 403 for technician role', async () => {
@@ -637,5 +669,116 @@ describe('GET /api/dispatch/pay-periods/:id (extended fields)', () => {
     expect(res.status).toBe(200);
     expect(res.body.lines[0]).toHaveProperty('adjustments');
     expect(res.body.lines[0].adjustments).toEqual([]);
+  });
+
+  it('returns 1-tech daily breakdown with Mon-Fri always shown (empty weekdays = 0) and Sat/Sun omitted when inactive', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken({ name: 'Solo Tech' });
+    // Mon Dec 14 – Sun Dec 20, 2026
+    const periodId = await seedPayPeriod('2026-12-14', '2026-12-20');
+
+    // Only Tuesday Dec 15 and Thursday Dec 17 have visits
+    await seedVisitInPeriod(tech.id, '2026-12-15T16:00:00Z', 175);
+    await seedVisitInPeriod(tech.id, '2026-12-15T19:00:00Z', 125);
+    await seedVisitInPeriod(tech.id, '2026-12-17T17:00:00Z', 200);
+
+    const res = await request(app)
+      .get(`/api/dispatch/pay-periods/${periodId}`)
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.totalGross).toBe(500);
+    expect(res.body.technicians).toHaveLength(1);
+
+    const t = res.body.technicians[0];
+    expect(t.technicianId).toBe(tech.id);
+    expect(t.technicianName).toBe('Solo Tech');
+    expect(t.visitCount).toBe(3);
+    expect(t.totalGross).toBe(500);
+
+    // Exactly Mon–Fri (5 days); Sat Dec 19 and Sun Dec 20 omitted because no activity
+    expect(t.days.map((d) => d.date)).toEqual([
+      '2026-12-14',
+      '2026-12-15',
+      '2026-12-16',
+      '2026-12-17',
+      '2026-12-18',
+    ]);
+    expect(t.days[0]).toEqual({ date: '2026-12-14', visitCount: 0, totalGross: 0, visits: [] });
+    expect(t.days[1].visitCount).toBe(2);
+    expect(t.days[1].totalGross).toBe(300);
+    expect(t.days[1].visits).toHaveLength(2);
+    expect(t.days[1].visits[0]).toEqual(expect.objectContaining({ address: expect.any(String), totalPrice: 175 }));
+    expect(t.days[2]).toEqual({ date: '2026-12-16', visitCount: 0, totalGross: 0, visits: [] });
+    expect(t.days[3].visitCount).toBe(1);
+    expect(t.days[3].totalGross).toBe(200);
+    expect(t.days[4]).toEqual({ date: '2026-12-18', visitCount: 0, totalGross: 0, visits: [] });
+
+    const daySum = t.days.reduce((s, d) => s + d.totalGross, 0);
+    expect(daySum).toBe(t.totalGross);
+  });
+
+  it('groups multi-tech weeks consistently, includes Sat/Sun only when active, and keeps sums strictly consistent with list totalGross', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech: techA } = await seedTechnicianWithToken({ name: 'Alice' });
+    const { tech: techB } = await seedTechnicianWithToken({ name: 'Bob' });
+    // Mon Dec 7 – Sun Dec 13, 2026 (CST = UTC-6)
+    const periodId = await seedPayPeriod('2026-12-07', '2026-12-13');
+
+    // Alice: Mon Dec 7 ($120.10) + Sun Dec 13 22:00 CST = Mon Dec 14 04:00 UTC ($80.20); Sat inactive
+    await seedVisitInPeriod(techA.id, '2026-12-07T18:00:00Z', 120.10);
+    await seedVisitInPeriod(techA.id, '2026-12-14T04:00:00Z', 80.20);
+
+    // Bob: Sat Dec 12 ($310.70); Sun inactive, weekdays empty
+    await seedVisitInPeriod(techB.id, '2026-12-12T18:00:00Z', 310.70);
+
+    const [listRes, detailRes] = await Promise.all([
+      request(app).get('/api/dispatch/pay-periods').set('Authorization', `Bearer ${token}`),
+      request(app).get(`/api/dispatch/pay-periods/${periodId}`).set('Authorization', `Bearer ${token}`),
+    ]);
+
+    expect(listRes.status).toBe(200);
+    expect(detailRes.status).toBe(200);
+
+    const listPeriod = listRes.body.find((p) => p.id === periodId);
+    expect(listPeriod.totalGross).toBe(511);
+    expect(detailRes.body.totalGross).toBe(511);
+    expect(detailRes.body.technicians).toHaveLength(2);
+
+    const [alice, bob] = detailRes.body.technicians;
+    expect(alice.technicianName).toBe('Alice');
+    expect(alice.visitCount).toBe(2);
+    expect(alice.totalGross).toBe(200.3);
+    // Mon–Fri + Sun (Sat Dec 12 omitted)
+    expect(alice.days.map((d) => d.date)).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-13',
+    ]);
+
+    expect(bob.technicianName).toBe('Bob');
+    expect(bob.visitCount).toBe(1);
+    expect(bob.totalGross).toBe(310.7);
+    // Mon–Fri + Sat (Sun Dec 13 omitted)
+    expect(bob.days.map((d) => d.date)).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+    ]);
+
+    // Strict sum consistency: days -> tech -> week === list totalGross
+    for (const t of detailRes.body.technicians) {
+      const daysSum = Math.round(t.days.reduce((s, d) => s + d.totalGross, 0) * 100) / 100;
+      expect(daysSum).toBe(t.totalGross);
+    }
+    const techsSum = Math.round(detailRes.body.technicians.reduce((s, t) => s + t.totalGross, 0) * 100) / 100;
+    expect(techsSum).toBe(detailRes.body.totalGross);
+    expect(techsSum).toBe(listPeriod.totalGross);
   });
 });

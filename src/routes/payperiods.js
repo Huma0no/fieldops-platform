@@ -3,7 +3,7 @@ const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
 const { computeCommission } = require('../helpers/commission');
-const { completedInWeekSql } = require('../helpers/payPeriod');
+const { companyDateSql, completedInWeekSql, buildPeriodBreakdown } = require('../helpers/payPeriod');
 const { COMPANY_TIME_ZONE } = require('./auth');
 
 const router = express.Router();
@@ -14,6 +14,7 @@ function periodShape(row) {
     weekStart: row.week_start,
     weekEnd: row.week_end,
     status: row.status,
+    totalGross: row.total_gross != null ? Number(row.total_gross) : 0,
     paidAt: row.paid_at,
     createdAt: row.created_at,
   };
@@ -34,7 +35,7 @@ async function fetchPeriodWithLines(periodId) {
   if (pResult.rows.length === 0) return null;
   const period = pResult.rows[0];
 
-  const [lResult, adjResult] = await Promise.all([
+  const [lResult, adjResult, visitsResult] = await Promise.all([
     pool.query(
       `SELECT ppl.*, t.name AS technician_name
        FROM pay_period_lines ppl
@@ -48,7 +49,24 @@ async function fetchPeriodWithLines(periodId) {
        ORDER BY created_at`,
       [periodId]
     ),
+    pool.query(
+      `SELECT v.id, v.technician_id, t.name AS technician_name,
+              v.status, v.work_type, v.order_number, v.total_price, v.completed_at,
+              ${companyDateSql('v.completed_at', '$3')}::text AS completed_date,
+              a.street
+       FROM visits v
+       JOIN technicians t ON t.id = v.technician_id
+       LEFT JOIN addresses a ON a.id = v.address_id
+       WHERE v.status IN ('completed', 'temporarily')
+         AND v.technician_id IS NOT NULL
+         AND v.completed_at IS NOT NULL
+         AND ${completedInWeekSql('v.completed_at', '$1', '$2', '$3')}
+       ORDER BY t.name ASC, v.completed_at ASC, v.id ASC`,
+      [period.week_start, period.week_end, COMPANY_TIME_ZONE]
+    ),
   ]);
+
+  const breakdown = buildPeriodBreakdown(period.week_start, period.week_end, visitsResult.rows);
 
   const adjByTech = {};
   for (const a of adjResult.rows) {
@@ -77,8 +95,9 @@ async function fetchPeriodWithLines(periodId) {
   });
 
   return {
-    ...periodShape(period),
+    ...periodShape({ ...period, total_gross: breakdown.totalGross }),
     lines,
+    technicians: breakdown.technicians,
   };
 }
 
@@ -86,7 +105,17 @@ async function fetchPeriodWithLines(periodId) {
 router.get('/pay-periods', requireRole('owner', 'dispatcher'), async (req, res, next) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM pay_periods ORDER BY week_start DESC'
+      `SELECT pp.*,
+              COALESCE(SUM(ROUND(COALESCE(v.total_price, 0)::numeric * 100)), 0)::bigint / 100.0 AS total_gross
+       FROM pay_periods pp
+       LEFT JOIN visits v
+         ON v.status IN ('completed', 'temporarily')
+        AND v.technician_id IS NOT NULL
+        AND v.completed_at IS NOT NULL
+        AND ${completedInWeekSql('v.completed_at', 'pp.week_start', 'pp.week_end', '$1')}
+       GROUP BY pp.id
+       ORDER BY pp.week_start DESC`,
+      [COMPANY_TIME_ZONE]
     );
     res.json(result.rows.map(periodShape));
   } catch (err) {
