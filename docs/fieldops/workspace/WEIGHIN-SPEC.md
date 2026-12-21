@@ -1,8 +1,8 @@
 # Weigh-In
 
-**Version:** 2.0
-**Date:** 2026-11-19
-**Status:** Closed design — W3 Weigh-In + Calc pass (authorized by `docs/plans/CC-PROMPT-workspace-pass.md` §3 and `docs/plans/CC-REPLY-W0-workspace.md`).
+**Version:** 2.1
+**Date:** 2026-12-15
+**Status:** Updated for Quick Charge Calc v3 Step 2 (implemented 2026-12-15, automated verification). Previous baseline: W3 Weigh-In + Calc pass (`docs/plans/CC-PROMPT-workspace-pass.md` §3 and `docs/plans/CC-REPLY-W0-workspace.md`).
 
 ## Purpose
 
@@ -14,19 +14,33 @@ The banner's **1 · 2 · 3 · +** switcher (shared with Service, `/docs/fieldops
 
 ## Lineset
 
-One row: **Lineset ft** · **Manufacturer** · **Factory length**.
-- **Manufacturer:** the catalog manufacturers (`/docs/shared/CATALOG.md`, Manufacturers) · **+ New**. "+ New" turns the field into a text input for the brand (▾ returns to the list) and asks **oz/ft** in a second compact row. Default: the outdoor unit's brand when it is a catalog manufacturer, otherwise none selected.
-- **Factory length:** 10 · 15 · 25 · 30 ft (plus the manufacturer's default length if different) · **+ Custom** (asks the length in ft in the second row). Default and reset on a manufacturer change: the manufacturer's default length (Lennox 30 ft; Trane, Daikin, Goodman 15 ft).
-- Any combination is allowed (no validation against "real" factory configs).
+Per system: **Lineset ft** · **Manufacturer** · **Factory length** (when selectable) · line sizes per the manufacturer's charge rule.
+- **Manufacturer:** the catalog manufacturers (`/docs/shared/CATALOG.md`, Charge rules) · **+ New**. "+ New" turns the field into a text input for the brand (▾ returns to the list) and asks **oz/ft** in a second compact row (no line-size inputs). Default: the outdoor unit's brand when it is a catalog manufacturer, otherwise none selected.
+- **Factory length:** for rules with a selectable factory length (Lennox, Trane) and **+ New**, 10 · 15 · 25 · 30 ft (plus the manufacturer's default length if different) · **+ Custom** (asks the length in ft in the second row). Default and reset on a manufacturer change: the rule's default length (Lennox 30 ft; Trane 15 ft). For fixed-length rules (Goodman, Daikin), factory length is fixed at the rule's default (15 ft).
+- **Line sizes (Step 2 — Calc v3 rules):** per system, using the fixed Calc v3 lists (`/docs/fieldops/CALC-SPEC.md`, Inputs; `frontend/pwa/src/lib/lineset.mjs`):
+  - **Liquid OD:** `1/4`, `5/16`, `3/8`, `1/2`, defaulting to `3/8` (shown whenever a catalog charge rule applies; omitted for **+ New**).
+  - **Suction OD:** `5/8`, `3/4`, `7/8`, `1-1/8` (no default), shown only when the manufacturer's charge rule requires suction (Goodman, Daikin).
+- **Tonnage (`TABLE` rules, Daikin):** not a manual picker in Weigh-In — read automatically from the system's saved outdoor model (`catalog_equipment.btu / 12000`). When the model or its BTU is missing, no adjustment is calculated and nothing blocks.
+- Any combination is allowed (no blocking validation against "real" factory configs).
 - **Refrigerant:** from the outdoor unit's catalog row (or the system's own refrigerant). When it is missing, a **Refrigerant** input asks for it in the second row.
-- A derived line shows `oz/ft · baseline ft · refrigerant` and, once Lineset ft is entered, `lineset − baseline = extra ft · extra × oz/ft = Approx oz`.
+- A derived line shows the active rule details (baseline ft, refrigerant, and rate/table match) and, once inputs are complete, the `chargeAdjust` breakdown matching Quick Charge Calc v3 (`/docs/fieldops/CALC-SPEC.md`, Breakdown).
 
 ## Charge
 
 - **Factory charge** auto-fills from the catalog charge of the outdoor model for the selected manufacturer + length, and is editable. Its label reads **· catalog** when auto-filled and **· edited** once the technician types. Clearing an edited value returns it to the catalog value. With no catalog value (missing data, + New, + Custom) the field is empty for the technician to type.
-- **Approx Adjust oz** = (Lineset ft − factory length) × oz/ft — calculated, signed.
-- **Adjusted oz** — what the technician actually added; starts empty.
+- **Approx Adjust oz** — calculated per system via `chargeAdjust` (`frontend/pwa/src/lib/lineset.mjs`) using the manufacturer's Calc v3 charge rule (`catalog_charge_rules`, `catalog_charge_rates`, `catalog_charge_table_rows`), replacing `approxAdjust` and `catalog_manufacturers.oz_per_ft`. For **+ New**, `chargeAdjust` runs with `rule: null` using the typed `oz/ft` and factory length (INCREMENTAL).
+  - **Negative results (removal):** match Calc v3 behavior — only an `ABSOLUTE` rule (Lennox) can produce a negative adjustment, shown as a removal (e.g. `−3 oz` / Remove 3 oz). `INCREMENTAL` and `TABLE` rules clamp at `0` when Lineset ft is at or below the factory length.
+  - **Non-blocking warnings and no-value cases:** match Calc v3 (`/docs/fieldops/CALC-SPEC.md`, No value and warnings) — nothing blocks Weigh-In or Report submission:
+    - Long-line limit exceeded (Lennox > 50 ft, Trane > 150 ft, Goodman > 79 ft): value is shown with warning `"Long line — check the manufacturer's long-line requirements."`
+    - `TABLE` rule beyond last row (Daikin): no value, warning `"Beyond manufacturer table."`
+    - `TABLE` rule combination missing (Daikin): no value, warning `"Line size not in Daikin table."`
+    - Rate missing for chosen line size: no value, warning `"No manufacturer rate for this line size."`
+- **Adjusted oz** — what the technician actually added (or removed); starts empty.
 - **New Total Charge** = Factory + Adjusted, shown in **lb/oz and oz** (e.g. `9 lb 4 oz` · `148 oz`) — the value the technician writes on the outdoor unit.
+
+## Company Form (Step 2 scope)
+
+In Step 2, the prefilled Company Google Form (`/docs/shared/PHOTOS-GPS-INTEGRATIONS.md`, `frontend/pwa/src/lib/company-form.mjs`) keeps its constant liquid diameter `"3/8"` and constant factory length `"15 ft."` unchanged — Weigh-In's `liquid_od`, `suction_od`, and rule factory length do not alter those Company Form constants in this step.
 
 ## Readings
 
@@ -74,7 +88,7 @@ Weigh-In values and charge-toggle state are durable Local Visit Draft fields. Th
 
 ## Stored per system
 
-Lineset ft, manufacturer, factory length ft, oz/ft, refrigerant, factory charge oz with its source (catalog / edited), Approx Adjust oz, Adjusted oz, Fan CFM, Liquid, Suction and Condenser sat temps, Subcooling, OEM SC Goal, SC Deviation (`/docs/shared/DATA_MODEL.md`, `weigh_in_data`). The legacy lineset config key is no longer written; earlier rows keep it.
+Lineset ft, manufacturer, factory length ft, Liquid OD (`liquid_od`), Suction OD (`suction_od`), oz/ft (for `+ New` or legacy rows), refrigerant, factory charge oz with its source (catalog / edited), Approx Adjust oz, Adjusted oz, Fan CFM, Liquid, Suction and Condenser sat temps, Subcooling, OEM SC Goal, SC Deviation (`/docs/shared/DATA_MODEL.md`, `weigh_in_data`). The legacy lineset config key is no longer written; earlier rows keep it.
 
 ## Removed (W3, 2026-11-19)
 

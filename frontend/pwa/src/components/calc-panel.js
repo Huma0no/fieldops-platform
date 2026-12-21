@@ -4,12 +4,15 @@
  * the bottom nav bar's Calc tab. No visit/system context (unlike Weigh-In's
  * own Approx Adjust oz field). Anchored bottom-right, not a centered modal.
  * One screen: FT1/FT2 cable marks or the total lineset ft (each clears the
- * other), the same Manufacturer + Factory length controls as Weigh-In, and
- * the breakdown. See /docs/fieldops/CALC-SPEC.md.
+ * other), the manufacturer's charge rule and only the inputs it needs (line
+ * sizes, tonnage, factory length), and the breakdown. See
+ * /docs/fieldops/CALC-SPEC.md (v3) and /docs/shared/CATALOG.md (Charge rules).
  */
 
 import { getCatalog } from '../lib/db.js'
-import { calcBreakdown, findManufacturer, lengthOptions, minus, signed } from '../lib/lineset.mjs'
+import {
+  DEFAULT_LIQUID_OD, LIQUID_ODS, SUCTION_ODS, TONNAGES, calcLength, chargeAdjust, lengthOptions, minus, ruleInputs, signed,
+} from '../lib/lineset.mjs'
 
 export function CalcPanel ({ onClose }) {
   const overlay = document.createElement('div')
@@ -54,7 +57,23 @@ export function CalcPanel ({ onClose }) {
   makerBox.appendChild(makerSel); makerBox.appendChild(makerText)
   const lengthSel = document.createElement('select'); lengthSel.className = 'cp-input'
   const makerCell = field('Manufacturer', makerBox); makerCell.classList.add('cp-cell--wide')
-  panel.appendChild(row(makerCell, field('Factory len', lengthSel)))
+  const factoryCell = field('Factory len', lengthSel)
+  panel.appendChild(row(makerCell, factoryCell))
+
+  const select = (values, label, blank) => {
+    const el = document.createElement('select'); el.className = 'cp-input'
+    ;[...(blank ? [['', '—']] : []), ...values.map(value => [String(value), label(value)])].forEach(([value, text]) => {
+      const opt = document.createElement('option'); opt.value = value; opt.textContent = text
+      el.appendChild(opt)
+    })
+    return el
+  }
+  const tonSel = select(TONNAGES, ton => `${ton} ton`, true)
+  const liquidSel = select(LIQUID_ODS, od => od, false)
+  const suctionSel = select(SUCTION_ODS, od => od, true)
+  const tonCell = field('Tonnage', tonSel); const liquidCell = field('Liquid OD', liquidSel); const suctionCell = field('Suction OD', suctionSel)
+  const sizeRow = row(tonCell, liquidCell, suctionCell)
+  panel.appendChild(sizeRow)
 
   const ozft = input('0.6'); const refIn = input('R-…', 'text', 'text'); const lengthIn = input('ft')
   const ozCell = field('oz / ft', ozft); const refCell = field('Refrigerant', refIn); const lenCell = field('Length ft', lengthIn)
@@ -69,13 +88,15 @@ export function CalcPanel ({ onClose }) {
   closeBtn.addEventListener('click', onClose)
   panel.appendChild(closeBtn)
 
-  let manufacturers = []
+  // undefined until the cached catalog is read; null when it has no rules.
+  let rules
   const isNew = () => makerSel.value === '__new'
   const isCustom = () => lengthSel.value === '__custom'
+  const currentRule = () => (isNew() ? null : (rules ?? []).find(rule => rule.manufacturer === makerSel.value) ?? null)
 
   function fillMakers () {
     makerSel.innerHTML = ''
-    ;[...manufacturers.map(m => [m.name, m.name]), ['__new', '+ New']].forEach(([value, text]) => {
+    ;[...(rules ?? []).map(rule => [rule.manufacturer, rule.manufacturer]), ['__new', '+ New']].forEach(([value, text]) => {
       const opt = document.createElement('option'); opt.value = value; opt.textContent = text
       makerSel.appendChild(opt)
     })
@@ -90,6 +111,13 @@ export function CalcPanel ({ onClose }) {
     lengthSel.appendChild(custom)
     lengthSel.value = selected != null ? String(selected) : '__custom'
   }
+  // A manufacturer's defaults: its factory length, Liquid 3/8, no Suction or Tonnage.
+  function selectMaker (name) {
+    makerSel.value = name
+    const rule = currentRule()
+    fillLengths(rule ? Number(rule.default_factory_length_ft) : 15)
+    liquidSel.value = DEFAULT_LIQUID_OD; suctionSel.value = ''; tonSel.value = ''
+  }
 
   function line (text, strong) {
     const el = document.createElement('div')
@@ -97,32 +125,63 @@ export function CalcPanel ({ onClose }) {
     if (strong != null) { const b = document.createElement('b'); b.textContent = strong; el.appendChild(b) }
     return el
   }
+  function note (text) {
+    const el = document.createElement('div'); el.className = 'cp-warn'; el.textContent = text
+    breakdown.appendChild(el)
+  }
+  const ozText = oz => `${minus(oz)} oz`
 
   function update () {
-    const maker = isNew() ? null : findManufacturer(manufacturers, makerSel.value)
+    const rule = currentRule()
+    const needs = ruleInputs(rule)
     makerSel.hidden = isNew(); makerText.hidden = !isNew()
-    ozCell.hidden = !isNew(); refCell.hidden = !isNew(); lenCell.hidden = !isCustom()
-    extraRow.hidden = !isNew() && !isCustom()
-    const ozPerFt = isNew() ? ozft.value : maker?.oz_per_ft
-    const baselineFt = isCustom() ? lengthIn.value : lengthSel.value
-    const refrigerant = isNew() ? refIn.value.trim() : ''
-    const result = calcBreakdown({ ft1: ft1.value, ft2: ft2.value, total: total.value, baselineFt, ozPerFt })
-    total.placeholder = result.fromMarks ? `= ${result.marksFt} ft` : '—'
+    factoryCell.hidden = !needs.factoryLength
+    tonCell.hidden = !needs.tonnage; liquidCell.hidden = !needs.liquid; suctionCell.hidden = !needs.suction
+    sizeRow.hidden = !needs.liquid
+    ozCell.hidden = !isNew(); refCell.hidden = !isNew(); lenCell.hidden = !(needs.factoryLength && isCustom())
+    extraRow.hidden = !isNew() && lenCell.hidden
+
+    const length = calcLength({ ft1: ft1.value, ft2: ft2.value, total: total.value })
+    total.placeholder = length.fromMarks ? `= ${length.marksFt} ft` : '—'
+    const result = chargeAdjust({
+      rule,
+      totalFt: length.totalFt,
+      factoryLengthFt: isCustom() ? lengthIn.value : lengthSel.value,
+      liquidOd: liquidSel.value,
+      suctionOd: suctionSel.value,
+      tonnage: tonSel.value,
+      ozPerFt: ozft.value,
+    })
+    const refrigerant = isNew() ? refIn.value.trim() : rule?.refrigerant ?? ''
 
     breakdown.innerHTML = ''
-    if (!result.ready) { breakdown.appendChild(line('—')); return }
-    if (result.fromMarks) breakdown.appendChild(line(`|${ft1.value} − ${ft2.value}| = ${result.totalFt} ft`))
-    breakdown.appendChild(line(`${result.totalFt} ft − ${Number(baselineFt)} ft = `, `${minus(result.extraFt)} ft ${result.short ? 'short' : 'extra'}`))
-    breakdown.appendChild(line(`${minus(result.extraFt)} ft × ${Number(ozPerFt)} oz/ft = `, `${minus(result.addOz)} oz`))
+    if (rules === null && result.status !== 'ok') { note('Charge rules not loaded — connect once to update.'); return }
+    if (result.status === 'pending') { breakdown.appendChild(line('—')); return }
+    if (length.fromMarks) breakdown.appendChild(line(`|${ft1.value} − ${ft2.value}| = ${length.totalFt} ft`))
+    if (result.status === 'none') {
+      note({
+        'no-rate': 'No manufacturer rate for this line size.',
+        'not-in-table': 'Line size not in Daikin table.',
+        'beyond-table': 'Beyond manufacturer table.',
+      }[result.reason])
+      return
+    }
+
+    if (result.method === 'absolute') {
+      breakdown.appendChild(line(`${result.rate} oz/ft × ${result.lengthFt} ft − ${result.credit} oz/ft × ${result.factoryFt} ft = `, ozText(result.oz)))
+    } else if (result.method === 'table') {
+      const { tonnage, liquidOd, suctionOd, lengthFt } = result.table
+      breakdown.appendChild(line(`${rule.manufacturer} table ${tonnage} ton ${liquidOd}×${suctionOd} @ ${lengthFt} ft = `, ozText(result.oz)))
+    } else {
+      breakdown.appendChild(line(`${length.totalFt} ft − ${result.factoryFt} ft = `, `${minus(result.extraFt)} ft ${result.extraFt < 0 ? 'short' : 'extra'}`))
+      if (result.extraFt > 0) breakdown.appendChild(line(`${result.rate} oz/ft × ${result.extraFt} ft = `, ozText(result.oz)))
+    }
     const big = document.createElement('div'); big.className = 'cp-result'
-    big.textContent = `${signed(result.addOz)} oz`
+    big.textContent = result.oz < 0 ? `Remove ${Math.abs(result.oz)} oz` : `${signed(result.oz)} oz`
     if (refrigerant) { const badge = document.createElement('span'); badge.className = 'cp-ref'; badge.textContent = refrigerant; big.appendChild(badge) }
     breakdown.appendChild(big)
-    if (result.short) {
-      const warn = document.createElement('div'); warn.className = 'cp-warn'
-      warn.textContent = 'Lineset shorter than factory baseline — no refrigerant to add.'
-      breakdown.appendChild(warn)
-    }
+    if (result.oz === 0) note('Within factory length — no adjustment.')
+    if (result.longLine) note("Long line — check the manufacturer's long-line requirements.")
   }
 
   // FT1/FT2 and Total are mutually exclusive: typing one clears the other.
@@ -130,21 +189,23 @@ export function CalcPanel ({ onClose }) {
   total.addEventListener('input', () => { ft1.value = ''; ft2.value = ''; update() })
   makerSel.addEventListener('change', () => {
     if (isNew()) { update(); makerText.focus(); return }
-    fillLengths(Number(findManufacturer(manufacturers, makerSel.value)?.default_length_ft) || null)
+    selectMaker(makerSel.value)
     update()
   })
   lengthSel.addEventListener('change', () => { update(); if (isCustom()) lengthIn.focus() })
+  ;[tonSel, liquidSel, suctionSel].forEach(el => el.addEventListener('change', update))
   ;[ozft, refIn, lengthIn, makerText].forEach(el => el.addEventListener('input', update))
 
-  getCatalog('manufacturers').then(rows => {
-    manufacturers = rows ?? []
+  // Rules come from the cached catalog (app.js preloadCatalog); a cache from
+  // before Calc v3 has none, and the Calc says so instead of breaking.
+  getCatalog('charge-rules').catch(() => null).then(cached => {
+    rules = Array.isArray(cached) && cached.length ? cached : null
     fillMakers()
-    const first = manufacturers[0]
-    if (first) makerSel.value = first.name
-    else makerSel.value = '__new'
-    fillLengths(first ? Number(first.default_length_ft) : 15)
+    selectMaker(rules ? rules[0].manufacturer : '__new')
     update()
   })
+  fillMakers()
+  selectMaker('__new')
   update()
 
   overlay.appendChild(panel)

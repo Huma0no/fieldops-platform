@@ -8,6 +8,7 @@ const {
   syncWeightInDataPrice,
 } = require('../services/pricing');
 const { normalizeServiceRows, visitSystemNumbers, writeServiceRows } = require('../services/visitServices');
+const { LIQUID_ODS, SUCTION_ODS, normalizeLineSize, computeWeighInAdjust } = require('../services/charge-rules');
 const { PHOTO_CATEGORIES, PHOTO_ID_PATTERN, photoKey, photoStorage } = require('../services/photos');
 const crypto = require('crypto');
 const multer = require('multer');
@@ -491,6 +492,8 @@ router.put(
       linesetLength,
       manufacturer,
       factoryLengthFt,
+      liquidOd: requestedLiquidOd,
+      suctionOd: requestedSuctionOd,
       ozPerFt: requestedOzPerFt,
       refrigerant,
       factoryChargeOz: typedFactoryChargeOz,
@@ -507,32 +510,43 @@ router.put(
     if (!Number.isFinite(oemSubcoolingGoal)) {
       return res.status(400).json({ error: 'OEM subcooling goal must be a finite number' });
     }
+    const liquidCheck = normalizeLineSize(requestedLiquidOd, LIQUID_ODS, 'liquidOd');
+    if (liquidCheck.error) return res.status(400).json({ error: liquidCheck.error });
+    const suctionCheck = normalizeLineSize(requestedSuctionOd, SUCTION_ODS, 'suctionOd');
+    if (suctionCheck.error) return res.status(400).json({ error: suctionCheck.error });
+    const liquidOd = liquidCheck.value;
+    const suctionOd = suctionCheck.value;
 
     try {
-      // W3: manufacturer + factory length replace the lineset config; oz/ft
-      // comes from the manufacturer unless sent (a "+ New" manufacturer).
-      const maker = manufacturer
-        ? (await pool.query('SELECT oz_per_ft FROM catalog_manufacturers WHERE name = $1', [manufacturer])).rows[0]
-        : null;
-      const ozPerFt = requestedOzPerFt ?? maker?.oz_per_ft ?? null;
-      const approxAdjustOz = linesetLength != null && factoryLengthFt != null && ozPerFt != null
-        ? (Number(linesetLength) - Number(factoryLengthFt)) * Number(ozPerFt)
-        : null;
-
       const sysRes = await pool.query(
         `SELECT outdoor_model FROM visit_systems WHERE visit_id = $1 AND system_number = $2`,
         [id, sysNum]
       );
       const outdoorModel = sysRes.rows[0]?.outdoor_model;
 
+      // Calc v3 Step 2: compute Approx Adjust via chargeAdjust (falling back
+      // to catalog_manufacturers.oz_per_ft when a manufacturer has no rule).
+      const computed = await computeWeighInAdjust(pool, {
+        manufacturer,
+        linesetLength,
+        factoryLengthFt,
+        liquidOd,
+        suctionOd,
+        ozPerFt: requestedOzPerFt,
+        outdoorModel,
+      });
+      const effectiveFactoryLengthFt = computed.factoryLengthFt;
+      const ozPerFt = computed.ozPerFt;
+      const approxAdjustOz = computed.approxAdjustOz;
+
       // A typed factory charge wins ("edited"); otherwise the catalog charge
       // for this model + manufacturer + length, when there is one.
       let factoryChargeOz = typedFactoryChargeOz ?? null;
       let factoryChargeSource = factoryChargeOz != null ? 'edited' : null;
-      if (factoryChargeOz == null && outdoorModel && manufacturer && factoryLengthFt != null) {
+      if (factoryChargeOz == null && outdoorModel && manufacturer && effectiveFactoryLengthFt != null) {
         const chargeRes = await pool.query(
           `SELECT charge_oz FROM catalog_equipment_charges WHERE model = $1 AND manufacturer = $2 AND length_ft = $3`,
-          [outdoorModel, manufacturer, Number(factoryLengthFt)]
+          [outdoorModel, manufacturer, Number(effectiveFactoryLengthFt)]
         );
         if (chargeRes.rows.length > 0) {
           factoryChargeOz = chargeRes.rows[0].charge_oz;
@@ -551,8 +565,8 @@ router.put(
             factory_line_config, approx_adjust_oz, adjusted_oz, fan_speed_cfm,
             liquid_line_temp, suction_line_temp, condenser_sat_temp,
             subcooling_value, oem_subcooling_goal, subcooling_deviation,
-            manufacturer, factory_length_ft, oz_per_ft, refrigerant, factory_charge_source)
-         VALUES (gen_random_uuid()::text, $1, $2, $3, $4, NULL, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+            manufacturer, factory_length_ft, liquid_od, suction_od, oz_per_ft, refrigerant, factory_charge_source)
+         VALUES (gen_random_uuid()::text, $1, $2, $3, $4, NULL, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
          ON CONFLICT (address_id, system_number) DO UPDATE SET
            lineset_length        = EXCLUDED.lineset_length,
            factory_charge_oz     = EXCLUDED.factory_charge_oz,
@@ -568,6 +582,8 @@ router.put(
            subcooling_deviation  = EXCLUDED.subcooling_deviation,
            manufacturer          = EXCLUDED.manufacturer,
            factory_length_ft     = EXCLUDED.factory_length_ft,
+           liquid_od             = EXCLUDED.liquid_od,
+           suction_od            = EXCLUDED.suction_od,
            oz_per_ft             = EXCLUDED.oz_per_ft,
            refrigerant           = EXCLUDED.refrigerant,
            factory_charge_source = EXCLUDED.factory_charge_source
@@ -576,7 +592,7 @@ router.put(
           addressId, sysNum, linesetLength ?? null, factoryChargeOz,
           approxAdjustOz, adjustedOz ?? null, fanSpeedCfm ?? null, liquidLineTemp ?? null, suctionLineTemp ?? null,
           condenserSatTemp ?? null, subcoolingValue, oemSubcoolingGoal, subcoolingDeviation,
-          manufacturer ?? null, factoryLengthFt ?? null, ozPerFt, refrigerant ?? null, factoryChargeSource,
+          manufacturer ?? null, effectiveFactoryLengthFt ?? null, liquidOd, suctionOd, ozPerFt, refrigerant ?? null, factoryChargeSource,
         ]
       );
 
@@ -604,6 +620,8 @@ router.put(
         subcoolingDeviation: r.subcooling_deviation,
         manufacturer: r.manufacturer,
         factoryLengthFt: r.factory_length_ft,
+        liquidOd: r.liquid_od,
+        suctionOd: r.suction_od,
         ozPerFt: r.oz_per_ft,
         refrigerant: r.refrigerant,
         factoryChargeSource: r.factory_charge_source,

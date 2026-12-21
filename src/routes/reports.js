@@ -82,6 +82,12 @@ router.get('/reports/refrigerant', requireRole('owner', 'dispatcher'), async (re
         w.adjusted_oz,
         w.refrigerant,
         to_char(${filter.date}, 'YYYY-MM-DD') AS date,
+        w.factory_charge_oz   AS factory_charge_used,
+        w.factory_line_config,
+        w.manufacturer,
+        w.factory_length_ft,
+        w.liquid_od,
+        w.suction_od,
         v.completed_at,
         v.technician_id
       FROM weigh_in_data w
@@ -93,13 +99,20 @@ router.get('/reports/refrigerant', requireRole('owner', 'dispatcher'), async (re
 
     rows.sort((x, y) => x.date.localeCompare(y.date) || x.address.localeCompare(y.address) || x.system_number - y.system_number);
     res.json(rows.map(r => ({
-      addressId:    r.address_id,
-      address:      r.address,
-      systemNumber: r.system_number,
-      refrigerant:  refrigerantType(r.refrigerant),
-      adjustedOz:   r.adjusted_oz,
-      date:         r.date,
-      technicianId: r.technician_id,
+      addressId:         r.address_id,
+      address:           r.address,
+      systemNumber:      r.system_number,
+      refrigerant:       refrigerantType(r.refrigerant),
+      adjustedOz:        r.adjusted_oz,
+      date:              r.date,
+      factoryChargeUsed: r.factory_charge_used,
+      factoryLineConfig: r.factory_line_config,
+      manufacturer:      r.manufacturer,
+      factoryLengthFt:   r.factory_length_ft,
+      liquidOd:          r.liquid_od,
+      suctionOd:         r.suction_od,
+      completedAt:       r.completed_at,
+      technicianId:      r.technician_id,
     })));
   } catch (err) {
     next(err);

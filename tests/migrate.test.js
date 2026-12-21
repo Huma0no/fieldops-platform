@@ -32,8 +32,8 @@ async function recorded() {
 
 beforeEach(async () => {
   const database = await pool.query('SELECT current_database() AS name');
-  if (database.rows[0]?.name !== 'fieldops_test') {
-    throw new Error(`Refusing migration fixture outside fieldops_test (connected to ${database.rows[0]?.name})`);
+  if (!/_test$/.test(database.rows[0]?.name ?? '')) {
+    throw new Error(`Refusing migration fixture outside a *_test database (connected to ${database.rows[0]?.name})`);
   }
   schema = `migrate_fixture_${randomUUID().replaceAll('-', '')}`;
   await pool.query(`CREATE SCHEMA ${schema}`);

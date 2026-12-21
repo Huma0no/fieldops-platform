@@ -332,7 +332,7 @@ function CorrectionDetail ({ correction, onBack }) {
               {measurement ? <details style={styles.weighDisclosure}>
                 <summary style={styles.systemSummary}>Weigh-In {system.systemNumber} <span>▸</span></summary>
                 <WeighInFields row={measurement} catalog={catalog} onChange={updateWeighIn} />
-              </details> : <button type="button" className="vd-key sm" onClick={() => { setWeighIn(current => [...current, { systemNumber: system.systemNumber, linesetLength: null, factoryLineConfig: null, manufacturer: null, factoryLengthFt: null, ozPerFt: null, refrigerant: null, factoryChargeSource: null, factoryChargeOz: null, adjustedOz: null, fanSpeedCfm: null, liquidLineTemp: null, suctionLineTemp: null, condenserSatTemp: null }]); setDirty(current => ({ ...current, weighIn: true })) }}>Add Weigh-In</button>}
+              </details> : <button type="button" className="vd-key sm" onClick={() => { setWeighIn(current => [...current, { systemNumber: system.systemNumber, linesetLength: null, factoryLineConfig: null, manufacturer: null, factoryLengthFt: null, liquidOd: null, suctionOd: null, ozPerFt: null, refrigerant: null, factoryChargeSource: null, factoryChargeOz: null, adjustedOz: null, fanSpeedCfm: null, liquidLineTemp: null, suctionLineTemp: null, condenserSatTemp: null }]); setDirty(current => ({ ...current, weighIn: true })) }}>Add Weigh-In</button>}
             </div>})}
           </div>
           <p className="vd-hint" style={styles.flush}>Existing systems can be corrected; system count/topology is not changed here.</p>
@@ -533,6 +533,9 @@ function normalizeItems (items) {
   }))
 }
 
+const LIQUID_ODS = ['1/4', '5/16', '3/8', '1/2']
+const SUCTION_ODS = ['5/8', '3/4', '7/8', '1-1/8']
+
 function normalizeWeighIn (rows) {
   return (rows ?? []).map(row => ({
     systemNumber: row.system_number,
@@ -541,6 +544,8 @@ function normalizeWeighIn (rows) {
     factoryLineConfig: row.factory_line_config,
     manufacturer: row.manufacturer ?? null,
     factoryLengthFt: row.factory_length_ft ?? null,
+    liquidOd: row.liquid_od ?? null,
+    suctionOd: row.suction_od ?? null,
     ozPerFt: row.oz_per_ft ?? null,
     refrigerant: row.refrigerant ?? null,
     factoryChargeSource: row.factory_charge_source ?? null,
@@ -578,6 +583,8 @@ function WeighInFields ({ row, catalog, onChange }) {
     <ManufacturerSelect value={row.manufacturer} manufacturers={catalog.manufacturers}
       onChange={value => { onChange(row.systemNumber, 'manufacturer', value || null); onChange(row.systemNumber, 'ozPerFt', null) }} />
     <NumberField label="Factory length ft" value={row.factoryLengthFt} onChange={value => onChange(row.systemNumber, 'factoryLengthFt', value)} />
+    <LineSizeSelect label="Liquid OD" value={row.liquidOd} options={LIQUID_ODS} onChange={value => onChange(row.systemNumber, 'liquidOd', value)} />
+    <LineSizeSelect label="Suction OD" value={row.suctionOd} options={SUCTION_ODS} onChange={value => onChange(row.systemNumber, 'suctionOd', value)} />
     <NumberField label="Factory charge oz" value={row.factoryChargeOz} onChange={value => { onChange(row.systemNumber, 'factoryChargeOz', value); onChange(row.systemNumber, 'factoryChargeSource', 'edited') }} />
     <NumberField label="Adjusted oz" value={row.adjustedOz} onChange={value => onChange(row.systemNumber, 'adjustedOz', value)} />
     <NumberField label="Fan speed CFM" value={row.fanSpeedCfm} onChange={value => onChange(row.systemNumber, 'fanSpeedCfm', value)} />
@@ -599,6 +606,15 @@ function ManufacturerSelect ({ value, manufacturers, onChange }) {
     <option value="">Not recorded</option>
     {hasCurrent && <option value={value}>{value} (stored)</option>}
     {manufacturers.map(row => <option key={row.name} value={row.name}>{row.name}</option>)}
+  </select></label>
+}
+
+function LineSizeSelect ({ label, value, options, onChange }) {
+  const hasCurrent = value && !options.includes(value)
+  return <label>{label}<select className="vd-input sm" value={value ?? ''} onChange={event => onChange(event.target.value || null)}>
+    <option value="">Not recorded</option>
+    {hasCurrent && <option value={value}>{value} (stored)</option>}
+    {options.map(od => <option key={od} value={od}>{od}</option>)}
   </select></label>
 }
 

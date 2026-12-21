@@ -65,18 +65,24 @@ import {
   setSystemEquipment,
 } from '../lib/workspace-visit.mjs'
 import {
-  approxAdjust,
+  DEFAULT_LIQUID_OD,
+  LIQUID_ODS,
+  SUCTION_ODS,
   catalogCharge,
+  equipmentTonnage,
+  findChargeRule,
   findManufacturer,
   formatLbOz,
   lengthOptions,
   linesetDefaults,
   newTotalOz,
+  ruleInputs,
   scDeviation,
   minus,
   oneDecimal,
   signed,
   subcooling,
+  weighInCharge,
 } from '../lib/lineset.mjs'
 
 const CHECKLIST_ITEMS = [
@@ -120,6 +126,7 @@ const SECTION_TO_STEP = {
 let visit           = null
 let catalogItems    = []
 let manufacturers   = []
+let chargeRules     = []
 let equipmentCatalog = []
 let activeStep       = 'service'
 let completedSections = new Set()
@@ -156,10 +163,11 @@ export default async function mount (appEl) {
   appEl.appendChild(loading)
 
   try {
-    const [localDraft, cachedItems, cachedManufacturers, cachedEquipment, catalogVersion, cachedServices, cachedRelations, cachedOverrides] = await Promise.all([
+    const [localDraft, cachedItems, cachedManufacturers, cachedChargeRules, cachedEquipment, catalogVersion, cachedServices, cachedRelations, cachedOverrides] = await Promise.all([
       getLocalVisitDraft(visitId, activeTechnicianId),
       getCatalog('items').then(d => d ?? []),
       getCatalog('manufacturers').then(d => d ?? []),
+      getCatalog('charge-rules').then(d => d ?? []),
       getCatalog('equipment').then(d => d ?? []),
       getCatalog('version'),
       getCatalog('services').then(d => d ?? []),
@@ -169,6 +177,7 @@ export default async function mount (appEl) {
 
     catalogItems = cachedItems
     manufacturers = cachedManufacturers
+    chargeRules = cachedChargeRules
     equipmentCatalog = cachedEquipment
     catalogServices = cachedServices
     itemRelations = cachedRelations
@@ -222,6 +231,7 @@ export default async function mount (appEl) {
 
     if (!catalogItems.length) catalogItems = await api.get('/catalog/items').catch(() => [])
     if (!manufacturers.length) manufacturers = await api.get('/catalog/manufacturers').catch(() => [])
+    if (!chargeRules.length) chargeRules = await api.get('/catalog/charge-rules').catch(() => [])
     if (!equipmentCatalog.length) equipmentCatalog = await api.get('/catalog/equipment').catch(() => [])
     if (!catalogServices.length) catalogServices = await api.get('/catalog/services').catch(() => [])
     if (!itemRelations.length) itemRelations = await api.get('/catalog/item-relations').catch(() => [])
@@ -1455,21 +1465,33 @@ function buildWeighInPanel (systemNum) {
   panel.className = 'ws-weighin-panel'
   const system = (visit.systems ?? []).find(s => Number(s.systemNumber) === systemNum)
   const outdoorModel = system?.outdoorModel ?? null
-  const defaults = linesetDefaults({ manufacturers, equipment: equipmentCatalog, outdoorModel, refrigerant: system?.refrigerant })
+  const defaults = linesetDefaults({ manufacturers, chargeRules, equipment: equipmentCatalog, outdoorModel, refrigerant: system?.refrigerant })
   const saved = (visit._weighInData ?? []).find(data => Number(data.systemNumber ?? data.system_number) === systemNum) ?? {}
   // Defaults show until the technician enters something; only then is the
   // row saved (an untouched system must not overwrite the address's reading).
+  const initialMakerName = saved.manufacturer !== undefined ? saved.manufacturer : defaults.manufacturer
+  const initialRule = weighInTyping.maker.has(systemNum) ? null : findChargeRule(chargeRules, initialMakerName)
+  const initialNeeds = ruleInputs(initialRule)
   const state = {
     ...saved,
-    manufacturer: saved.manufacturer !== undefined ? saved.manufacturer : defaults.manufacturer,
-    factoryLengthFt: saved.factoryLengthFt ?? defaults.factoryLengthFt,
+    manufacturer: initialMakerName,
+    factoryLengthFt: initialRule && !initialNeeds.factoryLength
+      ? Number(initialRule.default_factory_length_ft)
+      : (saved.factoryLengthFt ?? defaults.factoryLengthFt),
+    liquidOd: initialNeeds.liquid ? (saved.liquidOd ?? DEFAULT_LIQUID_OD) : (saved.liquidOd ?? null),
+    suctionOd: initialNeeds.suction ? (saved.suctionOd ?? null) : null,
     ozPerFt: saved.ozPerFt ?? defaults.ozPerFt,
     refrigerant: saved.refrigerant ?? defaults.refrigerant,
     oemSubcoolingGoal: saved.oemSubcoolingGoal ?? 10,
   }
+  const makerNames = [...new Set([...chargeRules.map(r => r.manufacturer), ...manufacturers.map(m => m.name)])]
+  const rule = weighInTyping.maker.has(systemNum) ? null : findChargeRule(chargeRules, state.manufacturer)
   const maker = findManufacturer(manufacturers, state.manufacturer)
-  const newMaker = weighInTyping.maker.has(systemNum) || (state.manufacturer != null && !maker)
-  const customLength = weighInTyping.length.has(systemNum)
+  const knownMaker = Boolean(rule || maker)
+  const newMaker = weighInTyping.maker.has(systemNum) || (state.manufacturer != null && !knownMaker)
+  const activeRule = newMaker ? null : rule
+  const needs = ruleInputs(activeRule)
+  const customLength = needs.factoryLength && weighInTyping.length.has(systemNum)
   const askRefrigerant = newMaker || defaults.refrigerant == null
 
   const refs = {}
@@ -1526,16 +1548,16 @@ function buildWeighInPanel (systemNum) {
   } else {
     makerControl = document.createElement('select')
     makerControl.className = 'ws-wi-input'; makerControl.id = `wi-${systemNum}-manufacturer`
-    const options = [...(maker ? [] : [['', '—']]), ...manufacturers.map(row => [row.name, row.name]), ['__new', '+ New']]
+    const options = [...(knownMaker ? [] : [['', '—']]), ...makerNames.map(name => [name, name]), ['__new', '+ New']]
     options.forEach(([value, text]) => {
       const opt = document.createElement('option'); opt.value = value; opt.textContent = text
       makerControl.appendChild(opt)
     })
-    makerControl.value = maker?.name ?? ''
+    makerControl.value = activeRule?.manufacturer ?? maker?.name ?? ''
     makerControl.addEventListener('change', () => {
       if (makerControl.value === '__new') {
         weighInTyping.maker.add(systemNum)
-        Object.assign(state, { manufacturer: null, ozPerFt: null })
+        Object.assign(state, { manufacturer: null, ozPerFt: null, liquidOd: null, suctionOd: null })
         save(); renderBody()
         document.getElementById(`wi-${systemNum}-manufacturer`)?.focus()
         return
@@ -1544,44 +1566,98 @@ function buildWeighInPanel (systemNum) {
     })
   }
   function chooseMaker (name) {
-    const row = findManufacturer(manufacturers, name)
+    const nextRule = findChargeRule(chargeRules, name)
+    const nextMaker = findManufacturer(manufacturers, name)
+    const nextNeeds = ruleInputs(nextRule)
     weighInTyping.length.delete(systemNum)
     Object.assign(state, {
-      manufacturer: row?.name ?? null,
-      ozPerFt: row ? Number(row.oz_per_ft) : null,
-      factoryLengthFt: row ? Number(row.default_length_ft) : state.factoryLengthFt,
+      manufacturer: nextRule?.manufacturer ?? nextMaker?.name ?? null,
+      ozPerFt: nextRule ? null : (nextMaker ? Number(nextMaker.oz_per_ft) : null),
+      factoryLengthFt: nextRule ? Number(nextRule.default_factory_length_ft) : (nextMaker ? Number(nextMaker.default_length_ft) : state.factoryLengthFt),
+      liquidOd: nextNeeds.liquid ? DEFAULT_LIQUID_OD : null,
+      suctionOd: null,
+      refrigerant: defaults.refrigerant ?? nextRule?.refrigerant ?? state.refrigerant,
     })
     save(); renderBody()
   }
 
-  const lengthSel = document.createElement('select')
-  lengthSel.className = 'ws-wi-input'; lengthSel.id = `wi-${systemNum}-factoryLength`
-  lengthOptions(maker?.default_length_ft, state.factoryLengthFt).forEach(ft => {
-    const opt = document.createElement('option'); opt.value = String(ft); opt.textContent = `${ft} ft`
-    lengthSel.appendChild(opt)
-  })
-  const customOpt = document.createElement('option'); customOpt.value = '__custom'; customOpt.textContent = '+ Custom'
-  lengthSel.appendChild(customOpt)
-  lengthSel.value = customLength ? '__custom' : state.factoryLengthFt != null ? String(state.factoryLengthFt) : '__custom'
-  lengthSel.addEventListener('change', () => {
-    if (lengthSel.value === '__custom') {
-      weighInTyping.length.add(systemNum)
-      state.factoryLengthFt = null
-    } else {
-      weighInTyping.length.delete(systemNum)
-      state.factoryLengthFt = Number(lengthSel.value)
-    }
-    save(); renderBody()
-    if (lengthSel.value === '__custom') document.getElementById(`wi-${systemNum}-factoryLengthFt`)?.focus()
-  })
+  let lengthControl
+  if (needs.factoryLength) {
+    const lengthSel = document.createElement('select')
+    lengthSel.className = 'ws-wi-input'; lengthSel.id = `wi-${systemNum}-factoryLength`
+    lengthOptions(activeRule?.default_factory_length_ft ?? maker?.default_length_ft, state.factoryLengthFt).forEach(ft => {
+      const opt = document.createElement('option'); opt.value = String(ft); opt.textContent = `${ft} ft`
+      lengthSel.appendChild(opt)
+    })
+    const customOpt = document.createElement('option'); customOpt.value = '__custom'; customOpt.textContent = '+ Custom'
+    lengthSel.appendChild(customOpt)
+    lengthSel.value = customLength ? '__custom' : state.factoryLengthFt != null ? String(state.factoryLengthFt) : '__custom'
+    lengthSel.addEventListener('change', () => {
+      if (lengthSel.value === '__custom') {
+        weighInTyping.length.add(systemNum)
+        state.factoryLengthFt = null
+      } else {
+        weighInTyping.length.delete(systemNum)
+        state.factoryLengthFt = Number(lengthSel.value)
+      }
+      save(); renderBody()
+      if (lengthSel.value === '__custom') document.getElementById(`wi-${systemNum}-factoryLengthFt`)?.focus()
+    })
+    lengthControl = lengthSel
+  } else {
+    const fixedLen = document.createElement('input')
+    fixedLen.type = 'text'; fixedLen.readOnly = true; fixedLen.tabIndex = -1
+    fixedLen.className = 'ws-wi-input ws-wi-input--calc'
+    fixedLen.id = `wi-${systemNum}-factoryLength`
+    fixedLen.value = `${state.factoryLengthFt ?? activeRule.default_factory_length_ft} ft`
+    lengthControl = fixedLen
+  }
 
   const linesetRow = grid(
     cell('Lineset ft', numberInput('linesetLength')),
     cell('Manufacturer', makerControl),
-    cell('Factory len', lengthSel),
+    cell('Factory len', lengthControl),
   )
   linesetRow.classList.add('ws-wi-grid--line')
   panel.appendChild(linesetRow)
+
+  if (needs.liquid) {
+    const sizeCells = []
+    const liquidSel = document.createElement('select')
+    liquidSel.className = 'ws-wi-input'; liquidSel.id = `wi-${systemNum}-liquidOd`
+    LIQUID_ODS.forEach(od => {
+      const opt = document.createElement('option'); opt.value = od; opt.textContent = od
+      liquidSel.appendChild(opt)
+    })
+    liquidSel.value = state.liquidOd || DEFAULT_LIQUID_OD
+    state.liquidOd = liquidSel.value
+    liquidSel.addEventListener('change', () => { state.liquidOd = liquidSel.value; refresh(); save() })
+    sizeCells.push(cell('Liquid OD', liquidSel))
+
+    if (needs.suction) {
+      const suctionSel = document.createElement('select')
+      suctionSel.className = 'ws-wi-input'; suctionSel.id = `wi-${systemNum}-suctionOd`
+      ;[['', '—'], ...SUCTION_ODS.map(od => [od, od])].forEach(([value, text]) => {
+        const opt = document.createElement('option'); opt.value = value; opt.textContent = text
+        suctionSel.appendChild(opt)
+      })
+      suctionSel.value = state.suctionOd ?? ''
+      suctionSel.addEventListener('change', () => { state.suctionOd = suctionSel.value || null; refresh(); save() })
+      sizeCells.push(cell('Suction OD', suctionSel))
+    }
+
+    if (needs.tonnage) {
+      const tons = equipmentTonnage(equipmentCatalog, outdoorModel)
+      const tonEl = document.createElement('input')
+      tonEl.type = 'text'; tonEl.readOnly = true; tonEl.tabIndex = -1
+      tonEl.className = 'ws-wi-input ws-wi-input--calc'
+      tonEl.id = `wi-${systemNum}-tonnage`
+      tonEl.value = tons != null ? `${tons} ton` : '—'
+      sizeCells.push(cell('Tonnage', tonEl))
+    }
+
+    panel.appendChild(grid(...sizeCells))
+  }
   const extra = []
   if (newMaker) extra.push(cell('oz / ft', numberInput('ozPerFt', { placeholder: '0.6' })))
   if (askRefrigerant) {
@@ -1638,25 +1714,58 @@ function buildWeighInPanel (systemNum) {
       if (!keepFactory) factoryInput.value = state.factoryChargeOz ?? ''
     }
     factoryTag.textContent = state.factoryChargeSource ? ` · ${state.factoryChargeSource}` : ''
-    state.approxAdjustOz = approxAdjust(state.linesetLength, state.factoryLengthFt, state.ozPerFt)
+    const calc = weighInCharge({
+      rule: activeRule,
+      equipment: equipmentCatalog,
+      outdoorModel,
+      linesetLength: state.linesetLength,
+      factoryLengthFt: state.factoryLengthFt,
+      liquidOd: state.liquidOd,
+      suctionOd: state.suctionOd,
+      ozPerFt: state.ozPerFt,
+      isNew: newMaker,
+      rulesLoaded: chargeRules.length > 0,
+    })
+    state.approxAdjustOz = calc.approxAdjustOz
+    if (activeRule) state.ozPerFt = calc.rate
     state.subcoolingValue = subcooling(state.condenserSatTemp, state.liquidLineTemp)
     state.subcoolingDeviation = scDeviation(state.subcoolingValue, state.oemSubcoolingGoal ?? 10)
     refs.approxAdjustOz.value = state.approxAdjustOz == null ? '—' : signed(state.approxAdjustOz)
     refs.subcoolingValue.value = state.subcoolingValue == null ? '—' : minus(state.subcoolingValue)
     refs.subcoolingDeviation.value = state.subcoolingDeviation == null ? '—' : signed(state.subcoolingDeviation)
 
-    const parts = [`${state.ozPerFt ?? '—'} oz/ft`, `baseline ${state.factoryLengthFt ?? '—'} ft`]
+    const parts = []
+    if (needs.liquid && state.liquidOd) {
+      parts.push(needs.suction && state.suctionOd ? `${state.liquidOd}×${state.suctionOd}` : state.liquidOd)
+    }
+    if (calc.tonnage != null) parts.push(`${calc.tonnage} ton`)
+    if (calc.rate != null) parts.push(`${calc.rate} oz/ft`)
+    else if (newMaker && state.ozPerFt != null) parts.push(`${state.ozPerFt} oz/ft`)
+    parts.push(`baseline ${state.factoryLengthFt ?? '—'} ft`)
     derived.textContent = parts.join(' · ')
     if (state.refrigerant) {
       const badge = document.createElement('span'); badge.className = 'ws-wi-ref'; badge.textContent = state.refrigerant
       derived.appendChild(badge)
     }
-    if (state.linesetLength != null && state.factoryLengthFt != null) {
-      const extraFt = Math.round((state.linesetLength - state.factoryLengthFt) * 10) / 10
+    if (calc.breakdown) {
       const line = document.createElement('span'); line.className = 'ws-wi-derived-line'
-      line.textContent = `${state.linesetLength} ft − ${state.factoryLengthFt} ft = ${minus(extraFt)} ft ${extraFt >= 0 ? 'extra' : 'short'}` +
-        (state.approxAdjustOz != null ? ` · ${minus(extraFt)} × ${state.ozPerFt} = ${minus(state.approxAdjustOz)} oz` : '')
+      line.textContent = calc.breakdown
       derived.appendChild(line)
+    }
+    if (calc.removalText) {
+      const rem = document.createElement('span'); rem.className = 'ws-wi-remove'
+      rem.textContent = calc.removalText
+      derived.appendChild(rem)
+    }
+    if (calc.note) {
+      const noteEl = document.createElement('span'); noteEl.className = 'ws-wi-note'
+      noteEl.textContent = calc.note
+      derived.appendChild(noteEl)
+    }
+    if (calc.warning) {
+      const warn = document.createElement('span'); warn.className = 'ws-wi-warn'
+      warn.textContent = calc.warning
+      derived.appendChild(warn)
     }
 
     const totalOz = newTotalOz(state.factoryChargeOz, state.adjustedOz)
@@ -2252,6 +2361,9 @@ function injectStyles () {
   .ws-wi-tag{display:block;font-size:8px;text-transform:none;}
   .ws-wi-derived{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:10px 12px;border-radius:var(--fo-radius-sm);background:var(--fo-well);box-shadow:var(--fo-shadow-well);font-family:var(--fo-font-mono);font-size:var(--text-xs);line-height:1.6;color:var(--fo-ink);}
   .ws-wi-derived-line{flex-basis:100%;}
+  .ws-wi-remove{flex-basis:100%;color:var(--fo-no);font-weight:800;}
+  .ws-wi-warn{flex-basis:100%;color:var(--fo-no);font-weight:600;}
+  .ws-wi-note{flex-basis:100%;color:var(--fo-ink-soft);}
   .ws-wi-ref{display:inline-block;font-family:var(--fo-font-mono);font-size:10px;font-weight:700;padding:2px 7px;border-radius:7px;background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);}
   .ws-wi-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;}
   .ws-wi-total b{font-family:var(--fo-font-body);font-size:26px;font-weight:800;color:var(--fo-accent-deep);}

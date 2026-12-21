@@ -39,11 +39,12 @@ describe('Weigh-In + Calc lineset', () => {
     expect(m.lengthOptions(20, null, '30')).toEqual([10, 15, 20, 25, 30])
   })
 
-  it('computes Approx Adjust, subcooling, deviation and the new total', () => {
-    expect(m.approxAdjust(55, 30, 0.6)).toBe(15)
-    expect(m.approxAdjust(12, 15, 0.47)).toBe(-1.4)
-    expect(m.approxAdjust('', 30, 0.6)).toBeNull()
-    expect(m.approxAdjust(55, 30, null)).toBeNull()
+  it('computes chargeAdjust, subcooling, deviation and the new total', () => {
+    expect(m.chargeAdjust({ rule: null, totalFt: 55, factoryLengthFt: 30, ozPerFt: 0.6 }).oz).toBe(15)
+    expect(m.chargeAdjust({ rule: null, totalFt: 12, factoryLengthFt: 15, ozPerFt: 0.47 }).oz).toBe(0)
+    expect(m.chargeAdjust({ rule: null, totalFt: '', factoryLengthFt: 30, ozPerFt: 0.6 }).status).toBe('pending')
+    expect(m.chargeAdjust({ rule: null, totalFt: 55, factoryLengthFt: 30, ozPerFt: null }).status).toBe('pending')
+    expect(m.approxAdjust).toBeUndefined()
     expect(m.subcooling(105, 95)).toBe(10)
     expect(m.subcooling(105, null)).toBeNull()
     expect(m.scDeviation(12, 10)).toBe(2)
@@ -56,8 +57,8 @@ describe('Weigh-In + Calc lineset', () => {
 
   it('rounds to one decimal, half away from zero (shared with the Company form)', () => {
     expect([2.35, -2.35, 1.45, -1.45, 0.05, -0.04, 12].map(m.round1)).toEqual([2.4, -2.4, 1.5, -1.5, 0.1, 0, 12])
-    // A screen value: (lineset − baseline) × oz/ft = (10 − 15) × 0.47 = −2.35 → −2.4.
-    expect(m.approxAdjust(10, 15, 0.47)).toBe(-2.4)
+    // A screen value: (lineset − baseline) × oz/ft = (20 − 15) × 0.47 = 2.35 → 2.4.
+    expect(m.chargeAdjust({ rule: null, totalFt: 20, factoryLengthFt: 15, ozPerFt: 0.47 }).oz).toBe(2.4)
     expect(m.subcooling(107.25, 95)).toBe(12.3)
   })
 
@@ -66,13 +67,10 @@ describe('Weigh-In + Calc lineset', () => {
     expect(['12.3', '12.', '12', '', '-', '-0.5', '1e3'].map(m.oneDecimal)).toEqual(['12.3', '12.', '12', '', '-', '-0.5', '1e3'])
   })
 
-  it('Calc uses the FT1/FT2 marks or the typed total, and flags a short lineset', () => {
-    expect(m.calcBreakdown({ ft1: 80, ft2: 25, total: '', baselineFt: 30, ozPerFt: 0.6 }))
-      .toEqual({ totalFt: 55, fromMarks: true, marksFt: 55, ready: true, extraFt: 25, addOz: 15, short: false })
-    expect(m.calcBreakdown({ ft1: '', ft2: '', total: 20, baselineFt: 30, ozPerFt: 0.6 }))
-      .toMatchObject({ totalFt: 20, fromMarks: false, extraFt: -10, addOz: -6, short: true })
-    expect(m.calcBreakdown({ ft1: 80, ft2: '', total: '', baselineFt: 30, ozPerFt: 0.6 }).ready).toBe(false)
-    expect(m.calcBreakdown({ ft1: '', ft2: '', total: 40, baselineFt: 30, ozPerFt: '' }).ready).toBe(false)
+  it('Calc uses the FT1/FT2 marks or the typed total', () => {
+    expect(m.calcLength({ ft1: 80, ft2: 25, total: '' })).toEqual({ totalFt: 55, fromMarks: true, marksFt: 55 })
+    expect(m.calcLength({ ft1: 25, ft2: 80, total: 20 })).toEqual({ totalFt: 20, fromMarks: false, marksFt: 55 })
+    expect(m.calcLength({ ft1: 80, ft2: '', total: '' })).toEqual({ totalFt: null, fromMarks: false, marksFt: null })
   })
 
   it('marks a system in the Weigh-In switcher once its essentials are filled', () => {

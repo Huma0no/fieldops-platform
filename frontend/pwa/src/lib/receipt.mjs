@@ -27,7 +27,10 @@ function weight (oz) {
 function weighInLine (row) {
   const parts = [`System ${row.systemNumber}`]
   if (row.linesetLength != null) parts.push(`${row.linesetLength} ft`)
-  if (row.adjustedOz != null) parts.push(`+${row.adjustedOz} oz`)
+  if (row.adjustedOz != null) {
+    const adj = Number(row.adjustedOz)
+    parts.push(`${adj > 0 ? '+' : ''}${row.adjustedOz} oz`)
+  }
   if (row.factoryChargeOz != null && row.adjustedOz != null) parts.push(`total ${weight(Number(row.factoryChargeOz) + Number(row.adjustedOz))}`)
   return parts.join(' · ')
 }

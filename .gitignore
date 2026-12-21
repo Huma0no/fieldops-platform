@@ -4,7 +4,7 @@ node_modules/
 nano .env
 .env.test
 # Server photo storage (PHOTO_STORAGE_DIR default)
-data/
+/data/
 frontend/dispatch/dist/
 
 # Real CP3000 route PDFs (customer data) — never commit
@@ -15,3 +15,7 @@ docs/shared/reference/*.mhtml
 
 # Vendor install manuals (large PDFs, reference only); never commit them.
 docs/Manuals/
+
+# Standalone Calc build output and the Netlify site link (docs/fieldops/CALC-SPEC.md, Hosting)
+/dist/
+.netlify/

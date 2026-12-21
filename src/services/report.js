@@ -245,7 +245,7 @@ async function generateLiveReportJSON(db, visitId) {
             approx_adjust_oz, adjusted_oz, fan_speed_cfm, liquid_line_temp,
             suction_line_temp, condenser_sat_temp, subcooling_value,
             oem_subcooling_goal, subcooling_deviation,
-            manufacturer, factory_length_ft, oz_per_ft, refrigerant, factory_charge_source
+            manufacturer, factory_length_ft, liquid_od, suction_od, oz_per_ft, refrigerant, factory_charge_source
      FROM weigh_in_data WHERE address_id = $1`,
     [v.address_id]
   );
@@ -316,6 +316,8 @@ async function generateLiveReportJSON(db, visitId) {
       subcoolingDeviation: w.subcooling_deviation,
       manufacturer: w.manufacturer,
       factoryLengthFt: w.factory_length_ft,
+      liquidOd: w.liquid_od,
+      suctionOd: w.suction_od,
       ozPerFt: w.oz_per_ft,
       refrigerant: w.refrigerant,
       factoryChargeSource: w.factory_charge_source,

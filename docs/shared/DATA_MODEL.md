@@ -67,6 +67,74 @@ Factory charge of an outdoor model per manufacturer + factory length (W3, migrat
 
 ---
 
+### catalog_charge_rules
+Quick Charge Calc v3 charge rule (`/docs/shared/CATALOG.md`, Charge rules), used by standalone Quick Charge Calc and (Step 2) Weigh-In via `chargeAdjust` (`frontend/pwa/src/lib/lineset.mjs`), replacing `catalog_manufacturers.oz_per_ft` for catalog manufacturers. Seeded in migration `040_charge_rules.sql`; no Dispatch editing UI yet.
+
+| Column | Type | Notes |
+|---|---|---|
+| rule_id | text PK | Stable key, e.g. "lennox", "daikin-dc6vs" |
+| manufacturer | text FK | References `catalog_manufacturers.name` (cascade on update). Unique for now: one rule per manufacturer. |
+| method | text | "absolute", "incremental" or "table" (CHECK) |
+| refrigerant | text, nullable | Refrigerant of the covered series ("R-454B", "R-32") |
+| default_factory_length_ft | real | Factory length preselected (> 0): Lennox 30, Trane 15, Goodman 15, Daikin 15 |
+| factory_length_selectable | boolean | True: the Calc shows the Factory length selector (Lennox, Trane). False: fixed at the default (Goodman, Daikin). |
+| factory_credit_oz_per_ft | real, nullable | ABSOLUTE only: the factory-length credit (Lennox 0.60). Null otherwise. |
+| long_line_warning_ft | real, nullable | Warn above this length (Lennox 50, Trane 150, Goodman 79). Null: no long-line warning (Daikin: the table bounds it). |
+| source | text, nullable | Manufacturer document and page |
+
+**Rules:**
+- The rule's own default factory length is kept apart from `catalog_manufacturers.default_length_ft`, so a Weigh-In catalog edit does not change the Calc.
+- Dropping the unique constraint on `manufacturer` later allows several rules per manufacturer (one per series) without restructuring.
+
+---
+
+### catalog_charge_rule_series
+The series a charge rule covers.
+
+| Column | Type | Notes |
+|---|---|---|
+| series | text PK | Normalized like `catalog_equipment.model` (uppercase, trim): "ML14KC1", "ML17KC2", "5TTR5", "GLXS4B", "GLXS5B", "GLZS4B", "DC6VS" |
+| rule_id | text FK | References `catalog_charge_rules.rule_id` (cascade on update/delete) |
+
+**Rules:**
+- A series belongs to exactly one rule (primary key), so a future lookup by series is a join with no restructuring. This step does not look rules up by series: the Calc selects by manufacturer.
+
+---
+
+### catalog_charge_rates
+oz/ft by line size for ABSOLUTE and INCREMENTAL rules.
+
+| Column | Type | Notes |
+|---|---|---|
+| rule_id | text FK | References `catalog_charge_rules.rule_id` (cascade on update/delete) |
+| liquid_od | text | "1/4", "5/16", "3/8", "1/2" |
+| suction_od | text, nullable | "5/8", "3/4", "7/8", "1-1/8". Null: the rate does not depend on suction (Lennox, Trane). |
+| oz_per_ft | real | > 0 |
+
+**Rules:**
+- Unique per (rule_id, liquid_od, suction_od), with a null suction counted as one value.
+- No row for the chosen line size means no value ("No manufacturer rate for this line size").
+
+---
+
+### catalog_charge_table_rows
+Additional charge by tonnage × line size × length for TABLE rules. Seeded from `/docs/reference/daikin-dc6vs-charge-table.csv`: only rows with `hp_only = false`; `total_oz` is not stored.
+
+| Column | Type | Notes |
+|---|---|---|
+| rule_id | text FK | References `catalog_charge_rules.rule_id` (cascade on update/delete) |
+| tonnage | real | 1.5, 2, 2.5, 3, 3.5, 4, 5 |
+| liquid_od | text | As in `catalog_charge_rates` |
+| suction_od | text | As in `catalog_charge_rates` |
+| length_ft | real | 15 to 100, in 5 ft steps |
+| additional_oz | real | ≥ 0 |
+
+**Rules:**
+- Primary key (rule_id, tonnage, liquid_od, suction_od, length_ft).
+- The Calc interpolates linearly between rows, with 0 oz at 15 ft as the first point when the combination has no 15 ft row. No row for the combination means "Line size not in Daikin table". A length past the combination's last row means "Beyond manufacturer table".
+
+---
+
 ### catalog_lineset_configs
 Legacy factory lineset presets, kept only for `weigh_in_data` rows recorded before W3 (`factory_line_config`). Not edited and not used for new readings; migration 034 dropped its date-window columns (`revised_available`, `valid_from`, `valid_before`).
 
@@ -468,11 +536,13 @@ Refrigerant charge data per system per address. Captured during a visit but belo
 | factory_charge_oz | real | Factory charge in oz used for the reading: the catalog charge for the chosen manufacturer + length, or the value the technician typed (see `factory_charge_source`) |
 | factory_line_config | text | Legacy preset config key (rows before W3); null for new readings |
 | manufacturer | text | Manufacturer chosen in Weigh-In (catalog name or typed with "+ New") |
-| factory_length_ft | real | Factory length chosen (standard or custom) |
-| oz_per_ft | real | oz/ft used (from the manufacturer, or typed with "+ New") |
+| factory_length_ft | real | Factory length chosen (standard, custom, or rule-fixed 15 ft for Goodman/Daikin) |
+| liquid_od | text, nullable | Liquid line OD chosen per system (`"1/4"`, `"5/16"`, `"3/8"`, `"1/2"`; default `"3/8"` when a catalog charge rule applies; null for `+ New` or legacy rows). Planned in migration `042` (Step 2). |
+| suction_od | text, nullable | Suction line OD chosen per system (`"5/8"`, `"3/4"`, `"7/8"`, `"1-1/8"`; set only when the manufacturer's charge rule requires suction — Goodman, Daikin; null otherwise and on legacy rows). Planned in migration `042` (Step 2). |
+| oz_per_ft | real | Rate typed with "+ New" (or legacy single rate from rows before Calc v3 Step 2) |
 | refrigerant | text | Refrigerant of the outdoor unit (catalog) or typed when missing |
 | factory_charge_source | text | `catalog` or `edited`; null when no factory charge |
-| approx_adjust_oz | real | (lineset_length − factory_length_ft) × oz_per_ft |
+| approx_adjust_oz | real | Calculated via `chargeAdjust` from the manufacturer's charge rule (`liquid_od`, `suction_od`, `lineset_length`, `factory_length_ft`, and outdoor model tonnage for `TABLE` rules; `+ New` uses typed `oz_per_ft` and `factory_length_ft`). Nullable when inputs are incomplete or the rule returns no value (e.g. beyond table / line size not in table). |
 | adjusted_oz | real | Recorded by technician |
 | fan_speed_cfm | real | Measured CFM |
 | liquid_line_temp | real | °F |
@@ -488,7 +558,8 @@ Refrigerant charge data per system per address. Captured during a visit but belo
 - A system's weigh-in may be captured across different visits — system 1 on visit 1, system 2 on visit 2. This is normal operating behavior.
 - If The Company never reassigns the address, some systems may remain without weigh-in data. This is acceptable — no row is created until data is actually captured.
 - `oem_subcooling_goal` is read from the catalog at capture time and stored explicitly for immutable history.
-- `approx_adjust_oz` is calculated from `lineset_length`, `factory_length_ft` and `oz_per_ft` (legacy rows: `factory_line_config`) and stored as evidence of what the technician saw in field.
+- `approx_adjust_oz` is calculated via `chargeAdjust` from the manufacturer's Calc v3 charge rule (`lineset_length`, `factory_length_ft`, `liquid_od`, `suction_od`, and outdoor model tonnage for `TABLE` rules; `+ New` uses `oz_per_ft`; legacy rows used `oz_per_ft` or `factory_line_config`) and stored as evidence of what the technician saw in field.
+- **Migration numbering (`feat/calc-v3` Step 2):** `040` belongs to `feat/calc-v3` (`040_charge_rules.sql`), `041` is used on `main`, and `038–039` and `050–059` are reserved for Guided — therefore Step 2 schema changes adding `liquid_od` and `suction_od` to `weigh_in_data` use migration `042` on `feat/calc-v3`.
 - `subcooling_deviation` is calculated by the server: positive = overcharged, negative = undercharged.
 - Corrections may change recorded raw measurement inputs through the existing address/system row. `approx_adjust_oz`, `subcooling_value`, and `subcooling_deviation` remain server-derived rather than direct inputs.
 

@@ -178,3 +178,21 @@ it('labels lines with catalog labels and sub-options; keys stay in the data (W2)
   }, { catalog: labelCatalog });
   expect(legacy.groups[0].lines).toEqual([{ label: 'EEV Wire', amount: 10 }]);
 });
+
+it('formats negative and zero adjustedOz without a stray "+" prefix', () => {
+  const model = receiptModel({
+    services: [],
+    items: [],
+    weighInData: [
+      { systemNumber: 1, linesetLength: 25, factoryChargeOz: 92, adjustedOz: -3 },
+      { systemNumber: 2, linesetLength: 15, factoryChargeOz: 80, adjustedOz: 0 },
+      { systemNumber: 3, linesetLength: 40, factoryChargeOz: 92, adjustedOz: 6 },
+    ],
+    totalPrice: 0,
+  }, { catalog });
+  expect(model.weighIn).toEqual([
+    'System 1 · 25 ft · -3 oz · total 5 lb 9 oz',
+    'System 2 · 15 ft · 0 oz · total 5 lb 0 oz',
+    'System 3 · 40 ft · +6 oz · total 6 lb 2 oz',
+  ]);
+});

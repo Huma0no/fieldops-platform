@@ -142,8 +142,10 @@ export default function History ({ onCorrectReport }) {
 }
 
 const WEIGH_IN_LABELS = {
-  linesetLength: 'Lineset length', factoryChargeOz: 'Factory charge oz',
-  factoryLineConfig: 'Factory line config', approxAdjustOz: 'Approx adjust oz', adjustedOz: 'Adjusted oz',
+  linesetLength: 'Lineset length', manufacturer: 'Manufacturer',
+  factoryLengthFt: 'Factory length ft', liquidOd: 'Liquid OD', suctionOd: 'Suction OD',
+  factoryChargeOz: 'Factory charge oz', factoryLineConfig: 'Factory line config',
+  approxAdjustOz: 'Approx adjust oz', adjustedOz: 'Adjusted oz',
   fanSpeedCfm: 'Fan speed CFM', liquidLineTemp: 'Liquid line temp',
   suctionLineTemp: 'Suction line temp', condenserSatTemp: 'Condenser sat temp',
   subcoolingValue: 'Subcooling', oemSubcoolingGoal: 'OEM subcooling goal',

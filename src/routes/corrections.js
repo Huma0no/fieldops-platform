@@ -8,6 +8,7 @@ const { computeCommission } = require('../helpers/commission');
 const { completedInWeekSql } = require('../helpers/payPeriod');
 const { COMPANY_TIME_ZONE } = require('./auth');
 const { missingServiceSystems, normalizeServiceRows, visitSystemNumbers, writeServiceRows } = require('../services/visitServices');
+const { LIQUID_ODS, SUCTION_ODS, normalizeLineSize, computeWeighInAdjust } = require('../services/charge-rules');
 
 const router = express.Router();
 const TERMINAL_STATUSES = ['completed', 'temporarily', 'cancelled'];
@@ -236,14 +237,20 @@ async function validateChanges(db, changes) {
       for (const field of ['linesetLength', 'factoryLengthFt', 'ozPerFt', 'factoryChargeOz', 'adjustedOz', 'fanSpeedCfm', 'liquidLineTemp', 'suctionLineTemp', 'condenserSatTemp']) {
         if (row[field] != null && row[field] !== '' && !Number.isFinite(Number(row[field]))) return { error: `weighIn ${field} must be numeric` };
       }
+      const liquidCheck = normalizeLineSize(row.liquidOd, LIQUID_ODS, 'weighIn liquidOd');
+      if (liquidCheck.error) return { error: liquidCheck.error };
+      const suctionCheck = normalizeLineSize(row.suctionOd, SUCTION_ODS, 'weighIn suctionOd');
+      if (suctionCheck.error) return { error: suctionCheck.error };
     }
-    // W3: manufacturer + factory length; the lineset config is legacy (rows
-    // recorded before W3) and optional.
+    // W3 + Calc v3 Step 2: manufacturer + factory length + line sizes; the
+    // lineset config is legacy (rows recorded before W3) and optional.
     updates.weighIn = changes.weighIn.map(row => ({
       systemNumber: Number(row.systemNumber),
       factoryLineConfig: row.factoryLineConfig || null,
       manufacturer: row.manufacturer?.trim?.() || null,
       factoryLengthFt: nullableNumber(row.factoryLengthFt),
+      liquidOd: normalizeLineSize(row.liquidOd, LIQUID_ODS, 'weighIn liquidOd').value,
+      suctionOd: normalizeLineSize(row.suctionOd, SUCTION_ODS, 'weighIn suctionOd').value,
       ozPerFt: nullableNumber(row.ozPerFt),
       refrigerant: row.refrigerant?.trim?.() || null,
       factoryChargeSource: ['catalog', 'edited'].includes(row.factoryChargeSource) ? row.factoryChargeSource : null,
@@ -545,20 +552,25 @@ router.patch('/dispatch/corrections/:id/apply', requireRole('owner', 'dispatcher
     }
     if (updates.weighIn) {
       for (const row of updates.weighIn) {
-        let baseline = row.factoryLengthFt;
-        let ozPerFt = row.ozPerFt;
-        if (ozPerFt == null && row.manufacturer) {
-          const maker = await client.query('SELECT oz_per_ft FROM catalog_manufacturers WHERE name = $1', [row.manufacturer]);
-          ozPerFt = maker.rows[0]?.oz_per_ft ?? null;
-        }
-        if (row.factoryLineConfig) {
-          const config = await client.query('SELECT reference_length_ft, adjust_rate_oz_per_ft FROM catalog_lineset_configs WHERE config_key = $1', [row.factoryLineConfig]);
-          if (!config.rows[0]) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Lineset config not found' }); }
-          baseline = baseline ?? Number(config.rows[0].reference_length_ft);
-          ozPerFt = ozPerFt ?? Number(config.rows[0].adjust_rate_oz_per_ft);
-        }
-        const length = Number(row.linesetLength ?? 0);
-        const approximate = baseline != null && ozPerFt != null ? (length - baseline) * ozPerFt : null;
+        const sysRes = await client.query(
+          'SELECT outdoor_model FROM visit_systems WHERE visit_id = $1 AND system_number = $2',
+          [visit.id, row.systemNumber]
+        );
+        const computed = await computeWeighInAdjust(client, {
+          manufacturer: row.manufacturer,
+          linesetLength: row.linesetLength,
+          factoryLengthFt: row.factoryLengthFt,
+          liquidOd: row.liquidOd,
+          suctionOd: row.suctionOd,
+          ozPerFt: row.ozPerFt,
+          outdoorModel: sysRes.rows[0]?.outdoor_model ?? null,
+          factoryLineConfig: row.factoryLineConfig,
+        });
+        if (computed.error) { await client.query('ROLLBACK'); return res.status(400).json({ error: computed.error }); }
+        const baseline = computed.factoryLengthFt;
+        const ozPerFt = computed.ozPerFt;
+        const length = row.linesetLength != null ? Number(row.linesetLength) : null;
+        const approximate = computed.approxAdjustOz;
         const subcoolingValue = row.condenserSatTemp != null && row.liquidLineTemp != null
           ? row.condenserSatTemp - row.liquidLineTemp
           : null;
@@ -570,8 +582,8 @@ router.patch('/dispatch/corrections/:id/apply', requireRole('owner', 'dispatcher
               factory_line_config, approx_adjust_oz, adjusted_oz, fan_speed_cfm,
               liquid_line_temp, suction_line_temp, condenser_sat_temp,
               subcooling_value, oem_subcooling_goal, subcooling_deviation,
-              manufacturer, factory_length_ft, oz_per_ft, refrigerant, factory_charge_source)
-           VALUES ($1, (SELECT address_id FROM visits WHERE id = $2), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+              manufacturer, factory_length_ft, liquid_od, suction_od, oz_per_ft, refrigerant, factory_charge_source)
+           VALUES ($1, (SELECT address_id FROM visits WHERE id = $2), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
            ON CONFLICT (address_id, system_number) DO UPDATE SET lineset_length = EXCLUDED.lineset_length,
              factory_charge_oz = EXCLUDED.factory_charge_oz, factory_line_config = EXCLUDED.factory_line_config,
              approx_adjust_oz = EXCLUDED.approx_adjust_oz, adjusted_oz = EXCLUDED.adjusted_oz,
@@ -579,13 +591,14 @@ router.patch('/dispatch/corrections/:id/apply', requireRole('owner', 'dispatcher
              suction_line_temp = EXCLUDED.suction_line_temp, condenser_sat_temp = EXCLUDED.condenser_sat_temp,
              subcooling_value = EXCLUDED.subcooling_value, oem_subcooling_goal = EXCLUDED.oem_subcooling_goal,
              subcooling_deviation = EXCLUDED.subcooling_deviation, manufacturer = EXCLUDED.manufacturer,
-             factory_length_ft = EXCLUDED.factory_length_ft, oz_per_ft = EXCLUDED.oz_per_ft,
+             factory_length_ft = EXCLUDED.factory_length_ft, liquid_od = EXCLUDED.liquid_od,
+             suction_od = EXCLUDED.suction_od, oz_per_ft = EXCLUDED.oz_per_ft,
              refrigerant = EXCLUDED.refrigerant, factory_charge_source = EXCLUDED.factory_charge_source`,
           [crypto.randomUUID(), visit.id, row.systemNumber, length, row.factoryChargeOz,
             row.factoryLineConfig, approximate, row.adjustedOz, row.fanSpeedCfm,
             row.liquidLineTemp, row.suctionLineTemp, row.condenserSatTemp,
             subcoolingValue, oemSubcoolingGoal, subcoolingDeviation,
-            row.manufacturer, baseline ?? null, ozPerFt ?? null, row.refrigerant, row.factoryChargeSource]
+            row.manufacturer, baseline ?? null, row.liquidOd, row.suctionOd, ozPerFt ?? null, row.refrigerant, row.factoryChargeSource]
         );
       }
     }

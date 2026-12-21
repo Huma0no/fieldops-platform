@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
+const { CHARGE_RULES_SQL } = require('../services/charge-rules');
 
 const router = express.Router();
 
@@ -17,7 +18,11 @@ router.get('/version', async (req, res, next) => {
         (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_equipment_charges c),
         (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_manufacturers c),
         (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_item_relations c),
-        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_services c)
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_services c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_rules c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_rule_series c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_rates c),
+        (SELECT string_agg(row_to_json(c)::text, ',' ORDER BY row_to_json(c)::text) FROM catalog_charge_table_rows c)
       )) AS version`);
     res.json({ version: result.rows[0].version });
   } catch (err) { next(err) }
@@ -40,6 +45,15 @@ router.get('/equipment', async (req, res, next) => {
 router.get('/manufacturers', async (req, res, next) => {
   try {
     const result = await pool.query('SELECT * FROM catalog_manufacturers ORDER BY name');
+    res.json(result.rows);
+  } catch (err) { next(err) }
+});
+
+// Quick Charge Calc v3 rules (CATALOG.md, Charge rules), each with its series,
+// oz/ft rates and table rows. Weigh-In keeps /manufacturers.
+router.get('/charge-rules', async (req, res, next) => {
+  try {
+    const result = await pool.query(CHARGE_RULES_SQL);
     res.json(result.rows);
   } catch (err) { next(err) }
 });
