@@ -220,11 +220,14 @@ function RefrigerantSection ({ data, exclAddr, onToggleAddr, technicians }) {
 
 // ── Root screen ────────────────────────────────────────────────────────────────
 
-// A16: the reading's manufacturer + factory length (W3); readings recorded
-// before W3 show their legacy lineset config.
+// A16 + Calc v3 Step 3: the reading's manufacturer + factory length + line
+// sizes (liquid OD, and suction OD when present); readings recorded before W3
+// show their legacy lineset config.
 function linesetLabel (row) {
   const length = row.factoryLengthFt != null ? `${row.factoryLengthFt} ft` : null
-  const label = [row.manufacturer, length].filter(Boolean).join(' ')
+  const base = [row.manufacturer, length].filter(Boolean).join(' ')
+  const size = row.liquidOd ? (row.suctionOd ? `${row.liquidOd}×${row.suctionOd}` : row.liquidOd) : (row.suctionOd || null)
+  const label = [base, size].filter(Boolean).join(' · ')
   return label || row.factoryLineConfig || '—'
 }
 

@@ -424,6 +424,26 @@ describe('PATCH /api/dispatch/corrections/:id/apply', () => {
     });
   });
 
+  it('persists and edits liquidOd and suctionOd on Weigh-In corrections (Calc v3 Step 3)', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken();
+    const { visitId } = await seedCompletedVisit({ technicianId: tech.id });
+    const corrId = await seedOpenCorrection(visitId, tech.id);
+    const bad = await request(app).patch(`/api/dispatch/corrections/${corrId}/apply`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ changes: { weighIn: [{ systemNumber: 1, manufacturer: 'Goodman', linesetLength: 40, liquidOd: '9/9', suctionOd: '7/8' }] } });
+    expect(bad.status).toBe(400);
+
+    const res = await request(app).patch(`/api/dispatch/corrections/${corrId}/apply`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ changes: { weighIn: [{ systemNumber: 1, manufacturer: 'Goodman', factoryLengthFt: 15, liquidOd: '3/8', suctionOd: '7/8', linesetLength: 40, factoryChargeOz: 90, adjustedOz: 14.5 }] } });
+    expect(res.status).toBe(200);
+    const detail = await request(app).get(`/api/dispatch/corrections/${corrId}`).set('Authorization', `Bearer ${token}`);
+    expect(detail.body.afterState.weighIn[0]).toMatchObject({
+      manufacturer: 'Goodman', factory_length_ft: 15, liquid_od: '3/8', suction_od: '7/8', approx_adjust_oz: 14.5,
+    });
+  });
+
   it('rejects direct total input and does not permit duplicate catalog items', async () => {
     const { token } = await seedDispatcherWithToken();
     const { tech } = await seedTechnicianWithToken();

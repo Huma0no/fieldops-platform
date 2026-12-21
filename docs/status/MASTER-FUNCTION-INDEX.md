@@ -52,7 +52,7 @@ A `CLOSED` section is a finished product area: its code, UX, and specifications 
 | My Calls | `docs/fieldops/MY-CALLS-SPEC.md` | SPEC CLOSED | Implemented; QA verification tracked globally | Assigned visits; entry point to Workspace. |
 | Reports | `docs/fieldops/REPORTS-SPEC.md` | SPEC CLOSED | QA VERIFIED | Daily completions, share/export, correction request entry. |
 | Chat | Dispatch/FieldOps Chat docs | SPEC REVIEW REQUIRED | PARTIAL | Dispatch passive sync remains a design decision; PWA polling exists. |
-| Quick Charge Calc | `docs/fieldops/CALC-SPEC.md` | SPEC CLOSED (v3) | v3 IMPLEMENTED (automated verification); phone QA pending | Standalone tool. W3 (2026-11-19): FT1/FT2 or Total (mutually exclusive), Manufacturer + Factory length, breakdown with refrigerant badge. v3 (2026-12-06): charge rules per manufacturer by line size (`docs/shared/CATALOG.md`, Charge rules); Weigh-In unchanged. Migration 040; offline cache key `charge-rules`. |
+| Quick Charge Calc | `docs/fieldops/CALC-SPEC.md` | SPEC CLOSED (v3) | v3 Steps 1–3 IMPLEMENTED on `feat/calc-v3` (automated verification); phone QA pending | Standalone tool + Weigh-In integration. Step 1 (`040_charge_rules.sql`, offline cache `charge-rules`, standalone Netlify page): charge rules per manufacturer by line size (`docs/shared/CATALOG.md`, Charge rules). Step 2 (`f040d0e`, `042_weighin_line_sizes.sql`): Weigh-In uses `chargeAdjust` with per-system `liquid_od` / `suction_od` and model-derived Daikin tonnage. Step 3: Dispatch Corrections/History/Reports wire `liquidOd`/`suctionOd` and PWA receipt handles negative `adjustedOz`. |
 | Menu / Settings | `docs/fieldops/SETTINGS-SPEC.md` | SPEC CLOSED | QA pending | Menu also owns Transfers entry/badge behavior. |
 | Transfers | `docs/fieldops/TRANSFER-SPEC.md` | SPEC CLOSED | QA VERIFIED | Incoming transfer flow implemented. |
 
@@ -124,7 +124,7 @@ A `CLOSED` section is a finished product area: its code, UX, and specifications 
 | Per-system Weigh-In | SPEC CLOSED | IMPLEMENTED (automated verification) | Independent system data; one system at a time via the banner switcher (W3). |
 | Auto factory charge | SPEC CLOSED | IMPLEMENTED (automated verification) | Catalog charge for the outdoor model + manufacturer + length (`catalog_equipment_charges`), editable: "· catalog" / "· edited"; empty when the catalog has none (W3). |
 | Manufacturer + Factory length | SPEC CLOSED | IMPLEMENTED (automated verification) | Replaces the line configuration and Factory/Revised selector (W3): outdoor-brand default, + New (oz/ft), + Custom length, refrigerant asked when missing. |
-| Approx adjustment | SPEC CLOSED | IMPLEMENTED (automated verification) | (Lineset ft − factory length) × oz/ft. |
+| Approx adjustment | SPEC CLOSED | IMPLEMENTED on `feat/calc-v3` (automated verification); phone QA pending | Calculated per system via `chargeAdjust` (`frontend/pwa/src/lib/lineset.mjs`) using Calc v3 charge rules, `liquid_od`, conditional `suction_od`, and outdoor model tonnage for Daikin `TABLE` rules; `+ New` uses typed `oz/ft` (Step 2, `f040d0e`). |
 | Adjusted charge | SPEC CLOSED | IMPLEMENTED | Technician input. |
 | Fan CFM / temperatures | SPEC CLOSED | IMPLEMENTED | Numeric capture. |
 | Subcooling calculation | SPEC CLOSED | IMPLEMENTED (automated verification) | Condenser Sat − Liquid Temp (WS-08 resolved in W3). |
