@@ -1,3 +1,14 @@
+/**
+ * Visit Lifecycle & Detail Routes
+ *
+ * Role: Serves technician lobby, claim, start, detail (`GET /api/visits/:id`),
+ * and dispatch visit management endpoints.
+ *
+ * Guardrails: `GET /api/visits/:id` returns `previousVisit` read-only from the
+ * latest non-cancelled terminal visit for the same `address_id` and must never
+ * mutate `visit_services`, `visit_items`, or `weigh_in_data` on read.
+ */
+
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
@@ -325,7 +336,7 @@ visitsRouter.get('/:id', async (req, res, next) => {
       return res.status(403).json({ error: 'This visit is not assigned to you' });
     }
 
-    const [systems, services, items, photos, weighInData, systemChanges] = await Promise.all([
+    const [systems, services, items, photos, weighInData, systemChanges, priorVisitRes] = await Promise.all([
       pool.query(
         'SELECT system_number, indoor_model, outdoor_model, coil_model, refrigerant, added_by_technician FROM visit_systems WHERE visit_id = $1 ORDER BY system_number',
         [id]
@@ -352,7 +363,66 @@ visitsRouter.get('/:id', async (req, res, next) => {
         [v.address_id]
       ),
       systemChangesForVisit(pool, id),
+      pool.query(
+        `SELECT id, status, completed_at, checklist_answers
+         FROM visits
+         WHERE address_id = $1
+           AND id <> $2
+           AND status IN ('completed', 'temporarily')
+         ORDER BY COALESCE(completed_at, updated_at, created_at) DESC
+         LIMIT 1`,
+        [v.address_id, id]
+      ),
     ]);
+
+    let previousVisit = null;
+    const prior = priorVisitRes.rows[0];
+    if (prior) {
+      const [priorSystems, priorServices, priorItems] = await Promise.all([
+        pool.query(
+          'SELECT system_number, indoor_model, outdoor_model, coil_model, refrigerant, added_by_technician FROM visit_systems WHERE visit_id = $1 ORDER BY system_number',
+          [prior.id]
+        ),
+        pool.query(
+          'SELECT service_name, is_finish, is_temporarily, price, system_number FROM visit_services WHERE visit_id = $1 ORDER BY system_number NULLS FIRST',
+          [prior.id]
+        ),
+        pool.query(
+          'SELECT id, category, item_name, description, quantity, price, tech_supplied FROM visit_items WHERE visit_id = $1',
+          [prior.id]
+        ),
+      ]);
+      previousVisit = {
+        id: prior.id,
+        status: prior.status,
+        completedAt: prior.completed_at,
+        systems: priorSystems.rows.map((s) => ({
+          systemNumber: s.system_number,
+          indoorModel: s.indoor_model,
+          outdoorModel: s.outdoor_model,
+          coilModel: s.coil_model,
+          refrigerant: s.refrigerant,
+          addedByTechnician: s.added_by_technician,
+        })),
+        checklistAnswers: Array.isArray(prior.checklist_answers) ? prior.checklist_answers : [],
+        services: priorServices.rows.map((s) => ({
+          serviceName: s.service_name,
+          isFinish: s.is_finish,
+          isTemporarily: s.is_temporarily,
+          price: s.price,
+          systemNumber: s.system_number,
+        })),
+        items: priorItems.rows.map((i) => ({
+          id: i.id,
+          category: i.category,
+          itemName: i.item_name,
+          description: i.description,
+          quantity: i.quantity,
+          price: i.price,
+          techSupplied: i.tech_supplied,
+        })),
+      };
+    }
 
     res.json({
       id: v.id,
@@ -412,6 +482,7 @@ visitsRouter.get('/:id', async (req, res, next) => {
         refrigerant: w.refrigerant,
         factoryChargeSource: w.factory_charge_source,
       })),
+      previousVisit,
     });
   } catch (err) {
     next(err);

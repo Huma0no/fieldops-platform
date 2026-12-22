@@ -53,6 +53,28 @@ it('lists missing Weigh-In data only for systems where Weigh-In is expected', ()
   expect(drafts.weighInWarnings(draft)).toEqual([]);
 });
 
+it('skips missing SCALE/FAN photo warnings for unchanged preloaded Weigh-In rows unless edited or Weight-In-Data is billed', () => {
+  const draft = drafts.createLocalVisitDraft({
+    id: 'v2',
+    systems: [{ systemNumber: 1 }],
+    weighInData: [{ systemNumber: 1, linesetLength: 35, adjustedOz: 12, liquidLineTemp: 82, condenserSatTemp: 92 }],
+    previousVisit: { id: 'v1', status: 'temporarily', systems: [], checklistAnswers: [], services: [], items: [] },
+  });
+
+  // Unchanged preloaded row without Weight-In-Data billed: no warning.
+  expect(drafts.weighInWarnings(draft)).toEqual([]);
+
+  // Editing any Weigh-In field on this visit restores warnings.
+  draft._weighInData[0].adjustedOz = 14;
+  expect(drafts.weighInWarnings(draft)).toEqual(['System 1: SCALE photo, FAN photo']);
+
+  // Restoring previous value clears warning again, unless Weight-In-Data is billed.
+  draft._weighInData[0].adjustedOz = 12;
+  expect(drafts.weighInWarnings(draft)).toEqual([]);
+  draft._items = [{ item_name: 'Weight-In-Data', category: 'accessory' }];
+  expect(drafts.weighInWarnings(draft)).toEqual(['System 1: SCALE photo, FAN photo']);
+});
+
 it('accepts a Report with empty Weigh-In and a SCALE photo without location, and shows it incomplete', async () => {
   const visit = await seedAssignedVisit();
   const detail = await request(app).get(`/api/visits/${visit.visitId}`).set('Authorization', `Bearer ${visit.token}`);

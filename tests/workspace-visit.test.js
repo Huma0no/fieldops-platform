@@ -238,4 +238,75 @@ describe('Local Visit Draft seeding', () => {
     expect(isConfirmedLocalVisitDraftCancelMode(draft)).toBe(true)
     expect(draft._cancelOriginated).toBeUndefined()
   })
+
+  it('hydrates checklistAnswers from server detail and preloads follow-up live state while keeping prior services/items out of billing', () => {
+    const detail = {
+      id: 'visit-2',
+      systems: [
+        { systemNumber: 1, indoorModel: null, outdoorModel: null, coilModel: null, refrigerant: null },
+        { systemNumber: 2, indoorModel: 'NEW-IN', outdoorModel: 'NEW-OUT', coilModel: null, refrigerant: null },
+      ],
+      services: [],
+      items: [],
+      checklistAnswers: [],
+      weighInData: [{ systemNumber: 1, linesetLength: 35, adjustedOz: 12, liquidLineTemp: 82, condenserSatTemp: 92 }],
+      previousVisit: {
+        id: 'visit-1',
+        status: 'temporarily',
+        completedAt: '2026-11-10T15:00:00.000Z',
+        systems: [
+          { systemNumber: 1, indoorModel: 'OLD-IN-1', outdoorModel: 'OLD-OUT-1', coilModel: 'OLD-COIL-1', refrigerant: 'R-454B' },
+          { systemNumber: 2, indoorModel: 'OLD-IN-2', outdoorModel: 'OLD-OUT-2', coilModel: 'OLD-COIL-2', refrigerant: 'R-32' },
+        ],
+        checklistAnswers: [
+          { item: 'electric_meter', answer: 'yes' },
+          { item: 'gas_meter', answer: 'no' },
+        ],
+        services: [{ systemNumber: 1, serviceName: 'AC', isFinish: false, isTemporarily: true, price: 30 }],
+        items: [
+          { id: 'prev-1', category: 'accessory', itemName: 'Float Switch', quantity: 2, price: 5, techSupplied: true },
+          { id: 'prev-2', category: 'fix', itemName: 'Stuck Blower', quantity: 1, price: 20, techSupplied: false },
+        ],
+      },
+    }
+
+    const draft = createLocalVisitDraft(detail, { now: '2026-11-15T10:00:00.000Z' })
+
+    // Live house state preloaded: missing system fields, checklist, and cloned weighIn baseline
+    expect(draft.systems[0]).toMatchObject({ indoorModel: 'OLD-IN-1', outdoorModel: 'OLD-OUT-1', coilModel: 'OLD-COIL-1', refrigerant: 'R-454B' })
+    // Existing intake values are preserved; only blank fields inherit from previousVisit
+    expect(draft.systems[1]).toMatchObject({ indoorModel: 'NEW-IN', outdoorModel: 'NEW-OUT', coilModel: 'OLD-COIL-2', refrigerant: 'R-32' })
+    expect(draft._checklist).toEqual({ electric_meter: 'yes', gas_meter: 'no' })
+    expect(draft._prev.weighIn).toEqual(draft._weighInData)
+    expect(draft._prev.weighIn[0]).not.toBe(draft._weighInData[0])
+    expect(draft._prev.checklist).toEqual({ electric_meter: 'yes', gas_meter: 'no' })
+
+    // Billable actions stay in _prev reference ONLY — never pre-selected into _service or _items
+    expect(hasServiceSelection(draft._service, [1, 2])).toBe(false)
+    expect(draft._items).toEqual([])
+    expect(draft._prev.services).toHaveLength(1)
+    expect(draft._prev.items).toHaveLength(2)
+
+    // Current visit's own checklistAnswers take precedence over previousVisit
+    const withOwn = createLocalVisitDraft({
+      ...detail,
+      checklistAnswers: [{ item: 'electric_meter', answer: 'no' }],
+    })
+    expect(withOwn._checklist).toEqual({ electric_meter: 'no' })
+  })
+
+  it('prevBadgeState returns prev, edited, or null accurately', () => {
+    expect(svc.prevBadgeState(null, 25)).toBeNull()
+    expect(svc.prevBadgeState(undefined, 'yes')).toBeNull()
+    expect(svc.prevBadgeState('', 'AC')).toBeNull()
+    expect(svc.prevBadgeState(35, 35)).toBe('prev')
+    expect(svc.prevBadgeState(35, '35')).toBe('prev')
+    expect(svc.prevBadgeState('yes', 'yes')).toBe('prev')
+    expect(svc.prevBadgeState('5TTR5036', '5TTR5036')).toBe('prev')
+    expect(svc.prevBadgeState(35, 40)).toBe('edited')
+    expect(svc.prevBadgeState(35, null)).toBe('edited')
+    expect(svc.prevBadgeState('yes', 'no')).toBe('edited')
+    expect(svc.prevBadgeState('yes', null)).toBe('edited')
+    expect(svc.prevBadgeState('5TTR5036', 'ML17KC2')).toBe('edited')
+  })
 })

@@ -1,16 +1,15 @@
 /**
- * src/screens/workspace.js
- * Workspace — core field execution screen.
+ * FieldOps Workspace Screen
  *
- * Architecture:
- *   - Full-screen, no NavBar
- *   - Progress bar (7 segments) + vertical accordion sections
- *   - Each section: trigger row [icon + name] [Speak btn] + expandable content
- *   - Price summary sticky at bottom
- *   - Sections: Service → Thermostat → Accessories → Fixes → Weigh-in → Notes → Checklist
+ * Role: Core field execution screen for Service, Thermostat, Accessories,
+ * Fixes, Weigh-In, Startup Checklist, Notes, and Report review/submission.
+ * Exported as default(appEl) per app.js routing contract; reads visitId from
+ * sessionStorage key 'workspace:visitId'.
  *
- * Exported as default(appEl) per app.js routing contract.
- * Reads visitId from sessionStorage key 'workspace:visitId' (set by job-card.js).
+ * Guardrails: Preserves `visit._prev` across draft refreshes; preloads live
+ * house state (Weigh-In, Equipment, Checklist) with `Prev` / amber `Edited`
+ * cues; never pre-selects billable `Service`, `T-stat`, `Acc`, or `Fix` items
+ * from `_prev` (read-only `Prev` reference only).
  */
 
 import { api }        from '../../../shared/api.js'
@@ -57,6 +56,7 @@ import {
   updateLocalVisitDraftNotes,
   REFRESH_CALL_DATA_KEY,
   refreshCallData,
+  prevBadgeState,
   weighInWarnings,
   weighInEssentialsFilled,
   addTechSystem,
@@ -194,6 +194,9 @@ export default async function mount (appEl) {
           navigateBack()
           return
         }
+        const detailDraft = detail?.previousVisit && localDraft._prev === undefined
+          ? createLocalVisitDraft(detail, { catalogVersion })
+          : null
         visit = {
           ...detail,
           ...localDraft,
@@ -206,6 +209,7 @@ export default async function mount (appEl) {
           hasMultipleSystems: localDraft.hasMultipleSystems ?? detail?.hasMultipleSystems,
           address: localDraft.address ?? detail?.address,
           systems: localDraft.systems ?? detail?.systems,
+          _prev: localDraft._prev !== undefined ? localDraft._prev : (detailDraft?._prev ?? null),
         }
         if (needsRefresh) {
           visit = refreshCallData(visit, detail)
@@ -754,6 +758,57 @@ function formatPrice (val) {
 // Service: AC · HEAT · PRESTART tiles, Finish always below, Temporarily with
 // AC or Heat, and the call-wide Drive Run. Taps edit the default for every
 // system, or the system the banner switcher selected (its custom service).
+function makePrevBadge (state, text) {
+  if (!state) return null
+  const badge = document.createElement('span')
+  badge.className = `ws-prev-badge ws-prev-badge--${state}`
+  badge.textContent = text ?? (state === 'edited' ? 'Edited' : 'Prev')
+  return badge
+}
+
+function makePrevStrip (summaryText) {
+  const strip = document.createElement('div')
+  strip.className = 'ws-prev-strip'
+  strip.appendChild(makePrevBadge('prev'))
+  const text = document.createElement('span')
+  text.textContent = summaryText
+  strip.appendChild(text)
+  return strip
+}
+
+function prevServiceKeysFor (services = [], targetSystem = null) {
+  const keys = new Set()
+  const rows = targetSystem == null
+    ? services
+    : services.filter(s => s.systemNumber == null || Number(s.systemNumber) === Number(targetSystem))
+  for (const row of rows) {
+    const name = row?.serviceName
+    if (name === 'AC' || name === 'AC & Heat') keys.add('ac')
+    if (name === 'Heat' || name === 'AC & Heat') keys.add('heat')
+    if (name === 'Prestart') keys.add('prestart')
+    if (name === 'Finish' || row?.isFinish === true) keys.add('finish')
+    if (row?.isTemporarily === true) keys.add('temporarily')
+  }
+  return keys
+}
+
+function prevServiceSummary (services = []) {
+  return services.map((s) => {
+    const mods = [s.isFinish && s.serviceName !== 'Finish' ? 'Finish' : null, s.isTemporarily ? 'Temp' : null].filter(Boolean)
+    const label = mods.length ? `${s.serviceName} (${mods.join(', ')})` : s.serviceName
+    return s.systemNumber != null ? `Sys ${s.systemNumber}: ${label}` : label
+  }).join(' · ')
+}
+
+function prevItemsSummary (items = []) {
+  return items.map((item) => {
+    const name = item.itemName ?? item.item_name
+    const label = (name === 'Other' || name === 'Other Fix') && item.description ? `${name}: ${item.description}` : name
+    const qty = Number(item.quantity ?? 1)
+    return qty > 1 ? `${label} ×${qty}` : label
+  }).join(' · ')
+}
+
 function buildServiceSection () {
   const wrap = document.createElement('div')
   wrap.className = 'ws-section-content'
@@ -761,6 +816,8 @@ function buildServiceSection () {
   const numbers = systemNumbersOf(visit)
   const target = numbers.includes(selectedSystem) ? selectedSystem : null
   const selection = target == null ? service.default : effectiveSystemService(service, target)
+  const prevServices = visit._prev?.services ?? []
+  const prevSvcKeys = prevServiceKeysFor(prevServices, target)
 
   const head = document.createElement('div')
   head.className = 'ws-panel-head'
@@ -798,13 +855,24 @@ function buildServiceSection () {
   // header (W2), next to its default/custom state.
   if (target != null) {
     const system = (visit.systems ?? []).find(s => Number(s.systemNumber) === target)
+    const prevSys = (visit._prev?.systems ?? []).find(s => Number(s.systemNumber) === target)
     const edit = document.createElement('button')
     edit.type = 'button'
     edit.className = 'ws-svc-system'
     edit.textContent = `System ${target} · ${system?.outdoorModel ?? '—'} ✎`
     edit.setAttribute('aria-label', `Edit System ${target} equipment`)
+    const equipBadge = makePrevBadge(prevBadgeState(prevSys?.outdoorModel, system?.outdoorModel))
+    if (equipBadge) edit.append(' ', equipBadge)
     edit.addEventListener('click', () => openSystemEquipmentSheet(target))
     title.after(edit)
+  } else if (numbers.length === 1) {
+    const sys1 = (visit.systems ?? []).find(s => Number(s.systemNumber) === numbers[0])
+    const prevSys1 = (visit._prev?.systems ?? []).find(s => Number(s.systemNumber) === numbers[0])
+    const equipBadge = makePrevBadge(prevBadgeState(prevSys1?.outdoorModel, sys1?.outdoorModel))
+    if (equipBadge) title.after(equipBadge)
+  }
+  if (prevServices.length) {
+    wrap.appendChild(makePrevStrip(prevServiceSummary(prevServices)))
   }
 
   const tap = key => () => {
@@ -818,6 +886,7 @@ function buildServiceSection () {
     const on = selection[key] === true
     btn.className = `ws-item-btn${on ? (key === 'ac' ? ' ws-item-btn--ac' : key === 'heat' ? ' ws-item-btn--heat' : ' ws-item-btn--active') : ''}`
     btn.textContent = label
+    if (!on && prevSvcKeys.has(key)) btn.appendChild(makePrevBadge('prev'))
     btn.setAttribute('aria-pressed', String(on))
     btn.disabled = service.driveRun
     btn.addEventListener('click', tap(key))
@@ -834,6 +903,7 @@ function buildServiceSection () {
     const on = selection[key] === true
     btn.className = `ws-item-btn ws-btn--modifier${on ? ' ws-item-btn--active' : ''}`
     btn.textContent = label
+    if (!on && prevSvcKeys.has(key)) btn.appendChild(makePrevBadge('prev'))
     btn.setAttribute('aria-pressed', String(on))
     btn.disabled = service.driveRun
     btn.addEventListener('click', tap(key))
@@ -976,6 +1046,8 @@ function buildThermostatSection () {
   const tstatItems = catalogItems.filter(i => i.category === 'thermostat')
   const selected   = (visit._items ?? []).filter(i => i.category === 'thermostat')
   const preSpec    = visit.pre_specified_thermostat
+  const prevTstats = (visit._prev?.items ?? []).filter(i => i.category === 'thermostat')
+  const prevTstatNames = new Set(prevTstats.map(i => i.itemName ?? i.item_name))
 
   const head = document.createElement('div')
   head.className = 'ws-panel-head'
@@ -987,6 +1059,7 @@ function buildThermostatSection () {
   summary.textContent = selected.length ? selected.map(i => `${i.item_name} × ${i.quantity}`).join(' · ') : 'none'
   head.append(title, summary)
   wrap.appendChild(head)
+  if (prevTstats.length) wrap.appendChild(makePrevStrip(prevItemsSummary(prevTstats)))
 
   const picker = document.createElement('div')
   picker.className = 'ws-tstat-picker'
@@ -1001,6 +1074,8 @@ function buildThermostatSection () {
     if (!isActive && preSpec === item.item_name) {
       const pre = document.createElement('span'); pre.className = 'ws-pre-label'; pre.textContent = 'suggested'
       row.appendChild(pre)
+    } else if (!isActive && prevTstatNames.has(item.item_name)) {
+      row.appendChild(makePrevBadge('prev'))
     }
     row.addEventListener('click', () => toggleThermostat(item))
     picker.appendChild(row)
@@ -1126,9 +1201,13 @@ function buildItemsSection (category) {
   }
   wrap.appendChild(bar)
 
+  const prevCategoryItems = (visit._prev?.items ?? []).filter(i => i.category === category)
+  const prevNames = new Set(prevCategoryItems.map(i => i.itemName ?? i.item_name))
+  if (prevCategoryItems.length) wrap.appendChild(makePrevStrip(prevItemsSummary(prevCategoryItems)))
+
   const grid = document.createElement('div')
   grid.className = 'ws-tile-grid'
-  for (const tile of shown) grid.appendChild(buildAccFixTile(tile, category, active, preIds, locked))
+  for (const tile of shown) grid.appendChild(buildAccFixTile(tile, category, active, preIds, locked, prevNames))
   const add = document.createElement('button')
   add.type = 'button'; add.className = 'ws-tile ws-tile--add'; add.textContent = '+ Add'
   add.disabled = locked
@@ -1153,10 +1232,11 @@ function buildItemsSection (category) {
   return wrap
 }
 
-function buildAccFixTile (tile, category, active, preIds, locked) {
+function buildAccFixTile (tile, category, active, preIds, locked, prevNames = new Set()) {
   const lines = active.filter(line => tile.items.some(item => item.item_name === line.item_name))
   const on = lines.length > 0 || (tile.group && openGroups.has(tile.key))
   const pre = !on && tile.items.some(item => preIds.includes(item.item_name))
+  const prevRef = !on && tile.items.some(item => prevNames.has(item.item_name))
   const el = document.createElement('div')
   el.className = `ws-tile${tile.wide ? ' ws-tile--wide' : ''}${on ? ' ws-tile--on' : ''}${tile.companionOf ? ' ws-tile--comp' : ''}${pre ? ' ws-tile--pre' : ''}${locked ? ' ws-tile--locked' : ''}`
   el.setAttribute('role', 'button')
@@ -1167,6 +1247,7 @@ function buildAccFixTile (tile, category, active, preIds, locked) {
   name.className = 'ws-tile-name'
   name.textContent = tile.label
   el.appendChild(name)
+  if (prevRef) el.appendChild(makePrevBadge('prev'))
 
   if (tile.group && on) {
     const options = document.createElement('div')
@@ -1494,10 +1575,19 @@ function buildWeighInPanel (systemNum) {
   const customLength = needs.factoryLength && weighInTyping.length.has(systemNum)
   const askRefrigerant = newMaker || defaults.refrigerant == null
 
+  const prevWeighIn = (visit._prev?.weighIn ?? []).find(data => Number(data.systemNumber ?? data.system_number) === systemNum) ?? null
+  const prevBadges = {}
   const refs = {}
-  const cell = (label, control, cls = '') => {
+  const cell = (label, control, cls = '', fieldKey = null) => {
     const el = document.createElement('label'); el.className = `ws-wi-cell${cls ? ` ${cls}` : ''}`
     const caption = document.createElement('span'); caption.className = 'ws-wi-cap'; caption.textContent = label
+    if (fieldKey && prevWeighIn) {
+      const badge = document.createElement('span')
+      badge.className = 'ws-prev-badge'
+      badge.hidden = true
+      caption.append(' ', badge)
+      prevBadges[fieldKey] = badge
+    }
     el.appendChild(caption); el.appendChild(control)
     return el
   }
@@ -1614,9 +1704,9 @@ function buildWeighInPanel (systemNum) {
   }
 
   const linesetRow = grid(
-    cell('Lineset ft', numberInput('linesetLength')),
-    cell('Manufacturer', makerControl),
-    cell('Factory len', lengthControl),
+    cell('Lineset ft', numberInput('linesetLength'), '', 'linesetLength'),
+    cell('Manufacturer', makerControl, '', 'manufacturer'),
+    cell('Factory len', lengthControl, '', 'factoryLengthFt'),
   )
   linesetRow.classList.add('ws-wi-grid--line')
   panel.appendChild(linesetRow)
@@ -1632,7 +1722,7 @@ function buildWeighInPanel (systemNum) {
     liquidSel.value = state.liquidOd || DEFAULT_LIQUID_OD
     state.liquidOd = liquidSel.value
     liquidSel.addEventListener('change', () => { state.liquidOd = liquidSel.value; refresh(); save() })
-    sizeCells.push(cell('Liquid OD', liquidSel))
+    sizeCells.push(cell('Liquid OD', liquidSel, '', 'liquidOd'))
 
     if (needs.suction) {
       const suctionSel = document.createElement('select')
@@ -1643,7 +1733,7 @@ function buildWeighInPanel (systemNum) {
       })
       suctionSel.value = state.suctionOd ?? ''
       suctionSel.addEventListener('change', () => { state.suctionOd = suctionSel.value || null; refresh(); save() })
-      sizeCells.push(cell('Suction OD', suctionSel))
+      sizeCells.push(cell('Suction OD', suctionSel, '', 'suctionOd'))
     }
 
     if (needs.tonnage) {
@@ -1659,16 +1749,16 @@ function buildWeighInPanel (systemNum) {
     panel.appendChild(grid(...sizeCells))
   }
   const extra = []
-  if (newMaker) extra.push(cell('oz / ft', numberInput('ozPerFt', { placeholder: '0.6' })))
+  if (newMaker) extra.push(cell('oz / ft', numberInput('ozPerFt', { placeholder: '0.6' }), '', 'ozPerFt'))
   if (askRefrigerant) {
     const ref = document.createElement('input')
     ref.type = 'text'; ref.className = 'ws-wi-input'; ref.placeholder = 'R-…'
     ref.id = `wi-${systemNum}-refrigerant`; ref.value = state.refrigerant ?? ''
     ref.addEventListener('input', () => { state.refrigerant = ref.value.trim() || null; refresh() })
     ref.addEventListener('change', save)
-    extra.push(cell('Refrigerant', ref))
+    extra.push(cell('Refrigerant', ref, '', 'refrigerant'))
   }
-  if (customLength) extra.push(cell('Length ft', numberInput('factoryLengthFt', { placeholder: 'ft' })))
+  if (customLength) extra.push(cell('Length ft', numberInput('factoryLengthFt', { placeholder: 'ft' }), '', 'factoryLengthFt'))
   if (extra.length) panel.appendChild(grid(...extra))
   const derived = document.createElement('p'); derived.className = 'ws-wi-derived'
   panel.appendChild(derived)
@@ -1677,9 +1767,9 @@ function buildWeighInPanel (systemNum) {
   panel.appendChild(head('Charge', 'oz unless noted'))
   const factoryTag = document.createElement('span'); factoryTag.className = 'ws-wi-tag'
   const factoryInput = numberInput('factoryChargeOz')
-  const factoryCell = cell('Factory', factoryInput)
+  const factoryCell = cell('Factory', factoryInput, '', 'factoryChargeOz')
   factoryCell.querySelector('.ws-wi-cap').appendChild(factoryTag)
-  panel.appendChild(grid(factoryCell, cell('Approx adj', numberInput('approxAdjustOz', { readOnly: true })), cell('Adjusted', numberInput('adjustedOz'))))
+  panel.appendChild(grid(factoryCell, cell('Approx adj', numberInput('approxAdjustOz', { readOnly: true })), cell('Adjusted', numberInput('adjustedOz'), '', 'adjustedOz')))
   const total = document.createElement('div'); total.className = 'ws-wi-total'
   const totalMain = document.createElement('b'); const totalSub = document.createElement('span')
   total.appendChild(totalMain); total.appendChild(totalSub)
@@ -1687,9 +1777,9 @@ function buildWeighInPanel (systemNum) {
 
   // ── Readings ──
   panel.appendChild(head('Readings', '°F'))
-  panel.appendChild(grid(cell('Liquid', numberInput('liquidLineTemp')), cell('Suction', numberInput('suctionLineTemp')), cell('Cond sat', numberInput('condenserSatTemp'))))
-  panel.appendChild(grid(cell('Subcooling', numberInput('subcoolingValue', { readOnly: true })), cell('OEM SC goal', numberInput('oemSubcoolingGoal')), cell('SC deviation', numberInput('subcoolingDeviation', { readOnly: true }))))
-  panel.appendChild(grid(cell('Fan CFM', numberInput('fanSpeedCfm'))))
+  panel.appendChild(grid(cell('Liquid', numberInput('liquidLineTemp'), '', 'liquidLineTemp'), cell('Suction', numberInput('suctionLineTemp'), '', 'suctionLineTemp'), cell('Cond sat', numberInput('condenserSatTemp'), '', 'condenserSatTemp')))
+  panel.appendChild(grid(cell('Subcooling', numberInput('subcoolingValue', { readOnly: true })), cell('OEM SC goal', numberInput('oemSubcoolingGoal'), '', 'oemSubcoolingGoal'), cell('SC deviation', numberInput('subcoolingDeviation', { readOnly: true }))))
+  panel.appendChild(grid(cell('Fan CFM', numberInput('fanSpeedCfm'), '', 'fanSpeedCfm')))
 
   // Typed numbers update the state and the derived values as they change;
   // the row is saved when a field is left.
@@ -1772,6 +1862,15 @@ function buildWeighInPanel (systemNum) {
     totalMain.textContent = totalOz == null ? '—' : formatLbOz(totalOz)
     totalSub.textContent = totalOz != null ? `${totalOz} oz · new total charge`
       : state.factoryChargeOz == null ? 'Enter factory charge' : 'New total charge (enter Adjusted)'
+
+    for (const [key, badge] of Object.entries(prevBadges)) {
+      const diff = prevBadgeState(prevWeighIn?.[key], state[key])
+      badge.hidden = !diff
+      if (diff) {
+        badge.className = `ws-prev-badge ws-prev-badge--${diff}`
+        badge.textContent = diff === 'edited' ? 'Edited' : 'Prev'
+      }
+    }
   }
 
   async function save () {
@@ -1907,9 +2006,12 @@ function buildStartupChecklistSection () {
 
 function buildChecklistItemRow (item) {
   const answer = visit._checklist?.[item.key] ?? null
+  const prevAnswer = visit._prev?.checklist?.[item.key] ?? null
+  const badge = makePrevBadge(prevBadgeState(prevAnswer, answer))
   const wrap = document.createElement('div'); wrap.className='ws-check-item'
   const row = document.createElement('div'); row.className='ws-check-row'
   const lbl = document.createElement('span'); lbl.className='ws-check-label'; lbl.textContent=item.label
+  if (badge) lbl.append(' ', badge)
   const btnGroup = document.createElement('div'); btnGroup.className='ws-check-btns'
   ;[['yes','Yes'],['no','No']].forEach(([val, txt]) => {
     const btn = document.createElement('button')
@@ -2352,7 +2454,11 @@ function injectStyles () {
   .ws-wi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);align-items:end;}
   .ws-wi-grid--line{grid-template-columns:72px minmax(0,1fr) 92px;}
   .ws-wi-cell{display:flex;flex-direction:column;gap:5px;min-width:0;}
-  .ws-wi-cap{font-family:var(--fo-font-mono);font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--fo-ink-soft);}
+  .ws-wi-cap{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-family:var(--fo-font-mono);font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--fo-ink-soft);}
+  .ws-prev-badge{display:inline-flex;align-items:center;padding:1px 5px;border-radius:5px;font-family:var(--fo-font-mono);font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.3;vertical-align:middle;}
+  .ws-prev-badge--prev{background:rgba(120,120,128,.14);color:var(--fo-ink-soft);}
+  .ws-prev-badge--edited{background:rgba(217,119,6,.18);color:#b45309;}
+  .ws-prev-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--fo-radius-sm);background:var(--fo-well);box-shadow:var(--fo-shadow-well);font-family:var(--fo-font-mono);font-size:var(--text-xs);color:var(--fo-ink-soft);}
   .ws-wi-input{width:100%;min-width:0;height:42px;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-well);box-shadow:var(--fo-shadow-well);padding:0 10px;font-family:var(--fo-font-mono);font-size:var(--text-base);font-weight:600;color:var(--fo-ink);outline:none;-webkit-appearance:none;appearance:none;}
   .ws-wi-input--calc{background:transparent;box-shadow:none;color:var(--fo-accent-deep);font-weight:800;padding-left:2px;}
   .ws-wi-maker{position:relative;}

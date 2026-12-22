@@ -619,3 +619,105 @@ describe('PATCH /api/dispatch/visits/:id/reassign', () => {
     expect(res.status).toBe(403);
   });
 });
+
+// ── GET /api/visits/:id — previousVisit ──────────────────────────────────────
+describe('GET /api/visits/:id — follow-up previousVisit', () => {
+  it('returns previousVisit: null on a first visit and ignores cancelled prior visits', async () => {
+    const { tech, token } = await seedTechnicianWithToken();
+    const { visitId, addressId } = await seedInLobbyVisit();
+    await request(app).post(`/api/visits/${visitId}/claim`).set('Authorization', `Bearer ${token}`);
+
+    const first = await request(app).get(`/api/visits/${visitId}`).set('Authorization', `Bearer ${token}`);
+    expect(first.status).toBe(200);
+    expect(first.body.previousVisit).toBeNull();
+
+    // A cancelled prior visit at the same address must not become previousVisit.
+    const now = new Date().toISOString();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, created_at, updated_at)
+       VALUES (gen_random_uuid()::text, $1, $2, 'cancelled', $3, $3, $3)`,
+      [addressId, tech.id, now]
+    );
+
+    const afterCancel = await request(app).get(`/api/visits/${visitId}`).set('Authorization', `Bearer ${token}`);
+    expect(afterCancel.status).toBe(200);
+    expect(afterCancel.body.previousVisit).toBeNull();
+  });
+
+  it('returns read-only previousVisit from the latest completed/temporarily visit without mutating current visit billing', async () => {
+    const { tech, token } = await seedTechnicianWithToken();
+    const addrRes = await pool.query(
+      `INSERT INTO addresses (id, street, city, state) VALUES (gen_random_uuid()::text, '4838 LITTLE METALMARK DR', 'Needville', 'TX') RETURNING id`
+    );
+    const addressId = addrRes.rows[0].id;
+
+    // Older completed visit
+    const oldVisitId = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, checklist_answers, created_at, updated_at)
+       VALUES ($1, $2, $3, 'completed', '2026-11-01T12:00:00.000Z', $4::jsonb, '2026-11-01T10:00:00.000Z', '2026-11-01T12:00:00.000Z')`,
+      [oldVisitId, addressId, tech.id, JSON.stringify([{ item: 'gas_meter', answer: 'no' }])]
+    );
+
+    // Latest non-cancelled terminal visit (temporarily)
+    const latestPriorId = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, checklist_answers, created_at, updated_at)
+       VALUES ($1, $2, $3, 'temporarily', '2026-11-10T15:00:00.000Z', $4::jsonb, '2026-11-10T10:00:00.000Z', '2026-11-10T15:00:00.000Z')`,
+      [latestPriorId, addressId, tech.id, JSON.stringify([{ item: 'electric_meter', answer: 'yes' }, { item: 'gas_meter', answer: 'no' }])]
+    );
+    await pool.query(
+      `INSERT INTO visit_systems (id, visit_id, system_number, indoor_model, outdoor_model, coil_model, refrigerant)
+       VALUES (gen_random_uuid()::text, $1, 1, 'AH-100', '5TTR5036', 'COIL-1', 'R-454B')`,
+      [latestPriorId]
+    );
+    await pool.query(
+      `INSERT INTO catalog_services (service_name, default_price, is_bundle, multiplies_by_system_count)
+       VALUES ('AC', 30, false, true) ON CONFLICT (service_name) DO NOTHING`
+    );
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, 'AC', false, true, 30, 1)`,
+      [latestPriorId]
+    );
+    await pool.query(
+      `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied)
+       VALUES ('Float Switch', 'accessory', 5, true) ON CONFLICT (item_name) DO NOTHING`
+    );
+    await pool.query(
+      `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
+       VALUES (gen_random_uuid()::text, $1, 'Float Switch', 'accessory', 2, 5, true)`,
+      [latestPriorId]
+    );
+
+    // Follow-up assigned visit at the same address
+    const followUpId = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, created_at, updated_at)
+       VALUES ($1, $2, $3, 'assigned', '2026-11-15T10:00:00.000Z', '2026-11-15T10:00:00.000Z')`,
+      [followUpId, addressId, tech.id]
+    );
+    await pool.query(
+      `INSERT INTO visit_systems (id, visit_id, system_number) VALUES (gen_random_uuid()::text, $1, 1)`,
+      [followUpId]
+    );
+
+    const res = await request(app).get(`/api/visits/${followUpId}`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.services).toEqual([]);
+    expect(res.body.items).toEqual([]);
+    expect(res.body.previousVisit).toMatchObject({
+      id: latestPriorId,
+      status: 'temporarily',
+      completedAt: '2026-11-10T15:00:00.000Z',
+      checklistAnswers: [{ item: 'electric_meter', answer: 'yes' }, { item: 'gas_meter', answer: 'no' }],
+      systems: [expect.objectContaining({ systemNumber: 1, indoorModel: 'AH-100', outdoorModel: '5TTR5036', coilModel: 'COIL-1', refrigerant: 'R-454B' })],
+      services: [expect.objectContaining({ serviceName: 'AC', isTemporarily: true, systemNumber: 1 })],
+      items: [expect.objectContaining({ itemName: 'Float Switch', category: 'accessory', quantity: 2 })],
+    });
+
+    // Confirm read-only: no services or items were written to the follow-up visit.
+    expect((await pool.query('SELECT * FROM visit_services WHERE visit_id = $1', [followUpId])).rowCount).toBe(0);
+    expect((await pool.query('SELECT * FROM visit_items WHERE visit_id = $1', [followUpId])).rowCount).toBe(0);
+  });
+});

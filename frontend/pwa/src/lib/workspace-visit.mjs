@@ -1,3 +1,15 @@
+/**
+ * Local Workspace Visit Draft Model & Helpers
+ *
+ * Role: Owns the mutable IndexedDB visit draft (`createLocalVisitDraft`),
+ * per-system service/item/equipment/checklist mutations, Weigh-In warnings,
+ * and follow-up `_prev` baseline comparison (`prevBadgeState`).
+ *
+ * Guardrails: Preloads live house state (`_prev.weighIn`, `_prev.systems`,
+ * `_prev.checklist`) only; `_prev.services` and `_prev.items` stay read-only
+ * reference and must never be copied into billable `_service` or `_items`.
+ */
+
 export const LOCAL_VISIT_DRAFT_SCHEMA_VERSION = 1
 
 const CANCEL_CONFIRMED_VISIT_KEY = 'workspace:cancelConfirmedVisitId'
@@ -457,7 +469,51 @@ const WEIGH_IN_ESSENTIALS = [
   ['condenserSatTemp', 'Condenser sat'],
 ]
 const WEIGH_IN_ENTRY_FIELDS = [...WEIGH_IN_ESSENTIALS.map(([field]) => field), 'fanSpeedCfm', 'suctionLineTemp']
+const WEIGH_IN_COMPARE_FIELDS = [
+  ...WEIGH_IN_ENTRY_FIELDS,
+  'factoryChargeOz', 'oemSubcoolingGoal', 'manufacturer',
+  'factoryLengthFt', 'liquidOd', 'suctionOd', 'ozPerFt', 'refrigerant',
+]
 const filled = value => value != null && value !== ''
+
+function sameValue (a, b) {
+  const emptyA = a == null || a === ''
+  const emptyB = b == null || b === ''
+  if (emptyA && emptyB) return true
+  if (emptyA || emptyB) return false
+  const numA = Number(a)
+  const numB = Number(b)
+  if (Number.isFinite(numA) && Number.isFinite(numB)) return numA === numB
+  return String(a).trim() === String(b).trim()
+}
+
+export function prevBadgeState (prevVal, curVal) {
+  if (prevVal == null || prevVal === '') return null
+  return sameValue(prevVal, curVal) ? 'prev' : 'edited'
+}
+
+function weighInUnchangedFromPrev (prevRow, curRow) {
+  if (!prevRow) return false
+  return WEIGH_IN_COMPARE_FIELDS.every(field => sameValue(prevRow[field], curRow[field]))
+}
+
+function checklistMapFromDetail (checklistAnswers, fallbackChecklist) {
+  const map = {}
+  if (Array.isArray(checklistAnswers) && checklistAnswers.length > 0) {
+    for (const entry of checklistAnswers) {
+      if (entry?.item && (entry.answer === 'yes' || entry.answer === 'no')) {
+        map[entry.item] = entry.answer
+      }
+    }
+    return map
+  }
+  if (fallbackChecklist && typeof fallbackChecklist === 'object' && !Array.isArray(fallbackChecklist)) {
+    for (const [key, val] of Object.entries(fallbackChecklist)) {
+      if (val === 'yes' || val === 'no') map[key] = val
+    }
+  }
+  return map
+}
 
 // The Weigh-In switcher's dot: Lineset ft, Adjusted oz, Liquid temp and
 // Condenser sat are filled for the system (W3).
@@ -471,8 +527,10 @@ export function weighInWarnings (draft) {
   const billed = (draft._items ?? []).some(item => (item.item_name ?? item.itemName) === 'Weight-In-Data')
   const warnings = []
   for (const systemNumber of systemNumbersOf(draft)) {
-    const row = (draft._weighInData ?? []).find(data => Number(data.systemNumber) === systemNumber) ?? {}
+    const row = (draft._weighInData ?? []).find(data => Number(data.systemNumber ?? data.system_number) === systemNumber) ?? {}
+    const prevRow = (draft._prev?.weighIn ?? []).find(data => Number(data.systemNumber ?? data.system_number) === systemNumber) ?? null
     const photos = (draft.evidenceRefs ?? []).filter(ref => ref.systemNumber === systemNumber && (ref.tag === 'SCALE' || ref.tag === 'FAN'))
+    if (!billed && photos.length === 0 && weighInUnchangedFromPrev(prevRow, row)) continue
     const hasEntry = WEIGH_IN_ENTRY_FIELDS.some(field => filled(row[field])) || photos.length > 0
     if (!billed && !hasEntry) continue
     const missing = WEIGH_IN_ESSENTIALS.filter(([field]) => !filled(row[field])).map(([, label]) => label)
@@ -499,6 +557,33 @@ export function refreshCallData (draft, detail) {
 
 export function createLocalVisitDraft (detail, { catalogVersion = null, now = new Date().toISOString() } = {}) {
   const evidence = evidenceFromDetail(detail.photos ?? [])
+  const prior = detail.previousVisit ?? null
+  const prevSystems = (prior?.systems ?? []).map(s => ({ ...s }))
+  const prevChecklist = checklistMapFromDetail(prior?.checklistAnswers)
+  const ownChecklist = checklistMapFromDetail(detail.checklistAnswers, detail.checklist)
+  const checklist = Object.keys(ownChecklist).length > 0 ? ownChecklist : { ...prevChecklist }
+  const systems = (detail.systems ?? []).map((sys) => {
+    const match = prevSystems.find(p => Number(p.systemNumber) === Number(sys.systemNumber))
+    if (!match) return { ...sys }
+    return {
+      ...sys,
+      indoorModel: sys.indoorModel || match.indoorModel || null,
+      outdoorModel: sys.outdoorModel || match.outdoorModel || null,
+      coilModel: sys.coilModel || match.coilModel || null,
+      refrigerant: sys.refrigerant || match.refrigerant || null,
+    }
+  })
+  const weighInRows = (detail.weighInData ?? []).map(row => ({ ...row }))
+  const prev = prior ? {
+    visitId: prior.id ?? null,
+    status: prior.status ?? null,
+    completedAt: prior.completedAt ?? null,
+    weighIn: weighInRows.map(row => ({ ...row })),
+    systems: prevSystems,
+    checklist: prevChecklist,
+    services: (prior.services ?? []).map(s => ({ ...s })),
+    items: (prior.items ?? []).map(i => ({ ...i })),
+  } : null
 
   return {
     id: detail.id,
@@ -527,14 +612,15 @@ export function createLocalVisitDraft (detail, { catalogVersion = null, now = ne
     technicianId: detail.technicianId ?? null,
     hasMultipleSystems: detail.hasMultipleSystems ?? false,
     isDeferred: detail.isDeferred ?? false,
-    systems: detail.systems ?? [],
+    systems,
     location: detail.location ?? null,
 
-    _service: serviceStateFromRows(detail.services ?? [], systemNumbersOf(detail)),
+    _service: serviceStateFromRows(detail.services ?? [], systemNumbersOf({ systems })),
     _items: itemsFromDetail(detail.items),
-    _weighInData: detail.weighInData ?? [],
+    _weighInData: weighInRows,
     notes: detail.notes ?? '',
-    _checklist: detail.checklist ?? {},
+    _checklist: checklist,
+    _prev: prev,
     evidenceRefs: evidence.refs,
     _checklistPhotoCounts: detail.checklistPhotoCounts ?? {},
     _weighInPhotos: evidence.weighInPhotos,
