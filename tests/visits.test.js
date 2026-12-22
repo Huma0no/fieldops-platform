@@ -728,4 +728,50 @@ describe('GET /api/visits/:id — follow-up previousVisit', () => {
     expect((await pool.query('SELECT * FROM visit_items WHERE visit_id = $1', [followUpId])).rowCount).toBe(0);
     expect((await pool.query('SELECT * FROM visit_photos WHERE visit_id = $1', [followUpId])).rowCount).toBe(0);
   });
+
+  it('pulls latest SCALE/FAN photos across all prior completed/temporarily visits when the newest prior visit has none', async () => {
+    const { tech, token } = await seedTechnicianWithToken();
+    const addrRes = await pool.query(
+      `INSERT INTO addresses (id, street, city, state) VALUES (gen_random_uuid()::text, 'TEST PHOTO CARRY', 'Needville', 'TX') RETURNING id`
+    );
+    const addressId = addrRes.rows[0].id;
+
+    // Visit 1 (completed): has SCALE and FAN photos
+    const visit1Id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, 'completed', '2026-12-22T19:39:41.951Z', '2026-12-22T19:37:33.968Z', '2026-12-22T19:39:41.951Z')`,
+      [visit1Id, addressId, tech.id]
+    );
+    await pool.query(
+      `INSERT INTO visit_photos (id, visit_id, slug, tag, label, category, system_number, stored_at) VALUES
+         (gen_random_uuid()::text, $1, 'TEST_SCALE_SYS1', 'SCALE', NULL, 'weigh_in_scale', 1, '2026-12-22T19:38:00.000Z'),
+         (gen_random_uuid()::text, $1, 'TEST_FAN_SYS1',   'FAN',   NULL, 'fan_speed',      1, '2026-12-22T19:38:30.000Z')`,
+      [visit1Id]
+    );
+
+    // Visit 2 (completed): newer, 0 photos
+    const visit2Id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, 'completed', '2026-12-22T19:52:35.425Z', '2026-12-22T19:40:08.689Z', '2026-12-22T19:52:35.425Z')`,
+      [visit2Id, addressId, tech.id]
+    );
+
+    // Visit 3 (in_progress): opening it should still see Visit 1's SCALE and FAN photos in previousVisit.photos
+    const visit3Id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, created_at, updated_at)
+       VALUES ($1, $2, $3, 'in_progress', '2026-12-22T20:09:46.965Z', '2026-12-22T20:09:55.455Z')`,
+      [visit3Id, addressId, tech.id]
+    );
+
+    const res = await request(app).get(`/api/visits/${visit3Id}`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.previousVisit.id).toBe(visit2Id);
+    expect(res.body.previousVisit.photos).toEqual([
+      expect.objectContaining({ slug: 'TEST_FAN_SYS1', tag: 'FAN', category: 'fan_speed', systemNumber: 1 }),
+      expect.objectContaining({ slug: 'TEST_SCALE_SYS1', tag: 'SCALE', category: 'weigh_in_scale', systemNumber: 1 }),
+    ]);
+  });
 });

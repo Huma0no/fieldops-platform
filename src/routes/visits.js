@@ -392,8 +392,16 @@ visitsRouter.get('/:id', async (req, res, next) => {
           [prior.id]
         ),
         pool.query(
-          'SELECT id, slug, tag, label, category, system_number, stored_at FROM visit_photos WHERE visit_id = $1 AND detached_reason IS NULL',
-          [prior.id]
+          `SELECT DISTINCT ON (vp.system_number, vp.tag)
+             vp.id, vp.slug, vp.tag, vp.label, vp.category, vp.system_number, vp.stored_at
+           FROM visit_photos vp
+           JOIN visits pv ON pv.id = vp.visit_id
+           WHERE pv.address_id = $1
+             AND pv.id <> $2
+             AND pv.status IN ('completed', 'temporarily')
+             AND vp.detached_reason IS NULL
+           ORDER BY vp.system_number NULLS LAST, vp.tag, COALESCE(pv.completed_at, pv.updated_at, pv.created_at) DESC`,
+          [v.address_id, v.id]
         ),
       ]);
       previousVisit = {
