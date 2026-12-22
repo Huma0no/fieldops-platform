@@ -861,4 +861,108 @@ describe('GET /api/visits/:id — follow-up previousVisit', () => {
     expect(res.body.previousVisit.services.map(s => s.serviceName)).not.toContain('Cancel');
     expect(res.body.previousVisit.items).toEqual([expect.objectContaining({ itemName: 'Float Switch', category: 'accessory', quantity: 1 })]);
   });
+
+  it('returns visitHistory newest-to-oldest including Drive Run and Cancelled with notes and no prices, without affecting previousVisit', async () => {
+    const { tech, token } = await seedTechnicianWithToken();
+    const addrRes = await pool.query(
+      `INSERT INTO addresses (id, street, city, state) VALUES (gen_random_uuid()::text, '900 HIST RD', 'Needville', 'TX') RETURNING id`
+    );
+    const addressId = addrRes.rows[0].id;
+
+    await pool.query(
+      `INSERT INTO catalog_services (service_name, default_price, is_bundle, multiplies_by_system_count) VALUES
+         ('AC', 30, false, true),
+         ('Drive Run', 10, false, false),
+         ('Cancel', 0, false, false)
+       ON CONFLICT (service_name) DO NOTHING`
+    );
+    await pool.query(
+      `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied)
+       VALUES ('Float Switch', 'accessory', 5, true) ON CONFLICT (item_name) DO NOTHING`
+    );
+
+    const v1 = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, notes, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, 'completed', 'Started AC cleanly', '2026-12-20T12:00:00.000Z', '2026-12-20T10:00:00.000Z', '2026-12-20T12:00:00.000Z')`,
+      [v1, addressId, tech.id]
+    );
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, 'AC', false, false, 30, 1)`,
+      [v1]
+    );
+    await pool.query(
+      `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
+       VALUES (gen_random_uuid()::text, $1, 'Float Switch', 'accessory', 2, 5, true)`,
+      [v1]
+    );
+
+    const v2 = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, notes, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, 'completed', 'Gate locked', '2026-12-21T12:00:00.000Z', '2026-12-21T10:00:00.000Z', '2026-12-21T12:00:00.000Z')`,
+      [v2, addressId, tech.id]
+    );
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, 'Drive Run', false, false, 10, NULL)`,
+      [v2]
+    );
+
+    const v3 = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, notes, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, 'cancelled', 'Builder rescheduled', '2026-12-22T12:00:00.000Z', '2026-12-22T10:00:00.000Z', '2026-12-22T12:00:00.000Z')`,
+      [v3, addressId, tech.id]
+    );
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, 'Cancel', false, false, 0, NULL)`,
+      [v3]
+    );
+
+    const v4 = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, created_at, updated_at)
+       VALUES ($1, $2, $3, 'assigned', '2026-12-22T15:00:00.000Z', '2026-12-22T15:00:00.000Z')`,
+      [v4, addressId, tech.id]
+    );
+
+    const res = await request(app).get(`/api/visits/${v4}`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    // previousVisit stays strictly operational (v1)
+    expect(res.body.previousVisit.id).toBe(v1);
+    // visitHistory includes ALL prior visits newest-to-oldest, with no price/total fields
+    expect(res.body.visitHistory.map(h => h.id)).toEqual([v3, v2, v1]);
+    expect(res.body.visitHistory[0]).toEqual({
+      id: v3,
+      status: 'cancelled',
+      completedAt: '2026-12-22T12:00:00.000Z',
+      services: [{ serviceName: 'Cancel', isFinish: false, isTemporarily: false, systemNumber: null }],
+      items: [],
+      notes: 'Builder rescheduled',
+    });
+    expect(res.body.visitHistory[1]).toEqual({
+      id: v2,
+      status: 'completed',
+      completedAt: '2026-12-21T12:00:00.000Z',
+      services: [{ serviceName: 'Drive Run', isFinish: false, isTemporarily: false, systemNumber: null }],
+      items: [],
+      notes: 'Gate locked',
+    });
+    expect(res.body.visitHistory[2]).toEqual({
+      id: v1,
+      status: 'completed',
+      completedAt: '2026-12-20T12:00:00.000Z',
+      services: [{ serviceName: 'AC', isFinish: false, isTemporarily: false, systemNumber: 1 }],
+      items: [{ category: 'accessory', itemName: 'Float Switch', description: null, quantity: 2 }],
+      notes: 'Started AC cleanly',
+    });
+    for (const entry of res.body.visitHistory) {
+      expect(entry).not.toHaveProperty('totalPrice');
+      for (const s of entry.services) expect(s).not.toHaveProperty('price');
+      for (const i of entry.items) expect(i).not.toHaveProperty('price');
+    }
+  });
 });

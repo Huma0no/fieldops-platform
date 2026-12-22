@@ -336,7 +336,7 @@ visitsRouter.get('/:id', async (req, res, next) => {
       return res.status(403).json({ error: 'This visit is not assigned to you' });
     }
 
-    const [systems, services, items, photos, weighInData, systemChanges, priorVisitRes] = await Promise.all([
+    const [systems, services, items, photos, weighInData, systemChanges, priorVisitRes, historyVisitsRes] = await Promise.all([
       pool.query(
         'SELECT system_number, indoor_model, outdoor_model, coil_model, refrigerant, added_by_technician FROM visit_systems WHERE visit_id = $1 ORDER BY system_number',
         [id]
@@ -376,6 +376,14 @@ visitsRouter.get('/:id', async (req, res, next) => {
            )
          ORDER BY COALESCE(pv.completed_at, pv.updated_at, pv.created_at) DESC
          LIMIT 1`,
+        [v.address_id, id]
+      ),
+      pool.query(
+        `SELECT id, status, completed_at, updated_at, created_at, notes
+         FROM visits
+         WHERE address_id = $1
+           AND id <> $2
+         ORDER BY COALESCE(completed_at, updated_at, created_at) DESC`,
         [v.address_id, id]
       ),
     ]);
@@ -477,6 +485,55 @@ visitsRouter.get('/:id', async (req, res, next) => {
       };
     }
 
+    let visitHistory = [];
+    if (historyVisitsRes.rows.length > 0) {
+      const historyIds = historyVisitsRes.rows.map(row => row.id);
+      const [histServices, histItems] = await Promise.all([
+        pool.query(
+          `SELECT visit_id, service_name, is_finish, is_temporarily, system_number
+           FROM visit_services
+           WHERE visit_id = ANY($1::text[])
+           ORDER BY system_number NULLS FIRST, service_name`,
+          [historyIds]
+        ),
+        pool.query(
+          `SELECT visit_id, category, item_name, description, quantity
+           FROM visit_items
+           WHERE visit_id = ANY($1::text[])
+           ORDER BY category, item_name`,
+          [historyIds]
+        ),
+      ]);
+      const servicesByVisit = new Map();
+      for (const s of histServices.rows) {
+        if (!servicesByVisit.has(s.visit_id)) servicesByVisit.set(s.visit_id, []);
+        servicesByVisit.get(s.visit_id).push({
+          serviceName: s.service_name,
+          isFinish: s.is_finish,
+          isTemporarily: s.is_temporarily,
+          systemNumber: s.system_number,
+        });
+      }
+      const itemsByVisit = new Map();
+      for (const i of histItems.rows) {
+        if (!itemsByVisit.has(i.visit_id)) itemsByVisit.set(i.visit_id, []);
+        itemsByVisit.get(i.visit_id).push({
+          category: i.category,
+          itemName: i.item_name,
+          description: i.description,
+          quantity: i.quantity,
+        });
+      }
+      visitHistory = historyVisitsRes.rows.map(row => ({
+        id: row.id,
+        status: row.status,
+        completedAt: row.completed_at ?? row.updated_at ?? row.created_at ?? null,
+        services: servicesByVisit.get(row.id) ?? [],
+        items: itemsByVisit.get(row.id) ?? [],
+        notes: row.notes ?? null,
+      }));
+    }
+
     res.json({
       id: v.id,
       propertyId: v.address_id,
@@ -536,6 +593,7 @@ visitsRouter.get('/:id', async (req, res, next) => {
         factoryChargeSource: w.factory_charge_source,
       })),
       previousVisit,
+      visitHistory,
     });
   } catch (err) {
     next(err);

@@ -412,4 +412,20 @@ describe('Local Visit Draft seeding', () => {
     svc.applyFollowUpBaseline(existingWithoutPhotos, draft)
     expect(existingWithoutPhotos._prev.photos).toEqual(draft._prev.photos)
   })
+
+  it('stores visitHistory in _history strictly read-only without mixing into billing or report fields', () => {
+    const history = [
+      { id: 'v2', status: 'completed', completedAt: '2026-12-21T12:00:00.000Z', services: [{ serviceName: 'Drive Run' }], items: [], notes: 'No access' },
+      { id: 'v1', status: 'completed', completedAt: '2026-12-20T12:00:00.000Z', services: [{ serviceName: 'AC', systemNumber: 1 }], items: [{ category: 'accessory', itemName: 'Float Switch', quantity: 1 }], notes: 'Done' },
+    ]
+    const draft = createLocalVisitDraft({ id: 'v3', visitHistory: history, services: [], items: [], totalPrice: 0 })
+
+    expect(draft._history).toEqual(history)
+    expect(draft._history[0]).not.toBe(history[0])
+    expect(hasServiceSelection(draft._service, [1])).toBe(false)
+    expect(draft._items).toEqual([])
+    expect(draft.totalPrice).toBe(0)
+    expect(draft._prev).toBeNull()
+    expect(draft.notes).toBe('')
+  })
 })

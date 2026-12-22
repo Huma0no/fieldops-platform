@@ -647,6 +647,16 @@ export function createLocalVisitDraft (detail, { catalogVersion = null, now = ne
     notes: detail.notes ?? '',
     _checklist: checklist,
     _prev: prev,
+    _history: Array.isArray(detail.visitHistory)
+      ? detail.visitHistory.map(entry => ({
+          id: entry.id,
+          status: entry.status ?? null,
+          completedAt: entry.completedAt ?? null,
+          services: (entry.services ?? []).map(s => ({ ...s })),
+          items: (entry.items ?? []).map(i => ({ ...i })),
+          notes: entry.notes ?? null,
+        }))
+      : [],
     evidenceRefs: evidence.refs,
     _checklistPhotoCounts: detail.checklistPhotoCounts ?? {},
     _weighInPhotos: evidence.weighInPhotos,
