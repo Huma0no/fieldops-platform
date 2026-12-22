@@ -17,7 +17,7 @@ async function seedAddress({ street = '100 EXISTING ST', zip = '77001' } = {}) {
 }
 
 const incomingData = {
-  address: '100 EXISTING STREET',
+  address: '100 EXISTING ROAD',
   city: 'Houston',
   state: 'TX',
   zip: '77001',
@@ -55,9 +55,11 @@ describe('POST /api/addresses/:id/resolve-comparison', () => {
     expect(visit.rows[0].address_id).toBe(res.body.addressId);
     expect(visit.rows[0].status).toBe('pending_review');
 
-    // Original address unchanged
+    // Original address unchanged; new address stored normalized
     const orig = await pool.query('SELECT * FROM addresses WHERE id = $1', [existing.id]);
     expect(orig.rows[0].street).toBe('100 EXISTING ST');
+    const created = await pool.query('SELECT * FROM addresses WHERE id = $1', [res.body.addressId]);
+    expect(created.rows[0].street).toBe('100 EXISTING RD');
   });
 
   it('merge_keep_new: updates existing address with incomingData and creates visit', async () => {
@@ -73,7 +75,7 @@ describe('POST /api/addresses/:id/resolve-comparison', () => {
     expect(res.body.addressId).toBe(existing.id);
 
     const updated = await pool.query('SELECT * FROM addresses WHERE id = $1', [existing.id]);
-    expect(updated.rows[0].street).toBe('100 EXISTING STREET');
+    expect(updated.rows[0].street).toBe('100 EXISTING RD');
     expect(updated.rows[0].subdivision).toBe('Eastview');
 
     const visit = await pool.query('SELECT * FROM visits WHERE id = $1', [res.body.visitId]);
@@ -120,5 +122,33 @@ describe('POST /api/addresses/:id/resolve-comparison', () => {
       .send({ action: 'merge_keep_existing', incomingData, pendingVisitData });
 
     expect(res.status).toBe(404);
+  });
+});
+
+describe('GET /api/addresses/search', () => {
+  it('normalizes query spaces/punctuation, preserves partial last-token typing, and matches full suffix input', async () => {
+    const { token } = await seedDispatcherWithToken();
+    await seedAddress({ street: '4838 LITTLE METALMARK DR', zip: null });
+    await seedAddress({ street: '123 COURTLAND DR', zip: null });
+
+    const spaced = await request(app)
+      .get(`/api/addresses/search?q=${encodeURIComponent('  4838   little, metal  ')}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(spaced.status).toBe(200);
+    expect(spaced.body.map(r => r.street)).toEqual(['4838 LITTLE METALMARK DR']);
+
+    // Partial typing on last token matching a suffix word ("court" -> "COURTLAND")
+    const partial = await request(app)
+      .get(`/api/addresses/search?q=${encodeURIComponent('123 court')}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(partial.status).toBe(200);
+    expect(partial.body.map(r => r.street)).toEqual(['123 COURTLAND DR']);
+
+    // Full suffix typed against canonical abbreviated street
+    const fullSuffix = await request(app)
+      .get(`/api/addresses/search?q=${encodeURIComponent('4838 little metalmark drive.')}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(fullSuffix.status).toBe(200);
+    expect(fullSuffix.body.map(r => r.street)).toEqual(['4838 LITTLE METALMARK DR']);
   });
 });

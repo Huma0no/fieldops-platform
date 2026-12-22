@@ -1,8 +1,20 @@
+/**
+ * Dispatch Corrections Apply Route
+ *
+ * Role: Handles `PATCH /api/dispatch/corrections/:id/apply` and related
+ * correction endpoints.
+ *
+ * Guardrails: Always routes `propertyContext.street` through `normalizeStreet()`
+ * before uniqueness checks and `UPDATE addresses` so mixed-case or unnormalized
+ * streets cannot enter.
+ */
+
 const crypto = require('crypto');
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
 const { createNotification } = require('../helpers/notify');
+const { normalizeStreet } = require('../helpers/address');
 const { calculateVisitPrice, resolveWeightInDataPrice } = require('../services/pricing');
 const { computeCommission } = require('../helpers/commission');
 const { completedInWeekSql } = require('../helpers/payPeriod');
@@ -142,7 +154,7 @@ async function validateChanges(db, changes) {
     const fields = ['street', 'city', 'state', 'zip', 'subdivision', 'builder'];
     if (fields.some(field => property[field] !== undefined && typeof property[field] !== 'string')) return { error: 'propertyContext values must be text' };
     if (!fields.some(field => property[field] !== undefined)) return { error: 'propertyContext requires a value' };
-    if (property.street !== undefined && !property.street.trim()) return { error: 'property street cannot be blank' };
+    if (property.street !== undefined && !normalizeStreet(property.street)) return { error: 'property street cannot be blank' };
     updates.propertyContext = property;
     domains.push('property_context');
   }
@@ -473,6 +485,9 @@ router.patch('/dispatch/corrections/:id/apply', requireRole('owner', 'dispatcher
       );
     }
     if (updates.propertyContext) {
+      const normalizedStreet = updates.propertyContext.street !== undefined
+        ? normalizeStreet(updates.propertyContext.street)
+        : undefined;
       const propertyColumns = [];
       const propertyValues = [];
       const propertyFields = {
@@ -481,12 +496,13 @@ router.patch('/dispatch/corrections/:id/apply', requireRole('owner', 'dispatcher
       };
       for (const [key, column] of Object.entries(propertyFields)) {
         if (updates.propertyContext[key] !== undefined) {
-          propertyValues.push(updates.propertyContext[key].trim() || null);
+          const value = key === 'street' ? normalizedStreet : (updates.propertyContext[key].trim() || null);
+          propertyValues.push(value);
           propertyColumns.push(`${column} = $${propertyValues.length}`);
         }
       }
-      if (updates.propertyContext.street !== undefined) {
-        const conflict = await client.query('SELECT id FROM addresses WHERE street = $1 AND id <> $2', [updates.propertyContext.street.trim(), visit.address_id]);
+      if (normalizedStreet !== undefined) {
+        const conflict = await client.query('SELECT id FROM addresses WHERE street = $1 AND id <> $2', [normalizedStreet, visit.address_id]);
         if (conflict.rows.length) {
           await client.query('ROLLBACK');
           return res.status(400).json({ error: 'Another property already uses this street' });

@@ -407,6 +407,35 @@ describe('PATCH /api/dispatch/corrections/:id/apply', () => {
     expect((await pool.query('SELECT total_price FROM visits WHERE id = $1', [unrelatedVisitId])).rows[0].total_price).toBe(150);
   });
 
+  it('normalizes updated propertyContext.street and rejects canonical duplicates', async () => {
+    const { token } = await seedDispatcherWithToken();
+    const { tech } = await seedTechnicianWithToken();
+    const { visitId } = await seedCompletedVisit({ technicianId: tech.id });
+    const corrId = await seedOpenCorrection(visitId, tech.id);
+
+    await pool.query(
+      `INSERT INTO addresses (id, street) VALUES (gen_random_uuid()::text, '4838 LITTLE METALMARK DR')`
+    );
+
+    // Suffix/case variant of another existing canonical address must be rejected as conflict.
+    const conflict = await request(app).patch(`/api/dispatch/corrections/${corrId}/apply`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ changes: { propertyContext: { street: '  4838  Little, Metalmark  DRive. ' } } });
+    expect(conflict.status).toBe(400);
+    expect(conflict.body.error).toMatch(/already uses this street/i);
+
+    // Valid update is stored in canonical normalized form.
+    const res = await request(app).patch(`/api/dispatch/corrections/${corrId}/apply`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ changes: { propertyContext: { street: '  4902   Little, Metalmark  DRive. ' } } });
+    expect(res.status).toBe(200);
+    const updated = await pool.query(
+      `SELECT a.street FROM visits v JOIN addresses a ON a.id = v.address_id WHERE v.id = $1`,
+      [visitId]
+    );
+    expect(updated.rows[0].street).toBe('4902 LITTLE METALMARK DR');
+  });
+
   it('corrects a W3 Weigh-In row by manufacturer + factory length, without a lineset config', async () => {
     const { token } = await seedDispatcherWithToken();
     const { tech } = await seedTechnicianWithToken();

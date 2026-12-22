@@ -1,17 +1,67 @@
+/**
+ * Canonical Street Address Normalization & Lookup
+ *
+ * Role: Centralizes `normalizeStreetPrefix`, `normalizeStreet` (with the
+ * 14-suffix USPS map), `findNearMatch`, and `findOrCreateAddress`.
+ *
+ * Guardrails: Single source of truth for address strings; `findNearMatch` must
+ * handle `NULL`/empty ZIP values safely via `COALESCE` without colliding
+ * unrelated streets.
+ */
+
 const { pool: defaultPool } = require('../db/pool');
 
+const STREET_SUFFIX_MAP = {
+  STREET: 'ST',
+  DRIVE: 'DR',
+  COURT: 'CT',
+  LANE: 'LN',
+  AVENUE: 'AVE',
+  ROAD: 'RD',
+  BOULEVARD: 'BLVD',
+  CIRCLE: 'CIR',
+  PLACE: 'PL',
+  PARKWAY: 'PKWY',
+  TERRACE: 'TER',
+  WAY: 'WAY',
+  TRAIL: 'TRL',
+  HIGHWAY: 'HWY',
+};
+
+function normalizeStreetPrefix(street) {
+  return String(street ?? '')
+    .toUpperCase()
+    .replace(/\./g, '')
+    .replace(/,/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function normalizeStreet(street) {
-  return street.trim().toUpperCase();
+  const cleaned = normalizeStreetPrefix(street);
+  if (!cleaned) return '';
+  const tokens = cleaned.split(' ');
+  if (tokens.length >= 2) {
+    const last = tokens[tokens.length - 1];
+    if (STREET_SUFFIX_MAP[last]) {
+      tokens[tokens.length - 1] = STREET_SUFFIX_MAP[last];
+    }
+  }
+  return tokens.join(' ');
 }
 
 async function findNearMatch(pool, normalizedStreet, zip) {
+  if (!normalizedStreet) return null;
+  const cleanZip = String(zip ?? '').trim();
   const result = await pool.query(
     `SELECT * FROM addresses
-     WHERE LEFT(street, 6) = LEFT($1, 6)
-       AND zip = $2
+     WHERE LEFT(UPPER(street), 6) = LEFT($1, 6)
+       AND split_part(UPPER(street), ' ', 1) = split_part($1, ' ', 1)
+       AND LEFT(split_part(UPPER(street), ' ', 2), 2) = LEFT(split_part($1, ' ', 2), 2)
+       AND COALESCE(TRIM(zip), '') = $2
        AND street != $1
      LIMIT 1`,
-    [normalizedStreet, zip || '']
+    [normalizedStreet, cleanZip]
   );
   return result.rows[0] || null;
 }
@@ -58,4 +108,4 @@ async function findOrCreateAddress(pool, { street, city, state, zip, subdivision
   return { address: fallback.rows[0], nearMatch: null };
 }
 
-module.exports = { normalizeStreet, findNearMatch, findOrCreateAddress };
+module.exports = { STREET_SUFFIX_MAP, normalizeStreetPrefix, normalizeStreet, findNearMatch, findOrCreateAddress };

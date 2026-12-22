@@ -7,8 +7,38 @@ afterAll(() => pool.end());
 
 // ── address.js ───────────────────────────────────────────────────────────────
 describe('normalizeStreet', () => {
-  it('uppercases and trims', () => {
-    expect(normalizeStreet('  123 maple st  ')).toBe('123 MAPLE ST');
+  it('uppercases, trims, strips punctuation, and collapses spaces', () => {
+    expect(normalizeStreet('  123   maple,  st.  ')).toBe('123 MAPLE ST');
+    expect(normalizeStreet('4902  Little Metalmark  DRive.')).toBe('4902 LITTLE METALMARK DR');
+  });
+
+  it('standardizes all trailing USPS street suffixes', () => {
+    const cases = [
+      ['100 MAIN STREET', '100 MAIN ST'],
+      ['4838 LITTLE METALMARK DRIVE', '4838 LITTLE METALMARK DR'],
+      ['6806 SLEEPY ORANGE COURT', '6806 SLEEPY ORANGE CT'],
+      ['6914 PAPILLON LANE', '6914 PAPILLON LN'],
+      ['200 OAK AVENUE', '200 OAK AVE'],
+      ['300 PEACH VALLEY ROAD', '300 PEACH VALLEY RD'],
+      ['400 WESTHEIMER BOULEVARD', '400 WESTHEIMER BLVD'],
+      ['500 SUNSET CIRCLE', '500 SUNSET CIR'],
+      ['600 GARDEN PLACE', '600 GARDEN PL'],
+      ['700 GRAND PARKWAY', '700 GRAND PKWY'],
+      ['800 RIDGE TERRACE', '800 RIDGE TER'],
+      ['8918 COLONNADE WAY', '8918 COLONNADE WAY'],
+      ['900 FOREST TRAIL', '900 FOREST TRL'],
+      ['1000 STATE HIGHWAY', '1000 STATE HWY'],
+    ];
+    for (const [input, expected] of cases) {
+      expect(normalizeStreet(input)).toBe(expected);
+      expect(normalizeStreet(expected)).toBe(expected);
+    }
+  });
+
+  it('only replaces trailing suffix and leaves interior or single-token words intact', () => {
+    expect(normalizeStreet('123 COURT STREET')).toBe('123 COURT ST');
+    expect(normalizeStreet('456 TRAIL RIDGE DRIVE')).toBe('456 TRAIL RIDGE DR');
+    expect(normalizeStreet('COURT')).toBe('COURT');
   });
 
   it('is idempotent on already-normalized input', () => {
@@ -29,6 +59,29 @@ describe('findNearMatch', () => {
     const match = await findNearMatch(pool, '123 MAPLE ST', '77001');
     expect(match).not.toBeNull();
     expect(match.street).toBe('123 MAPLE STREET');
+  });
+
+  it('matches when zip is NULL in DB and incoming zip is null or empty', async () => {
+    await pool.query(
+      `INSERT INTO addresses (id, street, zip) VALUES (gen_random_uuid()::text, '4824 LITTILE MATALMARK DR', NULL)`
+    );
+    const matchNull = await findNearMatch(pool, '4824 LITTLE METALMARK DR', null);
+    expect(matchNull).not.toBeNull();
+    expect(matchNull.street).toBe('4824 LITTILE MATALMARK DR');
+
+    const matchEmpty = await findNearMatch(pool, '4824 LITTLE METALMARK DR', '');
+    expect(matchEmpty).not.toBeNull();
+    expect(matchEmpty.street).toBe('4824 LITTILE MATALMARK DR');
+  });
+
+  it('does not collide unrelated streets with the same 4- or 5-digit house number when zip is NULL', async () => {
+    await pool.query(
+      `INSERT INTO addresses (id, street, zip) VALUES
+         (gen_random_uuid()::text, '12345 OAK ST', NULL),
+         (gen_random_uuid()::text, '4838 LAKEVIEW DR', NULL)`
+    );
+    expect(await findNearMatch(pool, '12345 PINE ST', null)).toBeNull();
+    expect(await findNearMatch(pool, '4838 LITTLE METALMARK DR', null)).toBeNull();
   });
 
   it('returns null when zip differs even with matching prefix', async () => {
@@ -64,9 +117,10 @@ describe('findOrCreateAddress', () => {
     expect(result.address.city).toBe('Houston');
   });
 
-  it('returns existing address on exact match without inserting', async () => {
-    await findOrCreateAddress(pool, { street: '200 ELM ST', zip: '77011' });
-    const result = await findOrCreateAddress(pool, { street: '  200 elm st  ', zip: '77011' });
+  it('returns existing address on exact match without inserting, including suffix variants', async () => {
+    await findOrCreateAddress(pool, { street: '200 ELM STREET', zip: '77011' });
+    const result = await findOrCreateAddress(pool, { street: '  200  elm, st.  ', zip: '77011' });
+    expect(result.nearMatch).toBeNull();
     expect(result.address.street).toBe('200 ELM ST');
     const count = await pool.query("SELECT COUNT(*) FROM addresses WHERE street = '200 ELM ST'");
     expect(parseInt(count.rows[0].count)).toBe(1);

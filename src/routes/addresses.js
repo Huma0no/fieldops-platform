@@ -1,7 +1,18 @@
+/**
+ * Address Search & Comparison Resolution Routes
+ *
+ * Role: Serves `GET /api/addresses/search` and
+ * `POST /api/addresses/:id/resolve-comparison`.
+ *
+ * Guardrails: Uses `normalizeStreetPrefix` for search so partial typing stays
+ * intact; uses `normalizeStreet` when creating or merging addresses; never
+ * duplicates suffix maps locally.
+ */
+
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
-const { normalizeStreet } = require('../helpers/address');
+const { normalizeStreet, normalizeStreetPrefix } = require('../helpers/address');
 const { createVisitWithSystems } = require('../helpers/visit');
 
 const router = express.Router();
@@ -11,16 +22,26 @@ const VALID_ACTIONS = ['create_new', 'merge_keep_new', 'merge_keep_existing'];
 // GET /api/addresses/search?q=
 router.get('/search', requireRole('owner', 'dispatcher'), async (req, res, next) => {
   try {
-    const q = (req.query.q || '').trim().toUpperCase();
-    if (q.length < 3) return res.json([]);
-    const result = await pool.query(
-      `SELECT id, street, city, subdivision, builder
-       FROM addresses
-       WHERE UPPER(street) LIKE $1
-       ORDER BY street
-       LIMIT 8`,
-      [q + '%']
-    );
+    const prefix = normalizeStreetPrefix(req.query.q || '');
+    if (prefix.length < 3) return res.json([]);
+    const normalized = normalizeStreet(prefix);
+    const result = normalized !== prefix
+      ? await pool.query(
+          `SELECT id, street, city, subdivision, builder
+           FROM addresses
+           WHERE UPPER(street) LIKE $1 OR UPPER(street) LIKE $2
+           ORDER BY street
+           LIMIT 8`,
+          [prefix + '%', normalized + '%']
+        )
+      : await pool.query(
+          `SELECT id, street, city, subdivision, builder
+           FROM addresses
+           WHERE UPPER(street) LIKE $1
+           ORDER BY street
+           LIMIT 8`,
+          [prefix + '%']
+        );
     res.json(result.rows.map(r => ({
       id: r.id,
       street: r.street,
