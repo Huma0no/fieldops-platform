@@ -689,6 +689,11 @@ describe('GET /api/visits/:id — follow-up previousVisit', () => {
        VALUES (gen_random_uuid()::text, $1, 'Float Switch', 'accessory', 2, 5, true)`,
       [latestPriorId]
     );
+    await pool.query(
+      `INSERT INTO visit_photos (id, visit_id, slug, tag, label, category, system_number, stored_at)
+       VALUES (gen_random_uuid()::text, $1, '4838_SCALE_SYS1', 'SCALE', 'Scale Sys 1', 'weigh_in_scale', 1, '2026-11-10T14:55:00.000Z')`,
+      [latestPriorId]
+    );
 
     // Follow-up assigned visit at the same address
     const followUpId = crypto.randomUUID();
@@ -706,6 +711,7 @@ describe('GET /api/visits/:id — follow-up previousVisit', () => {
     expect(res.status).toBe(200);
     expect(res.body.services).toEqual([]);
     expect(res.body.items).toEqual([]);
+    expect(res.body.photos).toEqual([]);
     expect(res.body.previousVisit).toMatchObject({
       id: latestPriorId,
       status: 'temporarily',
@@ -714,10 +720,12 @@ describe('GET /api/visits/:id — follow-up previousVisit', () => {
       systems: [expect.objectContaining({ systemNumber: 1, indoorModel: 'AH-100', outdoorModel: '5TTR5036', coilModel: 'COIL-1', refrigerant: 'R-454B' })],
       services: [expect.objectContaining({ serviceName: 'AC', isTemporarily: true, systemNumber: 1 })],
       items: [expect.objectContaining({ itemName: 'Float Switch', category: 'accessory', quantity: 2 })],
+      photos: [expect.objectContaining({ slug: '4838_SCALE_SYS1', tag: 'SCALE', label: 'Scale Sys 1', category: 'weigh_in_scale', systemNumber: 1, storedAt: '2026-11-10T14:55:00.000Z' })],
     });
 
-    // Confirm read-only: no services or items were written to the follow-up visit.
+    // Confirm read-only: no services, items, or photos were written to the follow-up visit.
     expect((await pool.query('SELECT * FROM visit_services WHERE visit_id = $1', [followUpId])).rowCount).toBe(0);
     expect((await pool.query('SELECT * FROM visit_items WHERE visit_id = $1', [followUpId])).rowCount).toBe(0);
+    expect((await pool.query('SELECT * FROM visit_photos WHERE visit_id = $1', [followUpId])).rowCount).toBe(0);
   });
 });

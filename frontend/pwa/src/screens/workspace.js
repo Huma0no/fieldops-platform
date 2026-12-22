@@ -56,6 +56,7 @@ import {
   updateLocalVisitDraftNotes,
   REFRESH_CALL_DATA_KEY,
   refreshCallData,
+  applyFollowUpBaseline,
   prevBadgeState,
   weighInWarnings,
   weighInEssentialsFilled,
@@ -194,7 +195,7 @@ export default async function mount (appEl) {
           navigateBack()
           return
         }
-        const detailDraft = detail?.previousVisit && localDraft._prev === undefined
+        const detailDraft = detail?.previousVisit && (localDraft._prev === undefined || (localDraft._prev && localDraft._prev.photos === undefined))
           ? createLocalVisitDraft(detail, { catalogVersion })
           : null
         visit = {
@@ -209,8 +210,9 @@ export default async function mount (appEl) {
           hasMultipleSystems: localDraft.hasMultipleSystems ?? detail?.hasMultipleSystems,
           address: localDraft.address ?? detail?.address,
           systems: localDraft.systems ?? detail?.systems,
-          _prev: localDraft._prev !== undefined ? localDraft._prev : (detailDraft?._prev ?? null),
         }
+        if (detailDraft) applyFollowUpBaseline(visit, detailDraft)
+        else if (visit._prev === undefined) visit._prev = null
         if (needsRefresh) {
           visit = refreshCallData(visit, detail)
           sessionStorage.removeItem(REFRESH_CALL_DATA_KEY)
@@ -1890,10 +1892,14 @@ function buildWeighInPanel (systemNum) {
   const photoSep = document.createElement('p'); photoSep.className='ws-weighin-label'; photoSep.textContent='Compliance Photos'
   panel.appendChild(photoSep)
   const photoGrid = document.createElement('div'); photoGrid.className='ws-btn-grid'
+  const prevPhotos = visit._prev?.photos ?? []
   ;['SCALE', 'FAN'].forEach(tag => {
     const cell = document.createElement('div'); cell.className='ws-photo-cell'
     const btn = document.createElement('button'); btn.className='ws-item-btn'; btn.textContent=tag
-    if (visit._weighInPhotos?.[`${systemNum}-${tag}`]) btn.classList.add('ws-item-btn--active')
+    const hasCurrent = Boolean(visit._weighInPhotos?.[`${systemNum}-${tag}`])
+    const hasPrev = prevPhotos.some(p => p.tag === tag && Number(p.systemNumber) === Number(systemNum))
+    if (hasCurrent) btn.classList.add('ws-item-btn--active')
+    else if (hasPrev) btn.appendChild(makePrevBadge('prev'))
     btn.addEventListener('click', () => captureWeighInPhoto(tag, systemNum, btn))
     cell.append(btn, buildPhotoNote(lastPhotoRef(tag, systemNum)))
     photoGrid.appendChild(cell)
@@ -1917,6 +1923,7 @@ function captureWeighInPhoto (tag, systemNum, btn) {
       })
       const located = withPhotoLocation(ref, coords)
       visit.evidenceRefs = [...(visit.evidenceRefs ?? []), located]
+      btn.querySelector('.ws-prev-badge')?.remove()
       btn.nextElementSibling?.replaceWith(buildPhotoNote(located))
       visit._photoCount = (visit._photoCount ?? 0) + 1
       visit._weighInPhotos = visit._weighInPhotos ?? {}
@@ -2052,6 +2059,7 @@ function captureStartupItemPhoto (itemKey, btn) {
       })
       const located = withPhotoLocation(ref, coords)
       visit.evidenceRefs = [...(visit.evidenceRefs ?? []), located]
+      btn.querySelector('.ws-prev-badge')?.remove()
       btn.nextElementSibling?.replaceWith(buildPhotoNote(located))
       visit._checklistPhotoCounts = visit._checklistPhotoCounts ?? {}
       visit._checklistPhotoCounts[itemKey] = (visit._checklistPhotoCounts[itemKey] ?? 0) + 1

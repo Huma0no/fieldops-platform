@@ -309,4 +309,107 @@ describe('Local Visit Draft seeding', () => {
     expect(svc.prevBadgeState('yes', null)).toBe('edited')
     expect(svc.prevBadgeState('5TTR5036', 'ML17KC2')).toBe('edited')
   })
+
+  it('inherits previousVisit.checklistAnswers with Prev badges only (no false-positive Edited) until modified or cleared', () => {
+    const previousVisit = {
+      id: 'visit-1',
+      status: 'temporarily',
+      systems: [],
+      checklistAnswers: [
+        { item: 'pdrain_ecoil', answer: 'yes' },
+        { item: 'gas_meter', answer: 'NO' },
+        { item: 'media_filter', answer: null },
+      ],
+      services: [],
+      items: [],
+    }
+
+    // Blank/default current checklist (empty array, null, or unset entries) inherits prior map
+    for (const ownAnswers of [[], null, [{ item: 'electric_meter', answer: '' }]]) {
+      const draft = createLocalVisitDraft({ id: 'visit-2', checklistAnswers: ownAnswers, previousVisit })
+      expect(draft._checklist).toEqual({ pdrain_ecoil: 'yes', gas_meter: 'no' })
+      expect(draft._prev.checklist).toEqual({ pdrain_ecoil: 'yes', gas_meter: 'no' })
+      expect(svc.prevBadgeState(draft._prev.checklist.pdrain_ecoil, draft._checklist.pdrain_ecoil)).toBe('prev')
+      expect(svc.prevBadgeState(draft._prev.checklist.gas_meter, draft._checklist.gas_meter)).toBe('prev')
+      expect(svc.prevBadgeState(draft._prev.checklist.media_filter, draft._checklist.media_filter)).toBeNull()
+    }
+
+    // Modifying one item and clearing another marks only those items Edited
+    const draft = createLocalVisitDraft({ id: 'visit-2', checklistAnswers: [], previousVisit })
+    svc.toggleLocalVisitDraftChecklist(draft, 'pdrain_ecoil', 'no')
+    expect(svc.prevBadgeState(draft._prev.checklist.pdrain_ecoil, draft._checklist.pdrain_ecoil)).toBe('edited')
+    expect(svc.prevBadgeState(draft._prev.checklist.gas_meter, draft._checklist.gas_meter)).toBe('prev')
+
+    svc.toggleLocalVisitDraftChecklist(draft, 'gas_meter', 'no') // clears to null
+    expect(draft._checklist.gas_meter).toBeNull()
+    expect(svc.prevBadgeState(draft._prev.checklist.gas_meter, draft._checklist.gas_meter)).toBe('edited')
+
+    // First visit with no previousVisit keeps checklist blank with no badges
+    const first = createLocalVisitDraft({ id: 'visit-first', checklistAnswers: [], previousVisit: null })
+    expect(first._checklist).toEqual({})
+    expect(first._prev).toBeNull()
+    expect(svc.prevBadgeState(first._prev?.checklist?.pdrain_ecoil, first._checklist.pdrain_ecoil)).toBeNull()
+  })
+
+  it('applyFollowUpBaseline backfills _prev and inherits checklist for pre-_prev cached drafts without clobbering intentional clears', () => {
+    const detailDraft = createLocalVisitDraft({
+      id: 'visit-2',
+      checklistAnswers: [],
+      previousVisit: {
+        id: 'visit-1',
+        status: 'completed',
+        systems: [],
+        checklistAnswers: [
+          { item: 'electric_meter', answer: 'yes' },
+          { item: 'gas_meter', answer: 'no' },
+        ],
+        services: [],
+        items: [],
+      },
+    })
+
+    // Legacy cached draft created before _prev existed: empty _checklist, _prev undefined
+    const legacyDraft = { id: 'visit-2', _checklist: {} }
+    svc.applyFollowUpBaseline(legacyDraft, detailDraft)
+    expect(legacyDraft._prev.checklist).toEqual({ electric_meter: 'yes', gas_meter: 'no' })
+    expect(legacyDraft._checklist).toEqual({ electric_meter: 'yes', gas_meter: 'no' })
+    expect(svc.prevBadgeState(legacyDraft._prev.checklist.electric_meter, legacyDraft._checklist.electric_meter)).toBe('prev')
+    expect(svc.prevBadgeState(legacyDraft._prev.checklist.gas_meter, legacyDraft._checklist.gas_meter)).toBe('prev')
+
+    // Draft that already has _prev (tech intentionally cleared checklist) must NOT be overwritten
+    const clearedDraft = { id: 'visit-2', _prev: detailDraft._prev, _checklist: { electric_meter: null, gas_meter: null } }
+    svc.applyFollowUpBaseline(clearedDraft, detailDraft)
+    expect(clearedDraft._checklist).toEqual({ electric_meter: null, gas_meter: null })
+    expect(svc.prevBadgeState(clearedDraft._prev.checklist.electric_meter, clearedDraft._checklist.electric_meter)).toBe('edited')
+  })
+
+  it('stores previousVisit.photos inside _prev.photos without mixing them into current visit photos', () => {
+    const draft = createLocalVisitDraft({
+      id: 'visit-2',
+      photos: [],
+      previousVisit: {
+        id: 'visit-1',
+        status: 'temporarily',
+        systems: [],
+        checklistAnswers: [],
+        services: [],
+        items: [],
+        photos: [
+          { id: 'ph-1', slug: '4838_SCALE_SYS1', tag: 'SCALE', category: 'weigh_in_scale', systemNumber: 1 },
+        ],
+      },
+    })
+
+    expect(draft._prev.photos).toEqual([
+      { id: 'ph-1', slug: '4838_SCALE_SYS1', tag: 'SCALE', category: 'weigh_in_scale', systemNumber: 1 },
+    ])
+    expect(draft.evidenceRefs).toEqual([])
+    expect(draft._weighInPhotos).toEqual({})
+    expect(draft._photoCount).toBe(0)
+
+    // Backfills _prev.photos on drafts that already had _prev without photos
+    const existingWithoutPhotos = { id: 'visit-2', _prev: { checklist: {}, services: [], items: [], systems: [], weighIn: [] }, _checklist: {} }
+    svc.applyFollowUpBaseline(existingWithoutPhotos, draft)
+    expect(existingWithoutPhotos._prev.photos).toEqual(draft._prev.photos)
+  })
 })

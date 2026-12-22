@@ -378,7 +378,7 @@ visitsRouter.get('/:id', async (req, res, next) => {
     let previousVisit = null;
     const prior = priorVisitRes.rows[0];
     if (prior) {
-      const [priorSystems, priorServices, priorItems] = await Promise.all([
+      const [priorSystems, priorServices, priorItems, priorPhotos] = await Promise.all([
         pool.query(
           'SELECT system_number, indoor_model, outdoor_model, coil_model, refrigerant, added_by_technician FROM visit_systems WHERE visit_id = $1 ORDER BY system_number',
           [prior.id]
@@ -389,6 +389,10 @@ visitsRouter.get('/:id', async (req, res, next) => {
         ),
         pool.query(
           'SELECT id, category, item_name, description, quantity, price, tech_supplied FROM visit_items WHERE visit_id = $1',
+          [prior.id]
+        ),
+        pool.query(
+          'SELECT id, slug, tag, label, category, system_number, stored_at FROM visit_photos WHERE visit_id = $1 AND detached_reason IS NULL',
           [prior.id]
         ),
       ]);
@@ -420,6 +424,15 @@ visitsRouter.get('/:id', async (req, res, next) => {
           quantity: i.quantity,
           price: i.price,
           techSupplied: i.tech_supplied,
+        })),
+        photos: priorPhotos.rows.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          tag: p.tag,
+          label: p.label,
+          category: p.category,
+          systemNumber: p.system_number,
+          storedAt: p.stored_at,
         })),
       };
     }

@@ -497,22 +497,47 @@ function weighInUnchangedFromPrev (prevRow, curRow) {
   return WEIGH_IN_COMPARE_FIELDS.every(field => sameValue(prevRow[field], curRow[field]))
 }
 
+function hasChecklistAnswer (checklist) {
+  if (!checklist || typeof checklist !== 'object' || Array.isArray(checklist)) return false
+  return Object.values(checklist).some(val => val === 'yes' || val === 'no')
+}
+
 function checklistMapFromDetail (checklistAnswers, fallbackChecklist) {
   const map = {}
   if (Array.isArray(checklistAnswers) && checklistAnswers.length > 0) {
     for (const entry of checklistAnswers) {
-      if (entry?.item && (entry.answer === 'yes' || entry.answer === 'no')) {
-        map[entry.item] = entry.answer
-      }
+      if (!entry?.item) continue
+      const ans = typeof entry.answer === 'string' ? entry.answer.trim().toLowerCase() : null
+      if (ans === 'yes' || ans === 'no') map[entry.item] = ans
     }
     return map
   }
   if (fallbackChecklist && typeof fallbackChecklist === 'object' && !Array.isArray(fallbackChecklist)) {
     for (const [key, val] of Object.entries(fallbackChecklist)) {
-      if (val === 'yes' || val === 'no') map[key] = val
+      const ans = typeof val === 'string' ? val.trim().toLowerCase() : null
+      if (ans === 'yes' || ans === 'no') map[key] = ans
     }
   }
   return map
+}
+
+// When an existing cached draft predates `_prev` (created before follow-up
+// preloading existed), backfill `_prev` and inherit prior checklist answers if
+// the draft has no saved checklist answers yet so items show `Prev`, not a
+// false-positive `Edited`.
+export function applyFollowUpBaseline (draft, detailDraft) {
+  if (!draft || !detailDraft?._prev) return draft
+  if (draft._prev === undefined) {
+    draft._prev = detailDraft._prev
+    if (!hasChecklistAnswer(draft._checklist) && hasChecklistAnswer(detailDraft._checklist)) {
+      draft._checklist = { ...detailDraft._checklist }
+    }
+    return draft
+  }
+  if (draft._prev && draft._prev.photos === undefined) {
+    draft._prev.photos = detailDraft._prev.photos ?? []
+  }
+  return draft
 }
 
 // The Weigh-In switcher's dot: Lineset ft, Adjusted oz, Liquid temp and
@@ -583,6 +608,7 @@ export function createLocalVisitDraft (detail, { catalogVersion = null, now = ne
     checklist: prevChecklist,
     services: (prior.services ?? []).map(s => ({ ...s })),
     items: (prior.items ?? []).map(i => ({ ...i })),
+    photos: (prior.photos ?? []).map(p => ({ ...p })),
   } : null
 
   return {
