@@ -364,12 +364,17 @@ visitsRouter.get('/:id', async (req, res, next) => {
       ),
       systemChangesForVisit(pool, id),
       pool.query(
-        `SELECT id, status, completed_at, checklist_answers
-         FROM visits
-         WHERE address_id = $1
-           AND id <> $2
-           AND status IN ('completed', 'temporarily')
-         ORDER BY COALESCE(completed_at, updated_at, created_at) DESC
+        `SELECT pv.id, pv.status, pv.completed_at, pv.checklist_answers
+         FROM visits pv
+         WHERE pv.address_id = $1
+           AND pv.id <> $2
+           AND pv.status IN ('completed', 'temporarily')
+           AND NOT EXISTS (
+             SELECT 1 FROM visit_services excl
+             WHERE excl.visit_id = pv.id
+               AND excl.service_name IN ('Drive Run', 'Cancel')
+           )
+         ORDER BY COALESCE(pv.completed_at, pv.updated_at, pv.created_at) DESC
          LIMIT 1`,
         [v.address_id, id]
       ),
@@ -384,12 +389,39 @@ visitsRouter.get('/:id', async (req, res, next) => {
           [prior.id]
         ),
         pool.query(
-          'SELECT service_name, is_finish, is_temporarily, price, system_number FROM visit_services WHERE visit_id = $1 ORDER BY system_number NULLS FIRST',
-          [prior.id]
+          `SELECT DISTINCT ON (vs.system_number, vs.service_name, vs.is_finish, vs.is_temporarily)
+             vs.service_name, vs.is_finish, vs.is_temporarily, vs.price, vs.system_number
+           FROM visit_services vs
+           JOIN visits pv ON pv.id = vs.visit_id
+           WHERE pv.address_id = $1
+             AND pv.id <> $2
+             AND pv.status IN ('completed', 'temporarily')
+             AND vs.service_name NOT IN ('Drive Run', 'Cancel')
+             AND NOT EXISTS (
+               SELECT 1 FROM visit_services excl
+               WHERE excl.visit_id = pv.id
+                 AND excl.service_name IN ('Drive Run', 'Cancel')
+             )
+           ORDER BY vs.system_number NULLS FIRST, vs.service_name, vs.is_finish, vs.is_temporarily,
+                    COALESCE(pv.completed_at, pv.updated_at, pv.created_at) DESC`,
+          [v.address_id, v.id]
         ),
         pool.query(
-          'SELECT id, category, item_name, description, quantity, price, tech_supplied FROM visit_items WHERE visit_id = $1',
-          [prior.id]
+          `SELECT DISTINCT ON (vi.category, vi.item_name, COALESCE(vi.description, ''))
+             vi.id, vi.category, vi.item_name, vi.description, vi.quantity, vi.price, vi.tech_supplied
+           FROM visit_items vi
+           JOIN visits pv ON pv.id = vi.visit_id
+           WHERE pv.address_id = $1
+             AND pv.id <> $2
+             AND pv.status IN ('completed', 'temporarily')
+             AND NOT EXISTS (
+               SELECT 1 FROM visit_services excl
+               WHERE excl.visit_id = pv.id
+                 AND excl.service_name IN ('Drive Run', 'Cancel')
+             )
+           ORDER BY vi.category, vi.item_name, COALESCE(vi.description, ''),
+                    COALESCE(pv.completed_at, pv.updated_at, pv.created_at) DESC`,
+          [v.address_id, v.id]
         ),
         pool.query(
           `SELECT DISTINCT ON (vp.system_number, vp.tag)

@@ -774,4 +774,91 @@ describe('GET /api/visits/:id — follow-up previousVisit', () => {
       expect.objectContaining({ slug: 'TEST_SCALE_SYS1', tag: 'SCALE', category: 'weigh_in_scale', systemNumber: 1 }),
     ]);
   });
+
+  it('skips Drive Run and Cancelled visits when building previousVisit and accumulates operational services/items', async () => {
+    const { tech, token } = await seedTechnicianWithToken();
+    const addrRes = await pool.query(
+      `INSERT INTO addresses (id, street, city, state) VALUES (gen_random_uuid()::text, '4838 OP PREV RD', 'Needville', 'TX') RETURNING id`
+    );
+    const addressId = addrRes.rows[0].id;
+
+    await pool.query(
+      `INSERT INTO catalog_services (service_name, default_price, is_bundle, multiplies_by_system_count) VALUES
+         ('AC', 30, false, true),
+         ('Drive Run', 10, false, false),
+         ('Cancel', 0, false, false)
+       ON CONFLICT (service_name) DO NOTHING`
+    );
+    await pool.query(
+      `INSERT INTO catalog_items (item_name, category, default_price, tech_supplied)
+       VALUES ('Float Switch', 'accessory', 5, true) ON CONFLICT (item_name) DO NOTHING`
+    );
+
+    // Visit 1 (completed): AC + Float Switch + system + checklist
+    const visit1Id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, checklist_answers, created_at, updated_at)
+       VALUES ($1, $2, $3, 'completed', '2026-12-20T12:00:00.000Z', $4::jsonb, '2026-12-20T10:00:00.000Z', '2026-12-20T12:00:00.000Z')`,
+      [visit1Id, addressId, tech.id, JSON.stringify([{ item: 'electric_meter', answer: 'yes' }])]
+    );
+    await pool.query(
+      `INSERT INTO visit_systems (id, visit_id, system_number, outdoor_model)
+       VALUES (gen_random_uuid()::text, $1, 1, '5TTR5036')`,
+      [visit1Id]
+    );
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, 'AC', false, false, 30, 1)`,
+      [visit1Id]
+    );
+    await pool.query(
+      `INSERT INTO visit_items (id, visit_id, item_name, category, quantity, price, tech_supplied)
+       VALUES (gen_random_uuid()::text, $1, 'Float Switch', 'accessory', 1, 5, true)`,
+      [visit1Id]
+    );
+
+    // Visit 2 (completed): Drive Run — must NOT mask Visit 1
+    const visit2Id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, 'completed', '2026-12-21T12:00:00.000Z', '2026-12-21T10:00:00.000Z', '2026-12-21T12:00:00.000Z')`,
+      [visit2Id, addressId, tech.id]
+    );
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, 'Drive Run', false, false, 10, NULL)`,
+      [visit2Id]
+    );
+
+    // Visit 3 (cancelled): Cancel — must NOT mask Visit 1
+    const visit3Id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, 'cancelled', '2026-12-22T12:00:00.000Z', '2026-12-22T10:00:00.000Z', '2026-12-22T12:00:00.000Z')`,
+      [visit3Id, addressId, tech.id]
+    );
+    await pool.query(
+      `INSERT INTO visit_services (id, visit_id, service_name, is_finish, is_temporarily, price, system_number)
+       VALUES (gen_random_uuid()::text, $1, 'Cancel', false, false, 0, NULL)`,
+      [visit3Id]
+    );
+
+    // Visit 4 (current): must still surface Visit 1's AC, Float Switch, system, and checklist
+    const visit4Id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO visits (id, address_id, technician_id, status, created_at, updated_at)
+       VALUES ($1, $2, $3, 'assigned', '2026-12-22T15:00:00.000Z', '2026-12-22T15:00:00.000Z')`,
+      [visit4Id, addressId, tech.id]
+    );
+
+    const res = await request(app).get(`/api/visits/${visit4Id}`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.previousVisit.id).toBe(visit1Id);
+    expect(res.body.previousVisit.systems).toEqual([expect.objectContaining({ systemNumber: 1, outdoorModel: '5TTR5036' })]);
+    expect(res.body.previousVisit.checklistAnswers).toEqual([{ item: 'electric_meter', answer: 'yes' }]);
+    expect(res.body.previousVisit.services).toEqual([expect.objectContaining({ serviceName: 'AC', systemNumber: 1 })]);
+    expect(res.body.previousVisit.services.map(s => s.serviceName)).not.toContain('Drive Run');
+    expect(res.body.previousVisit.services.map(s => s.serviceName)).not.toContain('Cancel');
+    expect(res.body.previousVisit.items).toEqual([expect.objectContaining({ itemName: 'Float Switch', category: 'accessory', quantity: 1 })]);
+  });
 });
