@@ -141,7 +141,6 @@ let priceOverrides = {}
 // Service step: the system the switcher selected, or null for the default
 // selection that applies to every system without its own override.
 let selectedSystem = null
-let openHistoryId = null
 // Acc + Fix (W2): cached usage and pinned templates, and open group tiles.
 let accFix = { usage: {}, templates: { accessory: null, fix: null }, pending: {} }
 const openGroups = new Set()
@@ -151,7 +150,6 @@ export default async function mount (appEl) {
   appEl.innerHTML = ''
   activeStep = 'service'
   selectedSystem = null
-  openHistoryId = null
   openGroups.clear()
   completedSections.clear()
   clearTimeout(notesDraftTimer)
@@ -534,115 +532,11 @@ function afterSystemChange () {
 // can jump to any step directly. Completion marks reuse the same
 // completedSections Set / markSectionComplete() the accordion used.
 
-function formatHistoryDate (iso) {
-  if (!iso) return '—'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
-function historyPrimaryLabel (entry) {
-  if (entry.status === 'cancelled' || (entry.services ?? []).some(s => s.serviceName === 'Cancel')) return 'Cancelled'
-  const names = [...new Set((entry.services ?? []).map(s => s.serviceName).filter(Boolean))]
-  if (names.length) return names.join(', ')
-  if (entry.status === 'temporarily') return 'Temporarily'
-  if (entry.status === 'completed') return 'Completed'
-  return entry.status || 'Visit'
-}
-
-function isMutedHistoryEntry (entry) {
-  if (entry.status === 'cancelled') return true
-  const names = (entry.services ?? []).map(s => s.serviceName)
-  return names.length > 0 && names.every(n => n === 'Drive Run' || n === 'Cancel')
-}
-
-function buildHistorySection () {
-  const history = Array.isArray(visit?._history) ? visit._history : []
-  if (!history.length) return null
-
-  const wrap = document.createElement('div')
-  wrap.className = 'ws-hist-wrap'
-  wrap.id = 'ws-history'
-
-  const label = document.createElement('span')
-  label.className = 'ws-hist-label'
-  label.textContent = 'History'
-  wrap.appendChild(label)
-
-  const row = document.createElement('div')
-  row.className = 'ws-hist-row'
-  history.forEach((entry) => {
-    const isOpen = openHistoryId === entry.id
-    const muted = isMutedHistoryEntry(entry)
-    const chip = document.createElement('button')
-    chip.type = 'button'
-    chip.className = `ws-hist-chip${muted ? ' ws-hist-chip--muted' : ''}${isOpen ? ' ws-hist-chip--open' : ''}`
-    chip.setAttribute('aria-expanded', String(isOpen))
-    chip.textContent = `${formatHistoryDate(entry.completedAt)} · ${historyPrimaryLabel(entry)}`
-    chip.addEventListener('click', () => {
-      openHistoryId = isOpen ? null : entry.id
-      renderBody()
-    })
-    row.appendChild(chip)
-  })
-  wrap.appendChild(row)
-
-  const openEntry = history.find(e => e.id === openHistoryId)
-  if (openEntry) {
-    const panel = document.createElement('div')
-    panel.className = 'ws-hist-panel'
-
-    const tags = document.createElement('div')
-    tags.className = 'ws-hist-tags'
-    for (const svc of openEntry.services ?? []) {
-      const mods = [
-        svc.isFinish && svc.serviceName !== 'Finish' ? 'Finish' : null,
-        svc.isTemporarily ? 'Temp' : null,
-      ].filter(Boolean)
-      const text = mods.length ? `${svc.serviceName} (${mods.join(', ')})` : svc.serviceName
-      const pill = document.createElement('span')
-      pill.className = 'ws-hist-tag ws-hist-tag--svc'
-      pill.textContent = svc.systemNumber != null ? `Sys ${svc.systemNumber}: ${text}` : text
-      tags.appendChild(pill)
-    }
-    for (const item of openEntry.items ?? []) {
-      const name = item.itemName ?? item.item_name
-      const base = (name === 'Other' || name === 'Other Fix') && item.description ? `${name}: ${item.description}` : name
-      const qty = Number(item.quantity ?? 1)
-      const pill = document.createElement('span')
-      pill.className = 'ws-hist-tag'
-      pill.textContent = qty > 1 ? `${base} ×${qty}` : base
-      tags.appendChild(pill)
-    }
-    if (tags.children.length) panel.appendChild(tags)
-
-    const noteText = typeof openEntry.notes === 'string' ? openEntry.notes.trim() : ''
-    if (noteText) {
-      const note = document.createElement('p')
-      note.className = 'ws-hist-note'
-      note.textContent = noteText
-      panel.appendChild(note)
-    }
-
-    if (!tags.children.length && !noteText) {
-      const empty = document.createElement('p')
-      empty.className = 'ws-hist-note ws-hist-note--empty'
-      empty.textContent = 'No services, items, or notes recorded.'
-      panel.appendChild(empty)
-    }
-    wrap.appendChild(panel)
-  }
-
-  return wrap
-}
-
 function renderBody () {
   const body = document.getElementById('ws-body')
   if (!body) return
   document.getElementById('ws-active-job-banner')?.replaceWith(buildActiveJobBanner())
   body.innerHTML = ''
-  const historyEl = buildHistorySection()
-  if (historyEl) body.appendChild(historyEl)
   body.appendChild(buildStepRail())
   const stepIndex = STEPS.findIndex(s => s.id === activeStep)
   const content = buildStepContent(activeStep)
@@ -2574,18 +2468,6 @@ function injectStyles () {
   .ws-prev-badge--prev{background:rgba(120,120,128,.14);color:var(--fo-ink-soft);}
   .ws-prev-badge--edited{background:rgba(217,119,6,.18);color:#b45309;}
   .ws-prev-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--fo-radius-sm);background:var(--fo-well);box-shadow:var(--fo-shadow-well);font-family:var(--fo-font-mono);font-size:var(--text-xs);color:var(--fo-ink-soft);}
-  .ws-hist-wrap{display:flex;flex-direction:column;gap:6px;flex-shrink:0;}
-  .ws-hist-label{font-family:var(--fo-font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fo-ink-soft);padding:0 2px;}
-  .ws-hist-row{display:flex;flex-wrap:wrap;gap:6px;}
-  .ws-hist-chip{border:none;border-radius:999px;background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);padding:5px 10px;font-family:var(--fo-font-mono);font-size:10px;font-weight:700;color:var(--fo-ink);cursor:pointer;-webkit-tap-highlight-color:transparent;}
-  .ws-hist-chip--muted{color:var(--fo-ink-soft);font-weight:500;opacity:.8;}
-  .ws-hist-chip--open{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);opacity:1;}
-  .ws-hist-panel{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:var(--fo-radius-sm);background:var(--fo-well);box-shadow:var(--fo-shadow-well);}
-  .ws-hist-tags{display:flex;flex-wrap:wrap;gap:4px;}
-  .ws-hist-tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;background:var(--fo-panel);font-family:var(--fo-font-mono);font-size:10px;font-weight:600;color:var(--fo-ink);}
-  .ws-hist-tag--svc{color:var(--fo-accent-deep);}
-  .ws-hist-note{margin:0;font-size:var(--text-xs);line-height:1.4;color:var(--fo-ink);white-space:pre-wrap;}
-  .ws-hist-note--empty{color:var(--fo-ink-soft);font-style:italic;}
   .ws-wi-input{width:100%;min-width:0;height:42px;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-well);box-shadow:var(--fo-shadow-well);padding:0 10px;font-family:var(--fo-font-mono);font-size:var(--text-base);font-weight:600;color:var(--fo-ink);outline:none;-webkit-appearance:none;appearance:none;}
   .ws-wi-input--calc{background:transparent;box-shadow:none;color:var(--fo-accent-deep);font-weight:800;padding-left:2px;}
   .ws-wi-maker{position:relative;}

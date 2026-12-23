@@ -31,6 +31,8 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
   let fullVisit = null   // loaded on first expand
   let loading   = false
   let guidedSource = null   // detail or Local Visit Draft behind fullVisit
+  let openHistoryId = null
+  let showAllHistory = false
 
   const el = document.createElement('div')
   el.className = `job-card ${visit.isDeferred ? 'job-card--deferred' : ''}`
@@ -274,7 +276,13 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
 
   function showDetail (source, catalog) {
     guidedSource = { id: visit.id, ...source }
-    fullVisit = { ...myCallsBriefing(source, catalog), orderNumber: source.orderNumber ?? null, contactName: source.contactName ?? source.contacts?.name ?? null, contactPhone: source.contactPhone ?? source.contacts?.phone ?? null }
+    fullVisit = {
+      ...myCallsBriefing(source, catalog),
+      orderNumber: source.orderNumber ?? null,
+      contactName: source.contactName ?? source.contacts?.name ?? null,
+      contactPhone: source.contactPhone ?? source.contacts?.phone ?? null,
+      history: Array.isArray(source.visitHistory) ? source.visitHistory : (Array.isArray(source._history) ? source._history : []),
+    }
     // Expose loaded items on the shared visit object so My Calls can
     // aggregate them into the Load Sheet Summary without a second fetch.
     visit.items = fullVisit.items
@@ -357,6 +365,107 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
       contactRow.appendChild(lbl)
       contactRow.appendChild(val)
       wrap.appendChild(contactRow)
+    }
+
+    const historyEl = buildHistorySection(v.history)
+    if (historyEl) wrap.appendChild(historyEl)
+
+    return wrap
+  }
+
+  function buildHistorySection (history = []) {
+    if (!Array.isArray(history) || !history.length) return null
+
+    const wrap = document.createElement('div')
+    wrap.className = 'jc-hist-wrap'
+
+    const label = document.createElement('p')
+    label.className = 'jc-section-label'
+    label.textContent = 'History'
+    wrap.appendChild(label)
+
+    const visible = showAllHistory ? history : history.slice(0, 2)
+    const row = document.createElement('div')
+    row.className = 'jc-hist-row'
+
+    visible.forEach((entry) => {
+      const isOpen = openHistoryId === entry.id
+      const muted = isMutedHistoryEntry(entry)
+      const chip = document.createElement('button')
+      chip.type = 'button'
+      chip.className = `jc-hist-chip${muted ? ' jc-hist-chip--muted' : ''}${isOpen ? ' jc-hist-chip--open' : ''}`
+      chip.setAttribute('aria-expanded', String(isOpen))
+      chip.textContent = formatHistoryDate(entry.completedAt)
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation()
+        openHistoryId = isOpen ? null : entry.id
+        render()
+      })
+      row.appendChild(chip)
+    })
+
+    if (history.length > 2) {
+      const moreBtn = document.createElement('button')
+      moreBtn.type = 'button'
+      moreBtn.className = 'jc-hist-chip jc-hist-chip--toggle'
+      moreBtn.textContent = showAllHistory ? 'Show less' : `+${history.length - 2} more`
+      moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        showAllHistory = !showAllHistory
+        if (!showAllHistory && openHistoryId && !history.slice(0, 2).some(h => h.id === openHistoryId)) {
+          openHistoryId = null
+        }
+        render()
+      })
+      row.appendChild(moreBtn)
+    }
+
+    wrap.appendChild(row)
+
+    const openEntry = history.find(e => e.id === openHistoryId)
+    if (openEntry) {
+      const panel = document.createElement('div')
+      panel.className = 'jc-hist-panel'
+
+      const tags = document.createElement('div')
+      tags.className = 'jc-hist-tags'
+      for (const svc of openEntry.services ?? []) {
+        const mods = [
+          svc.isFinish && svc.serviceName !== 'Finish' ? 'Finish' : null,
+          svc.isTemporarily ? 'Temp' : null,
+        ].filter(Boolean)
+        const text = mods.length ? `${svc.serviceName} (${mods.join(', ')})` : svc.serviceName
+        const pill = document.createElement('span')
+        pill.className = 'jc-hist-tag jc-hist-tag--svc'
+        pill.textContent = svc.systemNumber != null ? `Sys ${svc.systemNumber}: ${text}` : text
+        tags.appendChild(pill)
+      }
+      for (const item of openEntry.items ?? []) {
+        const name = item.itemName ?? item.item_name
+        const base = (name === 'Other' || name === 'Other Fix') && item.description ? `${name}: ${item.description}` : name
+        const qty = Number(item.quantity ?? 1)
+        const pill = document.createElement('span')
+        pill.className = 'jc-hist-tag'
+        pill.textContent = qty > 1 ? `${base} ×${qty}` : base
+        tags.appendChild(pill)
+      }
+      if (tags.children.length) panel.appendChild(tags)
+
+      const noteText = typeof openEntry.notes === 'string' ? openEntry.notes.trim() : ''
+      if (noteText) {
+        const note = document.createElement('p')
+        note.className = 'jc-hist-note'
+        note.textContent = noteText
+        panel.appendChild(note)
+      }
+
+      if (!tags.children.length && !noteText) {
+        const empty = document.createElement('p')
+        empty.className = 'jc-hist-note jc-hist-note--empty'
+        empty.textContent = 'No services, items, or notes recorded.'
+        panel.appendChild(empty)
+      }
+      wrap.appendChild(panel)
     }
 
     return wrap
@@ -444,6 +553,19 @@ function formatWorkType (type) {
     cancel:       'Cancel',
   }
   return map[type] ?? type ?? '—'
+}
+
+function formatHistoryDate (iso) {
+  if (!iso) return '—'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+function isMutedHistoryEntry (entry) {
+  if (entry.status === 'cancelled') return true
+  const names = (entry.services ?? []).map(s => s.serviceName)
+  return names.length > 0 && names.every(n => n === 'Drive Run' || n === 'Cancel')
 }
 
 function formatTime (iso) {
@@ -811,5 +933,96 @@ export const jobCardStyles = locationRowStyles + `
 
   .jc-context-item--destructive {
     color: var(--fo-no);
+  }
+
+  .jc-hist-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--fo-panel-lo);
+  }
+
+  .jc-hist-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .jc-hist-chip {
+    border: none;
+    border-radius: 999px;
+    background: var(--fo-panel);
+    box-shadow: var(--fo-shadow-raised);
+    padding: 5px 10px;
+    font-family: var(--fo-font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--fo-ink);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .jc-hist-chip--muted {
+    color: var(--fo-ink-soft);
+    font-weight: 500;
+    opacity: .78;
+  }
+
+  .jc-hist-chip--toggle {
+    color: var(--fo-accent-deep);
+    background: var(--fo-well);
+    box-shadow: var(--fo-shadow-well);
+  }
+
+  .jc-hist-chip--open {
+    box-shadow: var(--fo-shadow-inset);
+    color: var(--fo-accent-deep);
+    opacity: 1;
+  }
+
+  .jc-hist-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: var(--fo-radius-sm);
+    background: var(--fo-well);
+    box-shadow: var(--fo-shadow-well);
+  }
+
+  .jc-hist-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .jc-hist-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--fo-panel);
+    font-family: var(--fo-font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--fo-ink);
+  }
+
+  .jc-hist-tag--svc {
+    color: var(--fo-accent-deep);
+  }
+
+  .jc-hist-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--fo-ink);
+    white-space: pre-wrap;
+  }
+
+  .jc-hist-note--empty {
+    color: var(--fo-ink-soft);
+    font-style: italic;
   }
 `
