@@ -1,3 +1,16 @@
+/**
+ * Dispatch Call Intake Screen (PDF Batch Review & Manual Entry)
+ *
+ * Role: Drives PDF route-sheet upload/review (`PdfFlow` / `PdfReviewStage`) and
+ * manual call creation (`ManualFlow`) before releasing visits to the Lobby.
+ *
+ * Guardrails: Uses backend `/api/addresses/search` and `confirm` /
+ * `resolve-comparison` endpoints as the source of truth (never duplicates
+ * street suffix maps locally). In PDF review, existing-address matches render
+ * inline with `Add Visit` / `Create New` actions; `ManualFlow` and
+ * `AddressModal.jsx` stay untouched.
+ */
+
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { api } from '@shared/api.js'
 import AddressModal from '../components/AddressModal.jsx'
@@ -290,13 +303,15 @@ function PdfFlow({ onManualEntry, resume }) {
   const [skipping, setSkipping]       = useState(false)
   const [releasing, setReleasing]     = useState(false)
   const [releaseResult, setReleaseResult] = useState(null)
-  const [addressModal, setAddressModal]   = useState(null)
+  const [matchedAddress, setMatchedAddress] = useState(null)
+  const [pendingVisitBody, setPendingVisitBody] = useState(null)
   const [fields, setFields]           = useState({})
   const [editedSystems, setEditedSystems] = useState([])
   const [pdfUrl, setPdfUrl]           = useState(null)
   const [unreadable, setUnreadable]   = useState(false)
   const fileInputRef = useRef(null)
   const dropRef      = useRef(null)
+  const searchTimer  = useRef(null)
   const catalog = useCatalogLists()
   const thermostatOptions = itemOptions(catalog.thermostats)
   const accessoryOptions  = itemOptions(catalog.accessories)
@@ -354,10 +369,37 @@ function PdfFlow({ onManualEntry, resume }) {
   const onDrop     = useCallback((e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]) }, [handleFile])
   const onDragOver = (e) => e.preventDefault()
 
+  // Eagerly check existing addresses during PDF review so duplicates show inline.
+  useEffect(() => {
+    clearTimeout(searchTimer.current)
+    if (stage !== STAGE.REVIEW || loadingCall) return
+    const query = (fields.address ?? '').trim()
+    if (query.length < 3) {
+      setMatchedAddress(null)
+      setPendingVisitBody(null)
+      return
+    }
+    let active = true
+    searchTimer.current = setTimeout(async () => {
+      try {
+        const results = await api.get(`/addresses/search?q=${encodeURIComponent(query)}`)
+        if (!active) return
+        const exact = (results ?? []).find(r => r.street?.toUpperCase() === query.toUpperCase())
+        const match = exact ?? (results?.length === 1 ? results[0] : null)
+        setMatchedAddress(match ?? null)
+      } catch {
+        if (active) setMatchedAddress(null)
+      }
+    }, 250)
+    return () => { active = false; clearTimeout(searchTimer.current) }
+  }, [stage, loadingCall, fields.address])
+
   async function loadCall(batchId, index) {
     setLoadingCall(true)
     setCall(null)
     setConfirmError('')
+    setMatchedAddress(null)
+    setPendingVisitBody(null)
     try {
       const data = await api.get(`/dispatch/batch/${batchId}/call/${index}`)
       setCall(data.call)
@@ -407,38 +449,59 @@ function PdfFlow({ onManualEntry, resume }) {
     }
   }
 
-  async function handleConfirm() {
+  function buildConfirmBody() {
+    const { otherName, otherPrice, ...reviewed } = fields
+    return {
+      ...reviewed,
+      preIdentifiedAccessories: intakeAccessories(fields.preIdentifiedAccessories, { name: otherName, price: otherPrice }),
+      preSpecifiedThermostatQty: parseInt(fields.preSpecifiedThermostatQty, 10) || 1,
+      systems: editedSystems,
+    }
+  }
+
+  async function resolveMatchedAddress(action) {
+    if (!matchedAddress) return
     const missingName = otherNameError(fields.preIdentifiedAccessories, fields.otherName)
     if (missingName) { setConfirmError(confirmErrorText({ message: missingName })); return }
     setConfirming(true)
     setConfirmError('')
     try {
-      const { otherName, otherPrice, ...reviewed } = fields
-      const body = {
-        ...reviewed,
-        preIdentifiedAccessories: intakeAccessories(fields.preIdentifiedAccessories, { name: otherName, price: otherPrice }),
-        preSpecifiedThermostatQty: parseInt(fields.preSpecifiedThermostatQty, 10) || 1,
-        systems: editedSystems,
-      }
+      const body = pendingVisitBody ?? buildConfirmBody()
+      await api.post(`/addresses/${matchedAddress.id}/resolve-comparison`, {
+        action,
+        incomingData: body,
+        pendingVisitData: body,
+      })
+      setMatchedAddress(null)
+      setPendingVisitBody(null)
+      advanceCall()
+    } catch (err) {
+      console.error('resolve-comparison failed:', err)
+      setConfirmError(confirmErrorText(err))
+    } finally {
+      setConfirming(false)
+    }
+  }
+
+  async function handleConfirm() {
+    if (matchedAddress) {
+      await resolveMatchedAddress('merge_keep_existing')
+      return
+    }
+    const missingName = otherNameError(fields.preIdentifiedAccessories, fields.otherName)
+    if (missingName) { setConfirmError(confirmErrorText({ message: missingName })); return }
+    setConfirming(true)
+    setConfirmError('')
+    try {
+      const body = buildConfirmBody()
       const result = await api.post(`/dispatch/batch/${batch.batchId}/call/${callIndex}/confirm`, body)
       if (result.comparisonRequired) {
-        setAddressModal({
-          extracted: fields.address,
-          existing:  result.existingAddress,
-          onResolve: async (action) => {
-            setAddressModal(null)
-            try {
-              await api.post(`/addresses/${result.existingAddress.id}/resolve-comparison`, { action, incomingData: body, pendingVisitData: body })
-              advanceCall()
-            } catch (err) {
-              console.error('resolve-comparison failed:', err)
-              setConfirmError(confirmErrorText(err))
-            }
-          },
-          onCancel: () => setAddressModal(null),
-        })
+        setMatchedAddress(result.existingAddress)
+        setPendingVisitBody(body)
         return
       }
+      setMatchedAddress(null)
+      setPendingVisitBody(null)
       advanceCall()
     } catch (err) {
       console.error('confirm failed:', err)
@@ -450,6 +513,8 @@ function PdfFlow({ onManualEntry, resume }) {
 
   async function handleSkip() {
     setSkipping(true)
+    setMatchedAddress(null)
+    setPendingVisitBody(null)
     try {
       await api.post(`/dispatch/batch/${batch.batchId}/call/${callIndex}/skip`)
       advanceCall()
@@ -486,6 +551,13 @@ function PdfFlow({ onManualEntry, resume }) {
     }
   }
 
+  function handleFieldChange(k, v) {
+    setFields(f => ({ ...f, [k]: v }))
+    if (k === 'address') {
+      setPendingVisitBody(null)
+    }
+  }
+
   return (
     <>
       {stage === STAGE.UPLOAD && (
@@ -498,22 +570,17 @@ function PdfFlow({ onManualEntry, resume }) {
       {stage === STAGE.REVIEW && (
         <PdfReviewStage
           batch={batch} callIndex={callIndex} call={call} loading={loadingCall}
-          fields={fields} onFieldChange={(k, v) => setFields(f => ({ ...f, [k]: v }))}
+          fields={fields} onFieldChange={handleFieldChange}
           editedSystems={editedSystems} onSystemChange={updateEditedSystem} onAddSystem={addEditedSystem} onRemoveSystem={removeEditedSystem} flags={call?.flags ?? {}} ocr={call?.ocr ?? {}}
           thermostatOptions={thermostatOptions} accessoryOptions={accessoryOptions}
           indoorOptions={indoorOptions} outdoorOptions={outdoorOptions}
-          onConfirm={handleConfirm} onSkip={handleSkip}
+          matchedAddress={matchedAddress}
+          onConfirm={handleConfirm} onCreateNew={() => resolveMatchedAddress('create_new')} onSkip={handleSkip}
           confirming={confirming} skipping={skipping} pdfUrl={pdfUrl} confirmError={confirmError}
         />
       )}
       {stage === STAGE.DONE && (
         <PdfDoneStage batch={batch} onRelease={handleRelease} releasing={releasing} result={releaseResult} />
-      )}
-      {addressModal && (
-        <AddressModal
-          extracted={addressModal.extracted} existing={addressModal.existing}
-          onResolve={addressModal.onResolve} onCancel={addressModal.onCancel}
-        />
       )}
     </>
   )
@@ -555,7 +622,7 @@ function PdfUploadStage({ uploading, error, unreadable, onManualEntry, dropRef, 
   )
 }
 
-function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, onFieldChange, editedSystems, onSystemChange, onAddSystem, onRemoveSystem, thermostatOptions, accessoryOptions, indoorOptions, outdoorOptions, onConfirm, onSkip, confirming, skipping, pdfUrl, confirmError }) {
+function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, onFieldChange, editedSystems, onSystemChange, onAddSystem, onRemoveSystem, thermostatOptions, accessoryOptions, indoorOptions, outdoorOptions, matchedAddress, onConfirm, onCreateNew, onSkip, confirming, skipping, pdfUrl, confirmError }) {
   const pct = Math.round(((callIndex - 1) / batch.totalCalls) * 100)
   return (
     <div style={s.reviewLayout}>
@@ -582,6 +649,11 @@ function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, o
               {Object.entries(PDF_FIELD_LABELS).filter(([key]) => key !== 'preSpecifiedThermostat').map(([key, label]) => (
                 <div key={key} style={s.fieldRow}>
                   <label className="vd-label">{label}</label>
+                  {key === 'address' && matchedAddress && (
+                    <p style={s.existingAddrNotice} role="status">
+                      EXISTING ADDRESS FOUND: {matchedAddress.street}{matchedAddress.subdivision ? ` (${matchedAddress.subdivision})` : ''}
+                    </p>
+                  )}
                   {key === 'companyNotes' ? (
                     <textarea className={`vd-input${flags[key] ? ' flag' : ''}`} value={fields[key] ?? ''} onChange={e => onFieldChange(key, e.target.value)} rows={6} />
                   ) : (
@@ -647,8 +719,15 @@ function PdfReviewStage({ batch, callIndex, call, loading, fields, flags, ocr, o
             </div>
             {confirmError && <p className="vd-error" role="alert">{confirmError}</p>}
             <div style={s.reviewActions}>
+              {matchedAddress && (
+                <button type="button" className="vd-key" style={s.createNewBtn} onClick={onCreateNew} disabled={confirming || skipping}>
+                  Create New
+                </button>
+              )}
               <button type="button" className="vd-key off" onClick={onSkip} disabled={skipping || confirming}>{skipping ? 'Skipping…' : 'Skip'}</button>
-              <button type="button" className="vd-key dark" onClick={onConfirm} disabled={confirming || skipping}>{confirming ? 'Confirming…' : 'Confirm'}</button>
+              <button type="button" className="vd-key dark" onClick={onConfirm} disabled={confirming || skipping}>
+                {confirming ? (matchedAddress ? 'Adding…' : 'Confirming…') : (matchedAddress ? 'Add Visit' : 'Confirm')}
+              </button>
             </div>
           </>
         )}
@@ -1158,7 +1237,9 @@ const s = {
   addSystem: { alignSelf: 'flex-start' },
   fieldsGrid: { display: 'flex', flexDirection: 'column', gap: '12px' },
   fieldRow: { display: 'flex', flexDirection: 'column' },
-  reviewActions: { display: 'flex', justifyContent: 'flex-end', gap: '12px', flexShrink: 0, paddingTop: '4px', paddingBottom: '4px' },
+  reviewActions: { display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '12px', flexShrink: 0, paddingTop: '4px', paddingBottom: '4px' },
+  createNewBtn:  { marginRight: 'auto' },
+  existingAddrNotice: { margin: '0 0 6px', padding: '6px 10px', border: '1px solid var(--vd-ink)', background: 'var(--vd-well, rgba(0,0,0,0.05))', fontFamily: 'var(--vd-mono, monospace)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.03em' },
   doneCard: { width: '100%', maxWidth: '440px' },
   doneBody: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '14px' },
 }
