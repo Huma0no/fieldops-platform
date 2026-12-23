@@ -1,3 +1,17 @@
+/**
+ * Dispatch History & Property Address Hub Routes
+ *
+ * Role: Serves Dispatch visit history feed (`GET /api/dispatch/history`),
+ * legacy address visit list (`GET /api/dispatch/history/address/:addressId`),
+ * read-only Property / Address Hub (`GET /api/dispatch/addresses/:addressId/hub`),
+ * non-terminal visit edits (`PATCH /api/dispatch/visits/:id`), and edit logs.
+ *
+ * Guardrails: Keep `/history/address/:addressId` backward-compatible; `/hub` is
+ * strictly read-only (`owner`/`dispatcher`), derives live equipment from the
+ * latest operational (non-`Drive Run`, non-`Cancel`, non-`cancelled`) visit,
+ * and never exposes `pending_review` visits.
+ */
+
 const crypto = require('crypto');
 const express = require('express');
 const { pool } = require('../db/pool');
@@ -98,6 +112,194 @@ router.get('/history/address/:addressId', requireRole('owner', 'dispatcher'), as
       technicianName: r.technician_name,
       createdAt: r.created_at,
     })));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/dispatch/addresses/:addressId/hub — read-only Property / Address Hub
+router.get('/addresses/:addressId/hub', requireRole('owner', 'dispatcher'), async (req, res, next) => {
+  try {
+    const { addressId } = req.params;
+
+    const addrRes = await pool.query(
+      'SELECT id, street, city, state, zip, subdivision, builder FROM addresses WHERE id = $1',
+      [addressId]
+    );
+    if (addrRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Address not found' });
+    }
+    const addr = addrRes.rows[0];
+
+    const [latestOpRes, weighInRes, photosRes, visitsRes] = await Promise.all([
+      pool.query(
+        `SELECT pv.id
+         FROM visits pv
+         WHERE pv.address_id = $1
+           AND pv.status IN ('completed', 'temporarily')
+           AND NOT EXISTS (
+             SELECT 1 FROM visit_services excl
+             WHERE excl.visit_id = pv.id
+               AND excl.service_name IN ('Drive Run', 'Cancel')
+           )
+         ORDER BY COALESCE(pv.completed_at, pv.updated_at, pv.created_at) DESC
+         LIMIT 1`,
+        [addressId]
+      ),
+      pool.query(
+        `SELECT id, address_id, system_number, lineset_length, factory_charge_oz,
+                factory_line_config, approx_adjust_oz, adjusted_oz, fan_speed_cfm,
+                liquid_line_temp, suction_line_temp, condenser_sat_temp,
+                subcooling_value, oem_subcooling_goal, subcooling_deviation,
+                manufacturer, factory_length_ft, liquid_od, suction_od, oz_per_ft, refrigerant, factory_charge_source
+         FROM weigh_in_data
+         WHERE address_id = $1
+         ORDER BY system_number`,
+        [addressId]
+      ),
+      pool.query(
+        `SELECT DISTINCT ON (vp.system_number, vp.tag)
+           vp.id, vp.visit_id, vp.slug, vp.tag, vp.label, vp.category, vp.system_number, vp.stored_at
+         FROM visit_photos vp
+         JOIN visits pv ON pv.id = vp.visit_id
+         WHERE pv.address_id = $1
+           AND pv.status IN ('completed', 'temporarily')
+           AND vp.detached_reason IS NULL
+           AND vp.tag IN ('SCALE', 'FAN')
+         ORDER BY vp.system_number NULLS LAST, vp.tag, COALESCE(pv.completed_at, pv.updated_at, pv.created_at) DESC`,
+        [addressId]
+      ),
+      pool.query(
+        `SELECT v.id, v.order_number, v.status, v.completed_at, v.updated_at, v.created_at,
+                v.total_price, v.technician_id, v.notes,
+                t.name AS technician_name
+         FROM visits v
+         LEFT JOIN technicians t ON t.id = v.technician_id
+         WHERE v.address_id = $1 AND v.status <> 'pending_review'
+         ORDER BY COALESCE(v.completed_at, v.updated_at, v.created_at) DESC`,
+        [addressId]
+      ),
+    ]);
+
+    const latestOpVisitId = latestOpRes.rows[0]?.id ?? null;
+    const visitIds = visitsRes.rows.map(r => r.id);
+
+    const [systemsRes, servicesRes, itemsRes] = await Promise.all([
+      latestOpVisitId
+        ? pool.query(
+            'SELECT system_number, indoor_model, outdoor_model, coil_model, refrigerant, added_by_technician FROM visit_systems WHERE visit_id = $1 ORDER BY system_number',
+            [latestOpVisitId]
+          )
+        : Promise.resolve({ rows: [] }),
+      visitIds.length > 0
+        ? pool.query(
+            `SELECT visit_id, service_name, is_finish, is_temporarily, price, system_number
+             FROM visit_services
+             WHERE visit_id = ANY($1::text[])
+             ORDER BY system_number NULLS FIRST, service_name`,
+            [visitIds]
+          )
+        : Promise.resolve({ rows: [] }),
+      visitIds.length > 0
+        ? pool.query(
+            `SELECT visit_id, category, item_name, description, quantity, price
+             FROM visit_items
+             WHERE visit_id = ANY($1::text[])
+             ORDER BY category, item_name`,
+            [visitIds]
+          )
+        : Promise.resolve({ rows: [] }),
+    ]);
+
+    const servicesByVisit = new Map();
+    for (const s of servicesRes.rows) {
+      if (!servicesByVisit.has(s.visit_id)) servicesByVisit.set(s.visit_id, []);
+      servicesByVisit.get(s.visit_id).push({
+        serviceName: s.service_name,
+        isFinish: s.is_finish,
+        isTemporarily: s.is_temporarily,
+        price: s.price,
+        systemNumber: s.system_number,
+      });
+    }
+    const itemsByVisit = new Map();
+    for (const i of itemsRes.rows) {
+      if (!itemsByVisit.has(i.visit_id)) itemsByVisit.set(i.visit_id, []);
+      itemsByVisit.get(i.visit_id).push({
+        category: i.category,
+        itemName: i.item_name,
+        description: i.description,
+        quantity: i.quantity,
+        price: i.price,
+      });
+    }
+
+    res.json({
+      address: {
+        id: addr.id,
+        street: addr.street,
+        city: addr.city,
+        state: addr.state,
+        zip: addr.zip,
+        subdivision: addr.subdivision,
+        builder: addr.builder,
+      },
+      systems: systemsRes.rows.map((s) => ({
+        systemNumber: s.system_number,
+        indoorModel: s.indoor_model,
+        outdoorModel: s.outdoor_model,
+        coilModel: s.coil_model,
+        refrigerant: s.refrigerant,
+        addedByTechnician: s.added_by_technician,
+      })),
+      weighInData: weighInRes.rows.map((w) => ({
+        id: w.id,
+        addressId: w.address_id,
+        systemNumber: w.system_number,
+        linesetLength: w.lineset_length,
+        factoryChargeOz: w.factory_charge_oz,
+        factoryLineConfig: w.factory_line_config,
+        approxAdjustOz: w.approx_adjust_oz,
+        adjustedOz: w.adjusted_oz,
+        fanSpeedCfm: w.fan_speed_cfm,
+        liquidLineTemp: w.liquid_line_temp,
+        suctionLineTemp: w.suction_line_temp,
+        condenserSatTemp: w.condenser_sat_temp,
+        subcoolingValue: w.subcooling_value,
+        oemSubcoolingGoal: w.oem_subcooling_goal,
+        subcoolingDeviation: w.subcooling_deviation,
+        manufacturer: w.manufacturer,
+        factoryLengthFt: w.factory_length_ft,
+        liquidOd: w.liquid_od,
+        suctionOd: w.suction_od,
+        ozPerFt: w.oz_per_ft,
+        refrigerant: w.refrigerant,
+        factoryChargeSource: w.factory_charge_source,
+      })),
+      photos: photosRes.rows.map((p) => ({
+        id: p.id,
+        visitId: p.visit_id,
+        slug: p.slug,
+        tag: p.tag,
+        label: p.label,
+        category: p.category,
+        systemNumber: p.system_number,
+        storedAt: p.stored_at,
+      })),
+      visits: visitsRes.rows.map((r) => ({
+        id: r.id,
+        orderNumber: r.order_number,
+        status: r.status,
+        completedAt: r.completed_at,
+        createdAt: r.created_at,
+        totalPrice: r.total_price,
+        technicianId: r.technician_id,
+        technicianName: r.technician_name,
+        services: servicesByVisit.get(r.id) ?? [],
+        items: itemsByVisit.get(r.id) ?? [],
+        notes: r.notes ?? null,
+      })),
+    });
   } catch (err) {
     next(err);
   }

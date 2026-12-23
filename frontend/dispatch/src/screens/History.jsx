@@ -1,6 +1,14 @@
 /**
- * src/screens/History.jsx
- * F6 — Completed visit history with checklist and edit log context.
+ * Dispatch History & Property Address Hub Screen
+ *
+ * Role: Renders the Dispatch History feed, VisitDetail audit view, and the
+ * read-only Property / Address Hub (`AddressHub`) showing live house state
+ * (metadata, latest operational equipment, live Weigh-In, latest SCALE/FAN
+ * photos) alongside the property's chronological visit timeline.
+ *
+ * Guardrails: Read-only inspection view — edits to finalized visits must still
+ * route through Corrections (`onCorrectReport`). Reuses Dispatch's `.vd-*`
+ * styles and helpers without introducing nested routing or polling.
  */
 
 import { useState, useEffect } from 'react'
@@ -28,6 +36,7 @@ export default function History ({ onCorrectReport }) {
   const [visits, setVisits]       = useState([])
   const [loading, setLoading]     = useState(true)
   const [selected, setSelected]   = useState(null)   // full visit detail
+  const [selectedAddressId, setSelectedAddressId] = useState(null) // Property / Address Hub
   const [editLog, setEditLog]     = useState([])
   const [filters, setFilters]     = useState({ dateFrom: '', dateTo: '', technician: '', builder: '' })
   const [propertyHistory, setPropertyHistory] = useState([])
@@ -51,14 +60,22 @@ export default function History ({ onCorrectReport }) {
     }
   }
 
+  function openAddressHub (addressId) {
+    if (!addressId) return
+    setSelected(null)
+    setSelectedAddressId(addressId)
+  }
+
   async function openVisit (visit) {
     setPropertyHistory([])
+    setSelectedAddressId(null)
     try {
+      const addrId = visit.addressId ?? visit.propertyId ?? null
       const [detail, log, report, propHist] = await Promise.all([
         api.get(`/visits/${visit.id}`),
         api.get(`/dispatch/visits/${visit.id}/edit-log`),
         api.get(`/visits/${visit.id}/download`),
-        visit.addressId ? api.get(`/dispatch/history/address/${visit.addressId}`) : Promise.resolve([]),
+        addrId ? api.get(`/dispatch/history/address/${addrId}`) : Promise.resolve([]),
       ])
       const merged = { ...detail, weighInData: report?.weighInData ?? [], priceDiscrepancies: report?.priceDiscrepancies ?? [], weighInWarnings: report?.weighInWarnings ?? [], weighInDiscrepancies: report?.weighInDiscrepancies ?? [] }
       setSelected(merged)
@@ -69,6 +86,16 @@ export default function History ({ onCorrectReport }) {
     }
   }
 
+  if (selectedAddressId) {
+    return (
+      <AddressHub
+        addressId={selectedAddressId}
+        onBack={() => setSelectedAddressId(null)}
+        onOpenVisit={openVisit}
+      />
+    )
+  }
+
   if (selected) {
     return (
       <VisitDetail
@@ -76,6 +103,7 @@ export default function History ({ onCorrectReport }) {
         editLog={editLog}
         propertyHistory={propertyHistory}
         onBack={() => setSelected(null)}
+        onOpenAddress={openAddressHub}
         onCorrectReport={onCorrectReport}
       />
     )
@@ -116,7 +144,13 @@ export default function History ({ onCorrectReport }) {
                 {visits.map(v => (
                   <tr key={v.id}>
                     <td className="num">{v.orderNumber ?? '—'}</td>
-                    <td style={styles.addr}>{v.address?.street ?? '—'}</td>
+                    <td style={styles.addr}>
+                      {v.addressId ? (
+                        <button type="button" style={styles.addrLink} onClick={() => openAddressHub(v.addressId)}>
+                          {v.address?.street ?? '—'}
+                        </button>
+                      ) : (v.address?.street ?? '—')}
+                    </td>
                     <td className="num" style={styles.nowrap}>{formatDate(v.completedAt)}</td>
                     <td>{v.technicianName ?? '—'}</td>
                     <td>{v.workType ?? '—'}</td>
@@ -235,7 +269,7 @@ function discrepancyValue (value) {
   return value ?? '—'
 }
 
-function VisitDetail ({ visit, editLog, propertyHistory, onBack, onCorrectReport }) {
+function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenAddress, onCorrectReport }) {
   const FIELDS = [
     { label: 'Address',        value: visit.address?.street },
     { label: 'Order #',        value: visit.orderNumber },
@@ -255,6 +289,9 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onCorrectReport
       <div style={styles.detailHeader}>
         <button type="button" className="vd-key sm" onClick={onBack}>← History</button>
         <h2 className="vd-unit-name" style={styles.detailTitle}>{visit.address?.street ?? 'Visit'}</h2>
+        {visit.propertyId && (
+          <button type="button" className="vd-key sm" onClick={() => onOpenAddress?.(visit.propertyId)}>Property Hub</button>
+        )}
         <button type="button" className="vd-key sm dark" onClick={() => onCorrectReport?.(visit.id)}>Correct Report</button>
         {visit.has_price_anomaly && <span className="vd-badge hatch">⚠ Price outside catalog range</span>}
         {(visit.priceDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">⚠ Device prices differ from catalog</span>}
@@ -429,7 +466,12 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onCorrectReport
             <table className="vd-table">
               <tbody>
                 {propertyHistory.map(v => (
-                  <tr key={v.id}>
+                  <tr
+                    key={v.id}
+                    style={visit.propertyId ? styles.clickRow : undefined}
+                    onClick={() => visit.propertyId && onOpenAddress?.(visit.propertyId)}
+                    title={visit.propertyId ? 'Open Property Hub' : undefined}
+                  >
                     <td className="num" style={styles.nowrap}>{formatDate(v.completedAt ?? v.createdAt)}</td>
                     <td>{v.technicianName ?? '—'}</td>
                     <td><span className="vd-badge">{v.status}</span></td>
@@ -466,6 +508,187 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onCorrectReport
   )
 }
 
+function AddressHub ({ addressId, onBack, onOpenVisit }) {
+  const [hub, setHub] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    api.get(`/dispatch/addresses/${addressId}/hub`)
+      .then(data => { if (active) setHub(data) })
+      .catch(err => { if (active) setError(err?.message ?? 'Could not load property hub.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [addressId])
+
+  if (loading) {
+    return (
+      <div style={styles.page}>
+        <div style={styles.detailHeader}>
+          <button type="button" className="vd-key sm" onClick={onBack}>← Back</button>
+          <h2 className="vd-unit-name" style={styles.detailTitle}>Property Hub</h2>
+        </div>
+        <p className="vd-hint">Loading…</p>
+      </div>
+    )
+  }
+
+  if (error || !hub) {
+    return (
+      <div style={styles.page}>
+        <div style={styles.detailHeader}>
+          <button type="button" className="vd-key sm" onClick={onBack}>← Back</button>
+          <h2 className="vd-unit-name" style={styles.detailTitle}>Property Hub</h2>
+        </div>
+        <p className="vd-hint">{error || 'Property not found.'}</p>
+      </div>
+    )
+  }
+
+  const { address, systems = [], weighInData = [], photos = [], visits = [] } = hub
+  const cityStateZip = [[address.city, address.state].filter(Boolean).join(', '), address.zip].filter(Boolean).join(' ')
+
+  return (
+    <div style={styles.page}>
+      <div style={styles.detailHeader}>
+        <button type="button" className="vd-key sm" onClick={onBack}>← Back</button>
+        <h2 className="vd-unit-name" style={styles.detailTitle}>{address.street ?? 'Property'}</h2>
+        <div className="vd-readout inline" style={styles.count}>
+          <span className="num">{String(visits.length).padStart(2, '0')}</span><span className="cap">visits</span>
+        </div>
+      </div>
+
+      <div className="vd-detail-cols">
+        {/* Left — live house state */}
+        <div className="vd-unit" style={styles.detailCol}>
+          <div className="vd-unit-head"><span className="vd-unit-id">HUB</span><span className="vd-unit-name">Live house state</span><span className="vd-unit-note">{address.builder ?? ''}</span></div>
+          <div className="vd-knurl" />
+          <div className="vd-unit-body" style={styles.scroll}>
+            <section className="vd-section">
+              <h4 className="vd-sub">Property</h4>
+              <dl className="vd-kv">
+                <div style={{ display: 'contents' }}><dt>Street</dt><dd>{address.street || '—'}</dd></div>
+                <div style={{ display: 'contents' }}><dt>City / State / ZIP</dt><dd>{cityStateZip || '—'}</dd></div>
+                <div style={{ display: 'contents' }}><dt>Subdivision</dt><dd>{address.subdivision || '—'}</dd></div>
+                <div style={{ display: 'contents' }}><dt>Builder</dt><dd>{address.builder || '—'}</dd></div>
+              </dl>
+            </section>
+
+            <section className="vd-section">
+              <h4 className="vd-sub">Latest operational equipment</h4>
+              {systems.length === 0 ? (
+                <p className="vd-hint">No operational equipment recorded yet.</p>
+              ) : (
+                <div className="vd-cols-2">
+                  {systems.map(system => (
+                    <div key={system.systemNumber} className="vd-readout">
+                      <div className="vd-stencil">System {system.systemNumber}{system.addedByTechnician && <span className="vd-badge" style={{ marginLeft: '8px' }}>Added by tech</span>}</div>
+                      <div className="vd-data" style={styles.model}>{system.indoorModel ?? '—'}</div>
+                      <div className="vd-data" style={styles.model}>{system.outdoorModel ?? '—'}</div>
+                      {system.coilModel && <div className="vd-data" style={styles.model}>{system.coilModel}</div>}
+                      <div className="cap">indoor · outdoor{system.coilModel ? ' · coil' : ''}{system.refrigerant ? ` · ${system.refrigerant}` : ''}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="vd-section">
+              <h4 className="vd-sub">Live Weigh-In</h4>
+              {weighInData.length === 0 ? (
+                <p className="vd-hint">No Weigh-In data recorded.</p>
+              ) : (
+                weighInData.map(w => <WeighInSection key={w.systemNumber} data={w} />)
+              )}
+            </section>
+
+            <section className="vd-section">
+              <h4 className="vd-sub">Latest SCALE / FAN photos</h4>
+              {photos.length === 0 ? (
+                <p className="vd-hint">No SCALE or FAN photos recorded.</p>
+              ) : (
+                <div style={styles.photos}>
+                  {photos.map(p => (
+                    <figure key={p.id} className="vd-photo">
+                      {p.storedAt
+                        ? <a href={`/api/visits/${p.visitId}/photos/${p.id}?app=dispatch`} target="_blank" rel="noreferrer">
+                            <img src={`/api/visits/${p.visitId}/photos/${p.id}?app=dispatch`} alt={p.slug} />
+                          </a>
+                        : <div className="pending">Upload pending</div>}
+                      <figcaption>
+                        {p.label || p.tag || p.category || 'Evidence'}{p.systemNumber ? ` · System ${p.systemNumber}` : ''}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+
+        {/* Right — chronological visit timeline */}
+        <div className="vd-unit" style={styles.detailCol}>
+          <div className="vd-unit-head"><span className="vd-unit-id">LOG</span><span className="vd-unit-name">Visit timeline</span><span className="vd-unit-note">Newest first</span></div>
+          <div className="vd-knurl" />
+          <div className="vd-unit-body" style={styles.scroll}>
+            {visits.length === 0 ? (
+              <p className="vd-hint">No released visits recorded for this property.</p>
+            ) : (
+              <table className="vd-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Technician</th>
+                    <th>Summary</th>
+                    <th style={styles.right}>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visits.map(v => {
+                    const svcText = (v.services ?? []).map(s => {
+                      const mods = [s.isFinish && s.serviceName !== 'Finish' ? 'Finish' : null, s.isTemporarily ? 'Temp' : null].filter(Boolean)
+                      const label = mods.length ? `${s.serviceName} (${mods.join(', ')})` : s.serviceName
+                      return s.systemNumber != null ? `Sys ${s.systemNumber}: ${label}` : label
+                    }).join(', ')
+                    const itemText = (v.items ?? []).map(i => {
+                      const name = (i.itemName === 'Other' || i.itemName === 'Other Fix') && i.description ? `${i.itemName}: ${i.description}` : i.itemName
+                      return i.quantity > 1 ? `${name} ×${i.quantity}` : name
+                    }).join(', ')
+                    const noteText = typeof v.notes === 'string' ? v.notes.trim() : ''
+                    return (
+                      <tr
+                        key={v.id}
+                        style={styles.clickRow}
+                        onClick={() => onOpenVisit?.({ id: v.id, addressId: address.id })}
+                        title="Open visit details"
+                      >
+                        <td className="num" style={styles.nowrap}>{formatDate(v.completedAt ?? v.createdAt)}</td>
+                        <td><span className="vd-badge">{v.status}</span></td>
+                        <td>{v.technicianName ?? '—'}</td>
+                        <td>
+                          {svcText && <div style={styles.hubLine}>{svcText}</div>}
+                          {itemText && <div style={styles.hubSub}>{itemText}</div>}
+                          {noteText && <div style={styles.hubNote}>{noteText}</div>}
+                          {!svcText && !itemText && !noteText && <span className="vd-hint">—</span>}
+                        </td>
+                        <td className="num" style={styles.right}>{formatPrice(v.totalPrice)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function formatDate (iso) {
   if (!iso) return '—'
   try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }
@@ -482,6 +705,11 @@ const styles = {
   count:       { marginLeft: 'auto' },
   tableScroll: { overflowX: 'auto' },
   addr:        { fontWeight: 600 },
+  addrLink:    { background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '2px', cursor: 'pointer', textAlign: 'left' },
+  clickRow:    { cursor: 'pointer' },
+  hubLine:     { fontWeight: 600, fontSize: '12px' },
+  hubSub:      { fontSize: '11px', opacity: 0.85, marginTop: '2px' },
+  hubNote:     { fontSize: '11px', fontStyle: 'italic', opacity: 0.8, marginTop: '3px', whiteSpace: 'pre-wrap' },
   nowrap:      { whiteSpace: 'nowrap' },
   right:       { textAlign: 'right', whiteSpace: 'nowrap' },
   acts:        { textAlign: 'right', whiteSpace: 'nowrap' },
