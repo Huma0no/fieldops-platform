@@ -80,7 +80,7 @@ export default function History ({ onCorrectReport }) {
       const merged = { ...detail, weighInData: report?.weighInData ?? [], priceDiscrepancies: report?.priceDiscrepancies ?? [], weighInWarnings: report?.weighInWarnings ?? [], weighInDiscrepancies: report?.weighInDiscrepancies ?? [] }
       setSelected(merged)
       setEditLog(log ?? [])
-      setPropertyHistory((propHist ?? []).filter(v => v.id !== visit.id))
+      setPropertyHistory(propHist ?? [])
     } catch (err) {
       console.error('visit load failed:', err)
     }
@@ -103,6 +103,7 @@ export default function History ({ onCorrectReport }) {
         editLog={editLog}
         propertyHistory={propertyHistory}
         onBack={() => setSelected(null)}
+        onOpenVisit={openVisit}
         onOpenAddress={openAddressHub}
         onCorrectReport={onCorrectReport}
       />
@@ -269,7 +270,7 @@ function discrepancyValue (value) {
   return value ?? '—'
 }
 
-function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenAddress, onCorrectReport }) {
+function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, onOpenAddress, onCorrectReport }) {
   const FIELDS = [
     { label: 'Address',        value: visit.address?.street },
     { label: 'Order #',        value: visit.orderNumber },
@@ -465,19 +466,22 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenAddress, 
             <h4 className="vd-sub">Property history</h4>
             <table className="vd-table">
               <tbody>
-                {propertyHistory.map(v => (
-                  <tr
-                    key={v.id}
-                    style={visit.propertyId ? styles.clickRow : undefined}
-                    onClick={() => visit.propertyId && onOpenAddress?.(visit.propertyId)}
-                    title={visit.propertyId ? 'Open Property Hub' : undefined}
-                  >
-                    <td className="num" style={styles.nowrap}>{formatDate(v.completedAt ?? v.createdAt)}</td>
-                    <td>{v.technicianName ?? '—'}</td>
-                    <td><span className="vd-badge">{v.status}</span></td>
-                    <td className="num" style={styles.right}>{v.totalPrice != null ? `$${Number(v.totalPrice).toFixed(2)}` : '—'}</td>
-                  </tr>
-                ))}
+                {propertyHistory.map(v => {
+                  const isCurrent = v.id === visit.id
+                  return (
+                    <tr
+                      key={v.id}
+                      style={isCurrent ? styles.currentRow : styles.clickRow}
+                      onClick={() => { if (!isCurrent) onOpenVisit?.({ id: v.id, addressId: visit.propertyId }) }}
+                      title={isCurrent ? 'Currently open visit' : 'Open visit details'}
+                    >
+                      <td className="num" style={styles.nowrap}>{formatDate(v.completedAt ?? v.createdAt)}</td>
+                      <td>{v.technicianName ?? '—'}</td>
+                      <td><span className="vd-badge">{v.status}</span></td>
+                      <td className="num" style={styles.right}>{v.totalPrice != null ? `$${Number(v.totalPrice).toFixed(2)}` : '—'}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </section>}
@@ -707,6 +711,7 @@ const styles = {
   addr:        { fontWeight: 600 },
   addrLink:    { background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '2px', cursor: 'pointer', textAlign: 'left' },
   clickRow:    { cursor: 'pointer' },
+  currentRow:  { background: 'var(--vd-well, rgba(0,0,0,0.06))', fontWeight: 700 },
   hubLine:     { fontWeight: 600, fontSize: '12px' },
   hubSub:      { fontSize: '11px', opacity: 0.85, marginTop: '2px' },
   hubNote:     { fontSize: '11px', fontStyle: 'italic', opacity: 0.8, marginTop: '3px', whiteSpace: 'pre-wrap' },
