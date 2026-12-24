@@ -4,16 +4,20 @@
  * Role: Renders the Dispatch History feed, VisitDetail audit view, and the
  * read-only Property / Address Hub (`AddressHub`) showing live house state
  * (metadata, latest operational equipment, live Weigh-In, latest SCALE/FAN
- * photos) alongside the property's chronological visit timeline.
+ * photos) alongside the property's chronological visit timeline. Also exposes
+ * read-only `Company Form` prefilled Google Form links in both `VisitDetail`
+ * and `AddressHub`.
  *
  * Guardrails: Read-only inspection view — edits to finalized visits must still
  * route through Corrections (`onCorrectReport`). Reuses Dispatch's `.vd-*`
- * styles and helpers without introducing nested routing or polling.
+ * styles and the shared `companyFormLinks` builder without introducing nested
+ * routing, backend changes, or polling.
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { api } from '@shared/api.js'
 import { formatMoney } from '@shared/money.mjs'
+import { companyFormLinks } from '../../../shared/company-form.mjs'
 
 const CHECKLIST_ITEMS = [
   ['pdrain_ecoil', 'P-drain [eCoil]'],
@@ -270,6 +274,71 @@ function discrepancyValue (value) {
   return value ?? '—'
 }
 
+function CompanyFormButton ({ report }) {
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef(null)
+  const links = companyFormLinks(report)
+
+  useEffect(() => {
+    if (!open) return
+    function onDocClick (e) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false)
+    }
+    function onKeyDown (e) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  if (links.length === 0) return null
+
+  function openLink (url) {
+    window.open(url, '_blank', 'noopener,noreferrer')
+    setOpen(false)
+  }
+
+  return (
+    <div ref={wrapRef} style={styles.cfWrap}>
+      <button
+        type="button"
+        className="vd-key sm"
+        aria-expanded={links.length > 1 ? open : undefined}
+        onClick={() => {
+          if (links.length === 1) openLink(links[0].url)
+          else setOpen(prev => !prev)
+        }}
+      >
+        Company Form{links.length > 1 ? ' ▾' : ''}
+      </button>
+      {open && links.length > 1 && (
+        <div style={styles.cfMenu} role="menu">
+          {links.map(link => (
+            <button
+              key={link.systemNumber}
+              type="button"
+              role="menuitem"
+              style={styles.cfItem}
+              onClick={() => openLink(link.url)}
+            >
+              <span>System {link.systemNumber}</span>
+              {link.missing.length > 0 && (
+                <span className="vd-hint" style={styles.cfMissing}>
+                  Missing: {link.missing.join(', ')}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, onOpenAddress, onCorrectReport }) {
   const FIELDS = [
     { label: 'Address',        value: visit.address?.street },
@@ -293,6 +362,7 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, on
         {visit.propertyId && (
           <button type="button" className="vd-key sm" onClick={() => onOpenAddress?.(visit.propertyId)}>Property Hub</button>
         )}
+        <CompanyFormButton report={visit} />
         <button type="button" className="vd-key sm dark" onClick={() => onCorrectReport?.(visit.id)}>Correct Report</button>
         {visit.has_price_anomaly && <span className="vd-badge hatch">⚠ Price outside catalog range</span>}
         {(visit.priceDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">⚠ Device prices differ from catalog</span>}
@@ -560,6 +630,7 @@ function AddressHub ({ addressId, onBack, onOpenVisit }) {
       <div style={styles.detailHeader}>
         <button type="button" className="vd-key sm" onClick={onBack}>← Back</button>
         <h2 className="vd-unit-name" style={styles.detailTitle}>{address.street ?? 'Property'}</h2>
+        <CompanyFormButton report={{ address, systems, weighInData }} />
         <div className="vd-readout inline" style={styles.count}>
           <span className="num">{String(visits.length).padStart(2, '0')}</span><span className="cap">visits</span>
         </div>
@@ -727,4 +798,8 @@ const styles = {
   model:        { fontSize: '14px', marginTop: '6px' },
   photos:       { display: 'flex', flexWrap: 'wrap', gap: '12px' },
   logMeta:      { fontSize: '11px', marginBottom: '2px' },
+  cfWrap:       { position: 'relative', display: 'inline-block' },
+  cfMenu:       { position: 'absolute', top: 'calc(100% + 4px)', left: 0, minWidth: '180px', zIndex: 20, background: 'var(--vd-panel, #fff)', border: '1px solid var(--vd-ink)', display: 'flex', flexDirection: 'column' },
+  cfItem:       { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', padding: '7px 10px', border: 'none', borderBottom: '1px solid var(--vd-line)', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: '12px', textAlign: 'left', cursor: 'pointer' },
+  cfMissing:    { fontSize: '10px', lineHeight: 1.25 },
 }

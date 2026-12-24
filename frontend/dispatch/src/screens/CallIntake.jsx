@@ -4,16 +4,16 @@
  * Role: Drives PDF route-sheet upload/review (`PdfFlow` / `PdfReviewStage`) and
  * manual call creation (`ManualFlow`) before releasing visits to the Lobby.
  *
- * Guardrails: Uses backend `/api/addresses/search` and `confirm` /
- * `resolve-comparison` endpoints as the source of truth (never duplicates
- * street suffix maps locally). In PDF review, existing-address matches render
- * inline with `Add Visit` / `Create New` actions; `ManualFlow` and
- * `AddressModal.jsx` stay untouched.
+ * Guardrails: Uses backend `/api/addresses/search`, `confirm`,
+ * `resolve-comparison`, and `GET /api/dispatch/addresses/:addressId/hub` as
+ * sources of truth (never duplicates street suffix maps locally). Both PDF
+ * review and `ManualFlow` render existing-address matches inline with
+ * `Add Visit` / `Create New` actions; `ManualFlow` also shows read-only,
+ * price-free History Accordion Chips. `AddressModal.jsx` is kept untouched.
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { api } from '@shared/api.js'
-import AddressModal from '../components/AddressModal.jsx'
 import { emptySystem, notInCatalog, reviewSystems } from '../lib/review-systems.mjs'
 import { confirmErrorText } from '../lib/confirm-error.mjs'
 import { hasOther, intakeAccessories, otherNameError } from '../lib/intake-other.mjs'
@@ -774,13 +774,106 @@ function PdfDoneStage({ batch, onRelease, releasing, result }) {
 
 // ── Manual flow ────────────────────────────────────────────
 
+function formatHistoryDate(iso) {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })
+  } catch {
+    return '—'
+  }
+}
+
+function historyEntryLabel(entry) {
+  if (typeof entry === 'string') return entry
+  return entry?.label || entry?.name || entry?.key || ''
+}
+
+function isMutedHistoryEntry(visit) {
+  const status = String(visit?.status || '').toLowerCase()
+  if (status === 'cancelled' || status === 'cancel') return true
+  const labels = (visit?.services || []).map(historyEntryLabel).map(l => l.toLowerCase())
+  if (labels.length > 0 && labels.every(l => l.includes('drive run') || l === 'cancel' || l === 'cancelled')) return true
+  return false
+}
+
+function HistoryAccordion({ visits }) {
+  const [openId, setOpenId]   = useState(null)
+  const [showAll, setShowAll] = useState(false)
+
+  useEffect(() => {
+    setOpenId(null)
+    setShowAll(false)
+  }, [visits])
+
+  if (!visits || visits.length === 0) return null
+
+  const visible = showAll ? visits : visits.slice(0, 2)
+  const hiddenCount = visits.length - 2
+  const openVisit = openId ? visits.find(v => v.id === openId) : null
+
+  return (
+    <div style={m.histWrap} aria-label="Address history">
+      <div style={m.histRow}>
+        {visible.map(v => {
+          const muted = isMutedHistoryEntry(v)
+          const active = openId === v.id
+          return (
+            <button
+              key={v.id}
+              type="button"
+              className={`vd-key sm${active ? ' dark' : ''}`}
+              style={{ ...m.histChip, ...(muted && !active ? m.histChipMuted : null) }}
+              aria-expanded={active}
+              onClick={() => setOpenId(prev => (prev === v.id ? null : v.id))}
+            >
+              {formatHistoryDate(v.completedAt || v.createdAt)}
+            </button>
+          )
+        })}
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            className="vd-key sm"
+            style={m.histToggle}
+            onClick={() => setShowAll(prev => !prev)}
+          >
+            {showAll ? 'Show less' : `+${hiddenCount} more`}
+          </button>
+        )}
+      </div>
+      {openVisit && (
+        <div style={m.histDetail}>
+          <div style={m.histSubChips}>
+            {(openVisit.services || []).map((svc, idx) => {
+              const label = historyEntryLabel(svc)
+              return label ? <span key={`s-${idx}`} className="vd-chip" style={m.histSubChip}>{label}</span> : null
+            })}
+            {(openVisit.items || []).map((item, idx) => {
+              const label = historyEntryLabel(item)
+              return label ? <span key={`i-${idx}`} className="vd-chip" style={m.histSubChip}>{label}</span> : null
+            })}
+            {(openVisit.services || []).length === 0 && (openVisit.items || []).length === 0 && !openVisit.notes && (
+              <span className="vd-hint" style={s.flush}>No recorded items.</span>
+            )}
+          </div>
+          {openVisit.notes && (
+            <p className="vd-hint" style={m.histNotes}>{openVisit.notes}</p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ManualFlow({ resume }) {
   const [session, setSession]           = useState(emptySession)
   const [draft, setDraft]               = useState(loadStoredDraft)
   const [suggestions, setSuggestions]   = useState([])
   const [showSuggest, setShowSuggest]   = useState(false)
   const [detailsOpen, setDetailsOpen]   = useState(false)
-  const [nearMatch, setNearMatch]       = useState(null)
+  const [matchedAddress, setMatchedAddress] = useState(null)
+  const [pendingMatch, setPendingMatch]     = useState(null)
+  const [addressHistory, setAddressHistory] = useState([])
   const [saving, setSaving]             = useState(false)
   const [confirmError, setConfirmError] = useState('')
   const [releasing, setReleasing]       = useState(false)
@@ -802,6 +895,25 @@ function ManualFlow({ resume }) {
     if (resume) setSession({ batchId: resume.batchId, confirmedCalls: resume.confirmedCalls })
   }, [resume])
 
+  // Load read-only visit history for the matched address (newest-first, prices ignored).
+  useEffect(() => {
+    const addressId = matchedAddress?.id
+    if (!addressId) {
+      setAddressHistory([])
+      return
+    }
+    let active = true
+    api.get(`/dispatch/addresses/${addressId}/hub`)
+      .then(data => {
+        if (!active) return
+        setAddressHistory(Array.isArray(data?.visits) ? data.visits : [])
+      })
+      .catch(() => {
+        if (active) setAddressHistory([])
+      })
+    return () => { active = false }
+  }, [matchedAddress?.id])
+
   function setDraftField(key, val) {
     setDraft(d => ({ ...d, [key]: val }))
   }
@@ -822,16 +934,42 @@ function ManualFlow({ resume }) {
     setDraft(d => ({ ...d, systems: d.systems.filter((_, idx) => idx !== i) }))
   }
 
+  function clearMatchedAddress() {
+    setMatchedAddress(null)
+    setPendingMatch(null)
+    setAddressHistory([])
+  }
+
   function handleAddressInput(val) {
     setDraftField('address', val)
+    const trimmed = val.trim()
+    if (matchedAddress && matchedAddress.street?.trim().toUpperCase() !== trimmed.toUpperCase()) {
+      clearMatchedAddress()
+    }
     clearTimeout(searchTimer.current)
-    if (val.length < 3) { setSuggestions([]); setShowSuggest(false); return }
+    if (trimmed.length < 3) {
+      setSuggestions([])
+      setShowSuggest(false)
+      clearMatchedAddress()
+      return
+    }
     searchTimer.current = setTimeout(async () => {
       try {
-        const results = await api.get(`/addresses/search?q=${encodeURIComponent(val)}`)
-        setSuggestions(results)
-        setShowSuggest(results.length > 0)
-      } catch { setSuggestions([]) }
+        const results = await api.get(`/addresses/search?q=${encodeURIComponent(trimmed)}`)
+        const list = Array.isArray(results) ? results : []
+        setSuggestions(list)
+        setShowSuggest(list.length > 0)
+        const exact = list.find(r => r.street?.trim().toUpperCase() === trimmed.toUpperCase())
+        if (exact) {
+          setMatchedAddress(exact)
+          setPendingMatch(null)
+        } else {
+          clearMatchedAddress()
+        }
+      } catch {
+        setSuggestions([])
+        clearMatchedAddress()
+      }
     }, 300)
   }
 
@@ -844,22 +982,30 @@ function ManualFlow({ resume }) {
 
   function resetDraft() {
     closeSuggestions()
+    clearMatchedAddress()
     setDraft(emptyDraft())
     setConfirmError('')
   }
 
   function selectSuggestion(sug) {
+    clearTimeout(searchTimer.current)
     setDraft(d => ({
       ...d,
       address:     sug.street,
       subdivision: sug.subdivision || d.subdivision,
       builder:     sug.builder     || d.builder,
     }))
+    setMatchedAddress(sug)
+    setPendingMatch(null)
     setSuggestions([])
     setShowSuggest(false)
   }
 
   async function handleConfirm() {
+    if (matchedAddress) {
+      await handleResolve('merge_keep_existing')
+      return
+    }
     if (!draft.address.trim()) { addressRef.current?.focus(); return }
     const missingName = otherNameError(draft.accessories, draft.otherName)
     if (missingName) { setConfirmError(confirmErrorText({ message: missingName })); return }
@@ -872,7 +1018,8 @@ function ManualFlow({ resume }) {
 
       if (result.comparisonRequired) {
         if (!session.batchId) setSession(sess => ({ ...sess, batchId: result.batchId }))
-        setNearMatch({ batchId: result.batchId, existingAddress: result.existingAddress, body })
+        setMatchedAddress(result.existingAddress)
+        setPendingMatch({ batchId: result.batchId, body })
         return
       }
 
@@ -888,20 +1035,27 @@ function ManualFlow({ resume }) {
   }
 
   async function handleResolve(action) {
-    const { batchId, existingAddress, body } = nearMatch
-    setNearMatch(null)
+    if (!matchedAddress) return
+    const missingName = otherNameError(draft.accessories, draft.otherName)
+    if (missingName) { setConfirmError(confirmErrorText({ message: missingName })); return }
+    const body = pendingMatch?.body ?? buildBody(draft, session.batchId)
+    const batchId = pendingMatch?.batchId ?? session.batchId
+    setSaving(true)
+    setConfirmError('')
     try {
-      const result = await api.post(`/addresses/${existingAddress.id}/resolve-comparison`, {
+      const result = await api.post(`/addresses/${matchedAddress.id}/resolve-comparison`, {
         action,
         incomingData: { address: body.address, city: body.city, state: body.state, zip: body.zip, subdivision: body.subdivision, builder: body.builder },
         pendingVisitData: body,
       })
       const call = { visitId: result.visitId, street: body.address, subdivision: body.subdivision || '' }
-      setSession(sess => ({ batchId, confirmedCalls: [...sess.confirmedCalls, call] }))
+      setSession(sess => ({ batchId: result.batchId ?? batchId ?? sess.batchId, confirmedCalls: [...sess.confirmedCalls, call] }))
       resetDraft()
     } catch (err) {
       console.error('resolve-comparison failed:', err)
       setConfirmError(confirmErrorText(err))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -1018,6 +1172,12 @@ function ManualFlow({ resume }) {
         {/* Address */}
         <div className="vd-select" style={{ marginBottom: 14 }}>
           <label className="vd-label">Address *</label>
+          {matchedAddress && (
+            <p style={s.existingAddrNotice} role="status">
+              EXISTING ADDRESS FOUND: {matchedAddress.street}{matchedAddress.subdivision ? ` (${matchedAddress.subdivision})` : ''}
+            </p>
+          )}
+          <HistoryAccordion visits={addressHistory} />
           <input
             ref={addressRef}
             className="vd-input"
@@ -1154,27 +1314,23 @@ function ManualFlow({ resume }) {
         {confirmError && <p className="vd-error" role="alert">{confirmError}</p>}
         {/* Actions */}
         <div style={m.actions}>
-          <button type="button" className="vd-key off" onClick={handleDiscard}>Discard</button>
+          {matchedAddress && (
+            <button type="button" className="vd-key" style={s.createNewBtn} onClick={() => handleResolve('create_new')} disabled={saving}>
+              Create New
+            </button>
+          )}
+          <button type="button" className="vd-key off" onClick={handleDiscard} disabled={saving}>Discard</button>
           <button
             type="button"
             className="vd-key dark"
             onClick={handleConfirm}
             disabled={saving || !draft.address.trim()}
           >
-            {saving ? 'Saving…' : 'Confirm'}
+            {saving ? (matchedAddress ? 'Adding…' : 'Saving…') : (matchedAddress ? 'Add Visit' : 'Confirm')}
           </button>
         </div>
         </div>
       </div>
-
-      {nearMatch && (
-        <AddressModal
-          extracted={nearMatch.body.address}
-          existing={nearMatch.existingAddress}
-          onResolve={handleResolve}
-          onCancel={() => setNearMatch(null)}
-        />
-      )}
     </div>
   )
 }
@@ -1264,7 +1420,16 @@ const m = {
   addSystem:  { marginBottom: 18 },
   row2:       { marginBottom: 18 },
   expandLink: { marginBottom: 18 },
-  actions:    { display: 'flex', justifyContent: 'flex-end', gap: 12, paddingTop: 4 },
+  actions:    { display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, paddingTop: 4 },
+  histWrap:     { margin: '0 0 8px' },
+  histRow:      { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  histChip:     { padding: '3px 8px', fontSize: '11px' },
+  histChipMuted:{ opacity: 0.6 },
+  histToggle:   { padding: '3px 8px', fontSize: '11px' },
+  histDetail:   { marginTop: 6, padding: '8px 10px', border: '1px solid var(--vd-line)', background: 'var(--vd-well, rgba(0,0,0,0.03))' },
+  histSubChips: { display: 'flex', flexWrap: 'wrap', gap: 4 },
+  histSubChip:  { fontSize: '10px', padding: '2px 6px' },
+  histNotes:    { margin: '6px 0 0', whiteSpace: 'pre-wrap' },
 }
 
 m.selectClasses = s.selectClasses
