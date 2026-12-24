@@ -6,7 +6,8 @@
  *
  * Guardrails: Uses `normalizeStreetPrefix` for search so partial typing stays
  * intact; uses `normalizeStreet` when creating or merging addresses; never
- * duplicates suffix maps locally.
+ * duplicates suffix maps locally. Creates a manual `pdf_batches` row when
+ * `resolve-comparison` receives no `batchId` so Release to Lobby always works.
  */
 
 const express = require('express');
@@ -105,7 +106,15 @@ router.post('/:id/resolve-comparison', requireRole('owner', 'dispatcher'), async
       addressId = existingId;
     }
 
-    const batchId = pendingVisitData.batchId || null;
+    let batchId = pendingVisitData.batchId || null;
+    if (!batchId) {
+      const batchResult = await pool.query(
+        `INSERT INTO pdf_batches (id, total_calls, skipped_count, status, created_at, origin)
+         VALUES (gen_random_uuid()::text, 0, 0, 'in_review', $1, 'manual') RETURNING id`,
+        [new Date().toISOString()]
+      );
+      batchId = batchResult.rows[0].id;
+    }
 
     const thermostat = pendingVisitData.thermostat || pendingVisitData.preSpecifiedThermostat || null;
     const thermostatQty = parseInt(pendingVisitData.thermostatQty ?? pendingVisitData.preSpecifiedThermostatQty, 10) || 1;
