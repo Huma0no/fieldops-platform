@@ -1,3 +1,15 @@
+/**
+ * Dispatch Intake, Release & Batch Routes
+ *
+ * Role: Handles PDF route-sheet ingestion/confirmation, manual call creation
+ * (`POST /api/dispatch/visits/create-manual`), batch management, and release
+ * to Lobby.
+ *
+ * Guardrails: Persists `company_notes` on manual and PDF-confirmed visits via
+ * `createVisitWithSystems`; never leaks unreleased `pending_review` calls into
+ * History or Lobby.
+ */
+
 const express = require('express');
 const multer = require('multer');
 const { pool } = require('../db/pool');
@@ -258,7 +270,7 @@ router.post('/visits/create-manual', requireRole('owner', 'dispatcher'), async (
     const {
       batchId: existingBatchId,
       orderNumber, address, city, state, zip, subdivision, builder,
-      scheduledTime, workType, notes, systems, isPriority, contactName, contactPhone,
+      scheduledTime, workType, notes, companyNotes, systems, isPriority, contactName, contactPhone,
       thermostat, thermostatQty: thermostatQtyRaw, accessories: accessoriesRaw,
     } = req.body;
     const accessories = Array.isArray(accessoriesRaw) ? accessoriesRaw
@@ -307,6 +319,7 @@ router.post('/visits/create-manual', requireRole('owner', 'dispatcher'), async (
       scheduledTime,
       workType,
       notes,
+      companyNotes,
       systems,
       isPriority,
       contactName,

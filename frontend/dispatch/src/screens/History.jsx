@@ -351,6 +351,7 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, on
     { label: 'Scheduled time', value: visit.scheduledTime },
     { label: 'Completed',      value: formatDate(visit.completedAt) },
     { label: 'Status',         value: visit.status },
+    { label: 'Company notes',  value: visit.companyNotes },
     { label: 'Notes',          value: visit.notes },
   ]
 
@@ -734,6 +735,7 @@ function AddressHub ({ addressId, onBack, onOpenVisit }) {
                       return i.quantity > 1 ? `${name} ×${i.quantity}` : name
                     }).join(', ')
                     const noteText = typeof v.notes === 'string' ? v.notes.trim() : ''
+                    const companyNoteText = typeof v.companyNotes === 'string' ? v.companyNotes.trim() : ''
                     return (
                       <tr
                         key={v.id}
@@ -747,8 +749,9 @@ function AddressHub ({ addressId, onBack, onOpenVisit }) {
                         <td>
                           {svcText && <div style={styles.hubLine}>{svcText}</div>}
                           {itemText && <div style={styles.hubSub}>{itemText}</div>}
+                          {companyNoteText && <div style={styles.hubNote}>Company: {companyNoteText}</div>}
                           {noteText && <div style={styles.hubNote}>{noteText}</div>}
-                          {!svcText && !itemText && !noteText && <span className="vd-hint">—</span>}
+                          {!svcText && !itemText && !companyNoteText && !noteText && <span className="vd-hint">—</span>}
                         </td>
                         <td className="num" style={styles.right}>{formatPrice(v.totalPrice)}</td>
                       </tr>

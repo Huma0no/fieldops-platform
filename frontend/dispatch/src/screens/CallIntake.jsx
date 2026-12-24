@@ -9,7 +9,9 @@
  * sources of truth (never duplicates street suffix maps locally). Both PDF
  * review and `ManualFlow` render existing-address matches inline with
  * `Add Visit` / `Create New` actions; `ManualFlow` also shows read-only,
- * price-free History Accordion Chips. `AddressModal.jsx` is kept untouched.
+ * price-free History Accordion Chips and auto-fills empty `systems` and
+ * `companyNotes` from `/hub` without overwriting dispatcher input.
+ * `AddressModal.jsx` is kept untouched.
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react'
@@ -44,7 +46,7 @@ function emptyDraft() {
   return {
     address: '', subdivision: '', builder: '',
     systems: [{ indoorModel: '', outdoorModel: '', coilModel: '' }],
-    thermostat: '', thermostatQty: 1, accessories: '', otherName: '', otherPrice: '', notes: '',
+    thermostat: '', thermostatQty: 1, accessories: '', otherName: '', otherPrice: '', notes: '', companyNotes: '',
     scheduledTime: '', orderNumber: '', contactName: '', contactPhone: '',
     workType: '', isPriority: false,
   }
@@ -896,6 +898,7 @@ function ManualFlow({ resume }) {
   }, [resume])
 
   // Load read-only visit history for the matched address (newest-first, prices ignored).
+  // Auto-fill systems and companyNotes ONLY when the form fields are still empty.
   useEffect(() => {
     const addressId = matchedAddress?.id
     if (!addressId) {
@@ -906,7 +909,32 @@ function ManualFlow({ resume }) {
     api.get(`/dispatch/addresses/${addressId}/hub`)
       .then(data => {
         if (!active) return
-        setAddressHistory(Array.isArray(data?.visits) ? data.visits : [])
+        const visits = Array.isArray(data?.visits) ? data.visits : []
+        setAddressHistory(visits)
+
+        const hubSystems = Array.isArray(data?.systems) ? data.systems : []
+        const latestCompanyNotes = visits.find(v => !isMutedHistoryEntry(v) && typeof v.companyNotes === 'string' && v.companyNotes.trim())?.companyNotes?.trim() || ''
+
+        if (hubSystems.length > 0 || latestCompanyNotes) {
+          setDraft(d => {
+            let next = d
+            const systemsEmpty = (d.systems ?? []).every(sys => !sys.indoorModel?.trim() && !sys.outdoorModel?.trim() && !sys.coilModel?.trim())
+            if (hubSystems.length > 0 && systemsEmpty) {
+              const prefilled = [...hubSystems]
+                .sort((a, b) => (Number(a.systemNumber) || 0) - (Number(b.systemNumber) || 0))
+                .map(s => ({
+                  indoorModel: s.indoorModel ?? '',
+                  outdoorModel: s.outdoorModel ?? '',
+                  coilModel: s.coilModel ?? '',
+                }))
+              next = { ...next, systems: prefilled }
+            }
+            if (latestCompanyNotes && !String(d.companyNotes ?? '').trim()) {
+              next = { ...next, companyNotes: latestCompanyNotes }
+            }
+            return next
+          })
+        }
       })
       .catch(() => {
         if (active) setAddressHistory([])
@@ -1261,6 +1289,12 @@ function ManualFlow({ resume }) {
           </div>
         </div>
 
+        {/* Company notes */}
+        <div style={{ marginBottom: 10 }}>
+          <label className="vd-label">Company notes</label>
+          <textarea className="vd-input" style={{ resize: 'none' }} rows={2} value={draft.companyNotes ?? ''} onChange={e => setDraftField('companyNotes', e.target.value)} />
+        </div>
+
         {/* Notes */}
         <div style={{ marginBottom: 10 }}>
           <label className="vd-label">Notes</label>
@@ -1350,6 +1384,7 @@ function buildBody(draft, batchId) {
     thermostatQty: parseInt(draft.thermostatQty, 10)         || 1,
     accessories:   intakeAccessories(draft.accessories, { name: draft.otherName, price: draft.otherPrice }),
     notes:        draft.notes.trim()        || undefined,
+    companyNotes: draft.companyNotes?.trim() || undefined,
     scheduledTime: draft.scheduledTime      || undefined,
     orderNumber:  draft.orderNumber.trim()  || undefined,
     contactName:  draft.contactName.trim()  || undefined,

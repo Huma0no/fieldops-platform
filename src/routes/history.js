@@ -171,7 +171,7 @@ router.get('/addresses/:addressId/hub', requireRole('owner', 'dispatcher'), asyn
       ),
       pool.query(
         `SELECT v.id, v.order_number, v.status, v.completed_at, v.updated_at, v.created_at,
-                v.total_price, v.technician_id, v.notes,
+                v.total_price, v.technician_id, v.notes, v.company_notes,
                 t.name AS technician_name
          FROM visits v
          LEFT JOIN technicians t ON t.id = v.technician_id
@@ -298,6 +298,7 @@ router.get('/addresses/:addressId/hub', requireRole('owner', 'dispatcher'), asyn
         services: servicesByVisit.get(r.id) ?? [],
         items: itemsByVisit.get(r.id) ?? [],
         notes: r.notes ?? null,
+        companyNotes: r.company_notes ?? null,
       })),
     });
   } catch (err) {
