@@ -1,6 +1,11 @@
 /* Field Ops Design Tokens
- * Single source of truth for both PWA and Dispatch surfaces.
- * Import this file first in any stylesheet.
+ * Title: Shared Design Tokens (FieldOps PWA Soft UI & Dispatch Industrial)
+ * Role: Single source of truth for both FieldOps PWA (`--fo-*`,
+ *       `:root[data-app="fieldops"]`) and Dispatch (`--vd-*`,
+ *       `:root[data-app="dispatch"]`) surfaces.
+ * Guardrails: Keep `--fo-*` and `:root[data-app="fieldops"]` strictly scoped
+ *             to FieldOps PWA; never alter Dispatch `--vd-*` tokens when
+ *             updating the FieldOps theme.
  *
  * Five semantic color tokens:
  *   void   — deep background, base dark surface
@@ -96,63 +101,62 @@
 
 .hidden { display: none; }
 
-/* ===== FieldOps Neomorphic =====
- * Token values sourced exactly from docs/fieldops-startup-checklist.html.
+/* ===== FieldOps Neomorphic (Soft UI) =====
  * PWA-only — do not use these in Dispatch, and do not reuse the
- * unprefixed --panel/--ink/etc. names from that mockup here (collision
- * risk with the shared tokens above); everything below is --fo- prefixed.
+ * unprefixed --panel/--ink/etc. names here (collision risk with the
+ * shared tokens above); everything below is --fo- prefixed.
  */
 
 :root {
   /* Surface colors */
-  --fo-panel:    #f3f2ef;
-  --fo-panel-hi: #ffffff;
-  --fo-panel-lo: #d3d0ca;
-  --fo-well:     #f3f2ef;   /* = panel; wells read through --fo-shadow-well */
-  --fo-tile:     #faf9f7;
+  --fo-panel:    #EEF2F6;
+  --fo-panel-hi: rgba(255, 255, 255, 0.90);
+  --fo-panel-lo: rgba(174, 185, 200, 0.45);
+  --fo-well:     #E6ECF2;
+  --fo-tile:     #F4F7FA;
   --fo-paper:    #fffefb;   /* Report receipt paper */
 
   /* Ink */
-  --fo-ink:      #2b2824;
-  --fo-ink-soft: #6b665f;   /* mockup #7a746b is 4.1:1 on panel; this is 5.1:1 (WCAG AA) */
+  --fo-ink:      #1E293B;
+  --fo-ink-soft: #64748B;
 
   /* Accent / state */
-  --fo-accent:      #a85a18;   /* mockup #b5641e is 3.9:1 as text on panel; this is 4.5:1 */
-  --fo-accent-deep: #8a4a13;
-  --fo-ok:          #3d6b3f;
-  --fo-no:          #9e2b1e;
+  --fo-accent:      #FF7043;
+  --fo-accent-deep: #FF7043;
+  --fo-ok:          #2E7D32;
+  --fo-no:          #C62828;
   --fo-blue:        #2563eb;
   --fo-blue-glow:   rgba(37, 99, 235, 0.18);
-  --fo-red-glow:    rgba(158, 43, 30, 0.18);
-  --fo-scrim:       rgba(43, 40, 36, 0.45);   /* backdrop behind sheets and modals */
+  --fo-red-glow:    rgba(198, 40, 40, 0.18);
+  --fo-scrim:       rgba(30, 41, 59, 0.45);   /* backdrop behind sheets and modals */
 
   /* Border radius */
   --fo-radius:    20px;
   --fo-radius-md: 14px;
-  --fo-radius-sm: 11px;
+  --fo-radius-sm: 12px;
 
-  /* Shadows */
-  --fo-shadow-raised: -3px -3px 6px var(--fo-panel-hi), 3px 4px 8px var(--fo-panel-lo);
-  --fo-shadow-inset:  inset 3px 3px 6px var(--fo-panel-lo), inset -3px -3px 6px var(--fo-panel-hi);
-  --fo-shadow-well:   inset 4px 4px 9px var(--fo-panel-lo), inset -4px -4px 9px var(--fo-panel-hi);
-  --fo-shadow-card:   -4px -4px 8px var(--fo-panel-hi), 4px 5px 10px var(--fo-panel-lo);
-  --fo-shadow-subtle: -3px -3px 7px var(--fo-panel-hi), 4px 5px 10px var(--fo-panel-lo);
+  /* Shadows (Soft UI dual shadows) */
+  --fo-shadow-raised: -3px -3px 8px rgba(255, 255, 255, 0.85), 3px 3px 8px rgba(174, 185, 200, 0.38);
+  --fo-shadow-inset:  inset -2px -2px 5px rgba(255, 255, 255, 0.80), inset 2px 2px 5px rgba(174, 185, 200, 0.35);
+  --fo-shadow-well:   inset -4px -4px 8px rgba(255, 255, 255, 0.85), inset 4px 4px 8px rgba(174, 185, 200, 0.40);
+  --fo-shadow-card:   -6px -6px 14px rgba(255, 255, 255, 0.90), 6px 6px 14px rgba(174, 185, 200, 0.45);
+  --fo-shadow-subtle: -3px -3px 8px rgba(255, 255, 255, 0.85), 3px 3px 8px rgba(174, 185, 200, 0.38);
 
   /* Fonts */
   --fo-font-body: 'Archivo', system-ui, sans-serif;
   --fo-font-mono: 'Azeret Mono', monospace;
 }
 
-/* ── FieldOps PWA: shared semantic tokens in the Porcelain tone ──
+/* ── FieldOps PWA: shared semantic tokens in the Soft UI tone ──
  * The PWA's <html data-app="fieldops"> maps the shared (dark, Dispatch)
  * tokens onto the --fo- palette so every PWA screen draws from one source.
- * Dispatch has no data-app attribute and keeps the values above.
+ * Dispatch has no data-app="fieldops" attribute and keeps its own palette.
  */
 :root[data-app="fieldops"] {
   --surface-base: var(--fo-panel);
   --surface-1:    var(--fo-panel);
   --surface-2:    var(--fo-tile);
-  --surface-3:    var(--fo-tile);
+  --surface-3:    var(--fo-well);
 
   --text-primary:   var(--fo-ink);
   --text-secondary: var(--fo-ink);
@@ -160,25 +164,25 @@
   --text-disabled:  var(--fo-ink-soft);
 
   --color-signal: var(--fo-accent-deep);
-  --color-plasma: var(--fo-accent-deep);   /* --fo-accent text on a tint is below AA */
+  --color-plasma: var(--fo-accent-deep);
   --color-heat:   var(--fo-no);
   --color-static: var(--fo-ink-soft);
 
-  --signal-tint:   rgba(138, 74, 19, 0.10);
-  --signal-border: rgba(138, 74, 19, 0.30);
-  --plasma-tint:   rgba(168, 90, 24, 0.12);
-  --plasma-border: rgba(168, 90, 24, 0.30);
-  --heat-tint:     rgba(158, 43, 30, 0.10);
-  --heat-border:   rgba(158, 43, 30, 0.30);
+  --signal-tint:   rgba(255, 112, 67, 0.14);
+  --signal-border: rgba(255, 112, 67, 0.35);
+  --plasma-tint:   rgba(255, 112, 67, 0.14);
+  --plasma-border: rgba(255, 112, 67, 0.35);
+  --heat-tint:     rgba(198, 40, 40, 0.10);
+  --heat-border:   rgba(198, 40, 40, 0.30);
 
   --border-subtle:  var(--fo-panel-lo);
   --border-default: var(--fo-panel-lo);
   --border-strong:  var(--fo-ink-soft);
 
-  --badge-assigned:         rgba(43, 40, 36, 0.06);
+  --badge-assigned:         rgba(30, 41, 59, 0.06);
   --badge-in-progress:      rgba(37, 99, 235, 0.10);
   --badge-deferred:         var(--plasma-tint);
-  --badge-completed:        rgba(61, 107, 63, 0.12);
+  --badge-completed:        rgba(46, 125, 50, 0.12);
   --badge-text-assigned:    var(--fo-ink-soft);
   --badge-text-in-progress: #1d4ed8;   /* --fo-blue on its tint is 3.6:1; this is 5.3:1 */
   --badge-text-deferred:    var(--fo-accent-deep);
@@ -191,6 +195,51 @@
 /* Form controls take the page font instead of the browser default. */
 :where(:root[data-app="fieldops"]) :where(button, input, textarea, select) {
   font-family: inherit;
+}
+
+/* Targeted FieldOps Soft UI polish (scoped strictly to data-app="fieldops") */
+:root[data-app="fieldops"] .home-tabs {
+  background: var(--fo-well);
+  border-radius: 9999px;
+  box-shadow: var(--fo-shadow-well);
+}
+:root[data-app="fieldops"] .home-tab {
+  border-radius: 9999px;
+}
+:root[data-app="fieldops"] .home-tab--active {
+  background: var(--fo-tile);
+  color: var(--fo-accent);
+  box-shadow: var(--fo-shadow-raised);
+}
+:root[data-app="fieldops"] .ws-check-btn {
+  border-radius: 9999px;
+}
+:root[data-app="fieldops"] .ws-check-btns .ws-check-btn--active:first-child {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+:root[data-app="fieldops"] .ws-check-btns .ws-check-btn--active:last-child {
+  background: #FDECEA;
+  color: #C62828;
+}
+:root[data-app="fieldops"] .jc-hist-chip,
+:root[data-app="fieldops"] .ws-prev-badge {
+  border-radius: 9999px;
+}
+:root[data-app="fieldops"] .ws-tile--add,
+:root[data-app="fieldops"] .ws-sheet-add {
+  background: transparent;
+  border: 1.5px dashed var(--fo-accent);
+  outline: none;
+  box-shadow: none;
+  color: var(--fo-accent);
+}
+:root[data-app="fieldops"] .ws-price-bar {
+  background: var(--fo-panel);
+  border-top: 1px solid rgba(255, 255, 255, 0.6);
+}
+:root[data-app="fieldops"] .ws-price-amount {
+  color: var(--fo-accent);
 }
 
 /* ===== Dispatch: vintage industrial =====
