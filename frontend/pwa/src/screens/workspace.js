@@ -9,7 +9,8 @@
  * Guardrails: Preserves `visit._prev` across draft refreshes; preloads live
  * house state (Weigh-In, Equipment, Checklist) with `Prev` / amber `Edited`
  * cues; never pre-selects billable `Service`, `T-stat`, `Acc`, or `Fix` items
- * from `_prev` (read-only `Prev` reference only).
+ * from `_prev` (read-only `Prev` reference only). Shows the visit address once
+ * in the compact header and keeps the live total only in the bottom sticky bar.
  */
 
 import { api }        from '../../../shared/api.js'
@@ -144,12 +145,14 @@ let selectedSystem = null
 // Acc + Fix (W2): cached usage and pinned templates, and open group tiles.
 let accFix = { usage: {}, templates: { accessory: null, fix: null }, pending: {} }
 const openGroups = new Set()
+let tstatPickerOpen = false
 
 export default async function mount (appEl) {
   injectStyles()
   appEl.innerHTML = ''
   activeStep = 'service'
   selectedSystem = null
+  tstatPickerOpen = false
   openGroups.clear()
   completedSections.clear()
   clearTimeout(notesDraftTimer)
@@ -370,9 +373,6 @@ function buildActiveJobBanner () {
 
   const info = document.createElement('div')
   info.className = 'ws-active-job-info'
-  const address = document.createElement('p')
-  address.className = 'ws-active-job-address'
-  address.textContent = visit.address?.street ?? '—'
   const meta = document.createElement('p')
   meta.className = 'ws-active-job-meta'
   const systemCount = visit.systems?.length ?? 0
@@ -383,23 +383,17 @@ function buildActiveJobBanner () {
   ].filter(Boolean)
   const switcher = buildSystemSwitcher()
   meta.textContent = metaParts.join(' · ')
-  info.appendChild(address)
   info.appendChild(meta)
   el.appendChild(info)
 
   const right = document.createElement('div')
   right.className = 'ws-active-job-actions'
   if (switcher) right.appendChild(switcher)
-  const price = document.createElement('p')
-  price.className = 'ws-active-job-price'
-  price.id = 'ws-active-job-price'
-  price.textContent = formatPrice(visit.totalPrice)
   const cancelBtn = document.createElement('button')
   cancelBtn.className = 'ws-active-job-cancel-btn'
   cancelBtn.innerHTML = '✕'
   cancelBtn.setAttribute('aria-label', 'Cancel visit')
   cancelBtn.addEventListener('click', beginCancel)
-  right.appendChild(price)
   right.appendChild(cancelBtn)
   el.appendChild(right)
   return el
@@ -749,8 +743,6 @@ function buildPriceSummary () {
 function updatePrice (newTotal) {
   const el = document.getElementById('ws-price-amount')
   if (el) el.textContent = formatPrice(newTotal)
-  const bannerEl = document.getElementById('ws-active-job-price')
-  if (bannerEl) bannerEl.textContent = formatPrice(newTotal)
   if (visit) visit.totalPrice = newTotal
 }
 
@@ -1042,12 +1034,14 @@ async function beginCancel () {
 }
 
 // T-stat: tapping a model toggles it; each selected model has its own
-// quantity row (1–4 quick picks, + for more) and its own report line.
+// Single-row pill/dropdown for thermostat model (~70%) and quantity (~30%).
+// Expanding the model pill lists all catalog thermostats with inline PREV cues.
 function buildThermostatSection () {
   const wrap = document.createElement('div')
   wrap.className = 'ws-section-content'
   const tstatItems = catalogItems.filter(i => i.category === 'thermostat')
   const selected   = (visit._items ?? []).filter(i => i.category === 'thermostat')
+  const primary    = selected[0] ?? null
   const preSpec    = visit.pre_specified_thermostat
   const prevTstats = (visit._prev?.items ?? []).filter(i => i.category === 'thermostat')
   const prevTstatNames = new Set(prevTstats.map(i => i.itemName ?? i.item_name))
@@ -1057,57 +1051,85 @@ function buildThermostatSection () {
   const title = document.createElement('span')
   title.className = 'ws-panel-title'
   title.textContent = 'T-stat'
-  const summary = document.createElement('span')
-  summary.className = 'ws-panel-note'
-  summary.textContent = selected.length ? selected.map(i => `${i.item_name} × ${i.quantity}`).join(' · ') : 'none'
-  head.append(title, summary)
+  head.appendChild(title)
   wrap.appendChild(head)
-  if (prevTstats.length) wrap.appendChild(makePrevStrip(prevItemsSummary(prevTstats)))
 
-  const picker = document.createElement('div')
-  picker.className = 'ws-tstat-picker'
-  tstatItems.forEach((item) => {
-    const isActive = selected.some(i => i.item_name === item.item_name)
-    const row = document.createElement('button')
-    row.type = 'button'
-    row.className = `ws-tstat-opt${isActive ? ' ws-tstat-opt--on' : ''}`
-    row.setAttribute('aria-pressed', String(isActive))
-    row.disabled = isDriveRunMode()
-    row.textContent = item.item_name
-    if (!isActive && preSpec === item.item_name) {
-      const pre = document.createElement('span'); pre.className = 'ws-pre-label'; pre.textContent = 'suggested'
-      row.appendChild(pre)
-    } else if (!isActive && prevTstatNames.has(item.item_name)) {
-      row.appendChild(makePrevBadge('prev'))
-    }
-    row.addEventListener('click', () => toggleThermostat(item))
-    picker.appendChild(row)
+  const row = document.createElement('div')
+  row.className = 'ws-tstat-row'
+
+  const trigger = document.createElement('button')
+  trigger.type = 'button'
+  trigger.className = `ws-tstat-trigger${tstatPickerOpen ? ' ws-tstat-trigger--open' : ''}`
+  trigger.setAttribute('aria-expanded', String(tstatPickerOpen))
+  trigger.disabled = isDriveRunMode()
+
+  const labelWrap = document.createElement('span')
+  labelWrap.className = 'ws-tstat-trigger-label'
+  const labelText = document.createElement('span')
+  labelText.className = `ws-tstat-trigger-text${primary ? '' : ' ws-tstat-trigger-text--empty'}`
+  labelText.textContent = selected.length ? selected.map(i => i.item_name).join(' · ') : 'Select T-stat'
+  labelWrap.appendChild(labelText)
+  if (primary && prevTstatNames.has(primary.item_name)) {
+    labelWrap.appendChild(makePrevBadge('prev'))
+  }
+  const chevron = document.createElement('span')
+  chevron.className = 'ws-tstat-chevron'
+  chevron.textContent = '▾'
+  trigger.append(labelWrap, chevron)
+  trigger.addEventListener('click', () => {
+    tstatPickerOpen = !tstatPickerOpen
+    renderBody()
   })
-  wrap.appendChild(picker)
 
-  selected.forEach((item) => {
-    const row = document.createElement('div')
-    row.className = 'ws-tqty-row'
-    const name = document.createElement('span'); name.className = 'ws-tqty-name'; name.textContent = item.item_name
-    row.appendChild(name)
-    ;[1, 2, 3, 4].forEach((qty) => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = `ws-tqty-btn${item.quantity === qty ? ' ws-tqty-btn--on' : ''}`
-      btn.textContent = String(qty)
-      btn.setAttribute('aria-label', `${item.item_name} quantity ${qty}`)
-      btn.addEventListener('click', () => setThermostatQuantity(item, qty))
-      row.appendChild(btn)
+  const qtySelect = document.createElement('select')
+  qtySelect.className = 'ws-tstat-qty-select'
+  qtySelect.setAttribute('aria-label', primary ? `${primary.item_name} quantity` : 'Thermostat quantity')
+  qtySelect.disabled = isDriveRunMode() || !primary
+  const qtyOptions = [1, 2, 3, 4]
+  if (primary && primary.quantity > 4) qtyOptions.push(primary.quantity)
+  qtyOptions.forEach((qty) => {
+    const opt = document.createElement('option')
+    opt.value = String(qty)
+    opt.textContent = String(qty)
+    if (primary && primary.quantity === qty) opt.selected = true
+    qtySelect.appendChild(opt)
+  })
+  qtySelect.addEventListener('change', () => {
+    if (!primary) return
+    setThermostatQuantity(primary, Number(qtySelect.value))
+  })
+
+  row.append(trigger, qtySelect)
+  wrap.appendChild(row)
+
+  if (tstatPickerOpen) {
+    const picker = document.createElement('div')
+    picker.className = 'ws-tstat-picker'
+    tstatItems.forEach((item) => {
+      const isActive = selected.some(i => i.item_name === item.item_name)
+      const optRow = document.createElement('button')
+      optRow.type = 'button'
+      optRow.className = `ws-tstat-opt${isActive ? ' ws-tstat-opt--on' : ''}`
+      optRow.setAttribute('aria-pressed', String(isActive))
+      optRow.disabled = isDriveRunMode()
+      const name = document.createElement('span')
+      name.textContent = item.item_name
+      optRow.appendChild(name)
+      if (!isActive && preSpec === item.item_name) {
+        const pre = document.createElement('span'); pre.className = 'ws-pre-label'; pre.textContent = 'suggested'
+        optRow.appendChild(pre)
+      } else if (prevTstatNames.has(item.item_name)) {
+        optRow.appendChild(makePrevBadge('prev'))
+      }
+      optRow.addEventListener('click', () => {
+        tstatPickerOpen = false
+        toggleThermostat(item)
+      })
+      picker.appendChild(optRow)
     })
-    const more = document.createElement('button')
-    more.type = 'button'
-    more.className = `ws-tqty-btn${item.quantity > 4 ? ' ws-tqty-btn--on' : ''}`
-    more.textContent = item.quantity > 4 ? String(item.quantity) : '+'
-    more.setAttribute('aria-label', `${item.item_name} quantity ${Math.max(4, item.quantity) + 1}`)
-    more.addEventListener('click', () => setThermostatQuantity(item, Math.max(4, item.quantity) + 1))
-    row.appendChild(more)
-    wrap.appendChild(row)
-  })
+    wrap.appendChild(picker)
+  }
+
   return wrap
 }
 
@@ -2370,19 +2392,17 @@ function injectStyles () {
   .ws-tool-btn{width:44px;height:44px;border:none;border-radius:var(--fo-radius-md);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-accent-deep);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .ws-screen{display:flex;flex-direction:column;height:100dvh;background:var(--fo-panel);overflow:hidden;position:relative;font-family:var(--fo-font-body);}
   .ws-loading{display:flex;align-items:center;justify-content:center;height:100dvh;font-size:var(--text-base);color:var(--fo-ink-soft);background:var(--fo-panel);}
-  .ws-header{display:flex;flex-direction:column;padding:calc(var(--space-5) + env(safe-area-inset-top,0px)) var(--space-4) var(--space-2);background:var(--fo-panel);flex-shrink:0;}
-  .ws-header-top{display:flex;align-items:flex-start;gap:var(--space-3);}
+  .ws-header{display:flex;flex-direction:column;padding:calc(var(--space-3) + env(safe-area-inset-top,0px)) var(--space-4) var(--space-1);background:var(--fo-panel);flex-shrink:0;}
+  .ws-header-top{display:flex;align-items:center;gap:var(--space-2);}
   .ws-back-btn{background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);border:none;color:var(--fo-ink-soft);font-size:18px;cursor:pointer;padding:var(--space-2);border-radius:var(--fo-radius-sm);line-height:1;-webkit-tap-highlight-color:transparent;flex-shrink:0;}
   .ws-header-info{flex:1;min-width:0;}
-  .ws-header-addr{font-size:var(--text-base);font-weight:600;color:var(--fo-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ws-header-addr{font-size:var(--text-base);font-weight:700;color:var(--fo-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ws-header-addr--nav{cursor:pointer;color:var(--fo-accent-deep);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;-webkit-tap-highlight-color:transparent;}
-  .ws-active-job-banner{display:flex;align-items:center;gap:var(--space-3);margin:0 var(--space-3) var(--space-2);padding:var(--space-3);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);border-radius:var(--fo-radius-sm);flex-shrink:0;}
+  .ws-active-job-banner{display:flex;align-items:center;gap:var(--space-2);margin:0 var(--space-3) var(--space-1);padding:6px 10px;background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);border-radius:var(--fo-radius-sm);flex-shrink:0;}
   .ws-active-job-info{flex:1;min-width:0;}
-  .ws-active-job-address{font-size:var(--text-sm);font-weight:600;color:var(--fo-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .ws-active-job-meta{font-size:var(--text-xs);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+  .ws-active-job-meta{font-size:var(--text-xs);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ws-active-job-actions{display:flex;align-items:center;gap:var(--space-2);flex-shrink:0;}
-  .ws-active-job-price{font-size:var(--text-base);font-weight:800;font-family:var(--fo-font-mono);color:var(--fo-accent-deep);}
-  .ws-active-job-cancel-btn{background:var(--fo-well);box-shadow:var(--fo-shadow-well);border:none;color:var(--fo-no);font-size:13px;font-weight:700;cursor:pointer;width:24px;height:24px;border-radius:50%;line-height:1;-webkit-tap-highlight-color:transparent;}
+  .ws-active-job-cancel-btn{background:var(--fo-well);box-shadow:var(--fo-shadow-well);border:none;color:var(--fo-no);font-size:13px;font-weight:700;cursor:pointer;width:28px;height:28px;border-radius:50%;line-height:1;-webkit-tap-highlight-color:transparent;}
   .ws-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:var(--space-2) var(--space-3) calc(var(--space-4) + 60px);display:flex;flex-direction:column;gap:var(--space-2);}
   .ws-rail-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;}
   .ws-rail{display:flex;padding:6px 2px;gap:8px;}
@@ -2516,14 +2536,20 @@ function injectStyles () {
   .ws-btn-grid--3{display:grid;grid-template-columns:repeat(3,1fr);}
   .ws-svc-hint{font-size:var(--text-xs);color:var(--fo-accent-deep);font-family:var(--fo-font-mono);}
   .ws-drive-btn{flex:none;width:100%;}
+  .ws-tstat-row{display:flex;align-items:center;gap:8px;}
+  .ws-tstat-trigger{flex:1 1 70%;min-width:0;height:44px;padding:0 14px;border:none;border-radius:9999px;background:var(--fo-well);box-shadow:var(--fo-shadow-well);display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--fo-ink);font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .ws-tstat-trigger:disabled{opacity:.45;cursor:not-allowed;}
+  .ws-tstat-trigger-label{display:flex;align-items:center;gap:6px;min-width:0;}
+  .ws-tstat-trigger-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ws-tstat-trigger-text--empty{color:var(--fo-ink-soft);font-weight:500;}
+  .ws-tstat-chevron{flex-shrink:0;color:var(--fo-ink-soft);font-size:12px;transition:transform .15s ease;}
+  .ws-tstat-trigger--open .ws-tstat-chevron{transform:rotate(180deg);}
+  .ws-tstat-qty-select{flex:0 0 30%;max-width:104px;min-width:72px;height:44px;padding:0 14px;border:none;border-radius:9999px;background:var(--fo-well);box-shadow:var(--fo-shadow-well);color:var(--fo-ink);font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:700;text-align:center;outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .ws-tstat-qty-select:disabled{opacity:.45;cursor:not-allowed;}
   .ws-tstat-picker{max-height:176px;overflow-y:auto;padding:4px;border-radius:var(--fo-radius-sm);box-shadow:var(--fo-shadow-well);display:flex;flex-direction:column;gap:2px;}
   .ws-tstat-opt{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;flex-shrink:0;padding:0 var(--space-3);border:none;border-radius:var(--fo-radius-sm);background:none;color:var(--fo-ink);font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:600;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .ws-tstat-opt:disabled{opacity:.35;cursor:not-allowed;}
   .ws-tstat-opt--on{background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-accent-deep);}
-  .ws-tqty-row{display:flex;align-items:center;gap:6px;}
-  .ws-tqty-name{flex:1;min-width:0;font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:600;color:var(--fo-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .ws-tqty-btn{width:44px;height:44px;flex-shrink:0;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-tile);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-  .ws-tqty-btn--on{box-shadow:var(--fo-shadow-inset);color:var(--fo-accent-deep);}
   .ws-modal-row{display:flex;justify-content:space-between;align-items:center;}
   .ws-modal-row-label{font-size:var(--text-sm);color:var(--fo-ink-soft);}
   .ws-modal-row-value{font-size:var(--text-sm);font-weight:600;color:var(--fo-ink);}
