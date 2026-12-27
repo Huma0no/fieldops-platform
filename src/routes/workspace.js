@@ -7,6 +7,8 @@
  * Guardrails: Embeds visit GPS EXIF coordinates on every uploaded JPEG photo
  * (falling back to `req.visit.location_lat` / `location_lon`) and skips
  * cleanly without failing if coordinates are absent or the file is non-JPEG.
+ * Keeps `visit_photos.label` and `visit_photos.slug` synced on upload conflicts
+ * and via `PATCH /api/visits/:id/photos/:photoId`.
  */
 
 const express = require('express');
@@ -718,7 +720,7 @@ router.post(
         await client.query(
           `INSERT INTO visit_photos (id, visit_id, system_number, slug, tag, label, category, stored_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-           ON CONFLICT (id) DO UPDATE SET stored_at = EXCLUDED.stored_at`,
+           ON CONFLICT (id) DO UPDATE SET stored_at = EXCLUDED.stored_at, label = EXCLUDED.label, slug = EXCLUDED.slug`,
           [photoId, id, systemNumber ? parseInt(systemNumber, 10) : null, slug, tag, label ?? null, category, storedAt]
         );
         // W1c: a system photo arriving after a Report that does not list it
@@ -744,6 +746,59 @@ router.post(
       }
 
       res.json({ photoId, slug, storedAt });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// PATCH /api/visits/:id/photos/:photoId — sync edited label and slug to server
+router.patch(
+  '/:id/photos/:photoId',
+  requireRole('technician'),
+  requirePhotoOwnership,
+  async (req, res, next) => {
+    try {
+      const { id, photoId } = req.params;
+      if (!PHOTO_ID_PATTERN.test(photoId)) {
+        return res.status(400).json({ error: 'Invalid photoId' });
+      }
+      const label = typeof req.body?.label === 'string' && req.body.label.trim()
+        ? req.body.label.trim()
+        : null;
+      const slug = typeof req.body?.slug === 'string' && req.body.slug.trim()
+        ? req.body.slug.trim()
+        : null;
+      if (!slug) {
+        return res.status(400).json({ error: 'slug is required' });
+      }
+
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const updated = await client.query(
+          `UPDATE visit_photos
+           SET label = $1, slug = $2
+           WHERE id = $3 AND visit_id = $4
+           RETURNING id, slug, label`,
+          [label, slug, photoId, id]
+        );
+        if (updated.rows.length === 0) {
+          await client.query('ROLLBACK');
+          return res.status(404).json({ error: 'Photo not found' });
+        }
+        await client.query(
+          `UPDATE visits SET updated_at = $1 WHERE id = $2`,
+          [new Date().toISOString(), id]
+        );
+        await client.query('COMMIT');
+        res.json(updated.rows[0]);
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
     } catch (err) {
       next(err);
     }

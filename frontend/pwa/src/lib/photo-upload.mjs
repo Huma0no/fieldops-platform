@@ -8,8 +8,9 @@
  *
  * Guardrails: Shared by both `workspace.js` (Notes `+ Add photos`) and
  * `job-card.js` (`⋯` menu `Add photos`). Never deletes a failed/rejected photo
- * from IndexedDB unseen. Emits `photo:upload-state` custom events so inline
- * thumbnails can update pending/uploading/uploaded/error badges live.
+ * from IndexedDB unseen. Maintains a per-visit upload status `Map` and emits
+ * `photo:upload-state` custom events so inline thumbnails and the job-card
+ * menu stay accurate across open/close and background uploads.
  */
 
 import { api } from '../../../shared/api.js'
@@ -119,6 +120,7 @@ export async function batchKeepPhotos ({
 
 const activeUploadIds = new Set()
 const failedUploadIds = new Set()
+const visitUploadProgress = new Map()
 
 export function getPhotoUploadState (photoId) {
   if (activeUploadIds.has(photoId)) return 'uploading'
@@ -126,9 +128,30 @@ export function getPhotoUploadState (photoId) {
   return null
 }
 
-function emitUploadState (photoId, status) {
+export function getVisitPhotoProgress (visitId) {
+  if (!visitId) return null
+  const entry = visitUploadProgress.get(visitId)
+  return entry ? { ...entry } : null
+}
+
+export function seedVisitPhotoProgress (visitId, pendingCount) {
+  if (!visitId) return null
+  const existing = visitUploadProgress.get(visitId)
+  if (pendingCount <= 0) return existing ? { ...existing } : null
+  if (!existing || (!existing.active && existing.done >= existing.total)) {
+    const next = { total: pendingCount, done: 0, failed: 0, active: false }
+    visitUploadProgress.set(visitId, next)
+    return { ...next }
+  }
+  const minTotal = existing.done + existing.failed + pendingCount
+  if (minTotal > existing.total) existing.total = minTotal
+  return { ...existing }
+}
+
+function emitUploadState (photoId, status, visitId = null) {
   if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent('photo:upload-state', { detail: { photoId, status } }))
+  const progress = visitId ? getVisitPhotoProgress(visitId) : null
+  window.dispatchEvent(new CustomEvent('photo:upload-state', { detail: { photoId, visitId, status, progress } }))
 }
 
 let uploading = null
@@ -146,7 +169,23 @@ export function uploadPendingPhotos ({
   uploading = (async () => {
     unanswered = false
     if (!technicianId) return
-    for (const record of await load(technicianId)) {
+    const pending = await load(technicianId)
+    const pendingByVisit = new Map()
+    for (const record of pending) {
+      pendingByVisit.set(record.visitId, (pendingByVisit.get(record.visitId) ?? 0) + 1)
+    }
+    for (const [vId, count] of pendingByVisit.entries()) {
+      const existing = visitUploadProgress.get(vId)
+      if (!existing || (!existing.active && existing.done >= existing.total)) {
+        visitUploadProgress.set(vId, { total: count, done: 0, failed: 0, active: true })
+      } else {
+        existing.active = true
+        existing.total = Math.max(existing.total, existing.done + count)
+        existing.failed = Math.max(0, existing.failed)
+      }
+    }
+
+    for (const record of pending) {
       const form = new FormData()
       form.append('photo', record.blob, record.fileName ?? `${record.slug}.jpg`)
       form.append('photoId', record.photoId)
@@ -161,23 +200,36 @@ export function uploadPendingPhotos ({
       }
       activeUploadIds.add(record.photoId)
       failedUploadIds.delete(record.photoId)
-      emitUploadState(record.photoId, 'uploading')
+      emitUploadState(record.photoId, 'uploading', record.visitId)
       try {
         await send(record.visitId, form)
         await markUploaded(record.id)
         activeUploadIds.delete(record.photoId)
         failedUploadIds.delete(record.photoId)
-        emitUploadState(record.photoId, 'uploaded')
+        const prog = visitUploadProgress.get(record.visitId)
+        if (prog) {
+          prog.done = Math.min(prog.total, prog.done + 1)
+          if (prog.done + prog.failed >= prog.total) prog.active = false
+        }
+        emitUploadState(record.photoId, 'uploaded', record.visitId)
       } catch (error) {
         activeUploadIds.delete(record.photoId)
         failedUploadIds.add(record.photoId)
-        emitUploadState(record.photoId, 'error')
+        const prog = visitUploadProgress.get(record.visitId)
+        if (prog) {
+          prog.failed += 1
+          prog.active = false
+        }
+        emitUploadState(record.photoId, 'error', record.visitId)
         // Offline or signed out: stop and retry later. A rejected photo stays
         // on the phone (never deleted unseen) and is retried next time.
         unanswered = error?.status == null
         if (unanswered || error.status === 401) return
         console.error('Photo upload rejected:', record.photoId, error)
       }
+    }
+    for (const prog of visitUploadProgress.values()) {
+      if (prog.active && prog.done + prog.failed >= prog.total) prog.active = false
     }
   })().finally(() => { uploading = null })
   return uploading

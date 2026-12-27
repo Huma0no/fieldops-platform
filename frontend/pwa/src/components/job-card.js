@@ -7,7 +7,8 @@
  *
  * Guardrails: `Add photos` reuses the shared `batchKeepPhotos` /
  * `uploadPendingPhotos` pipeline (sequential offline-first compression and
- * upload) with no modal overlay over the list.
+ * upload) with no modal overlay over the list. Clicking `Add photos` keeps the
+ * menu open to display an inline progress bar and persistent `✓` indicator.
  */
 
 import { api } from '../../../shared/api.js'
@@ -16,12 +17,12 @@ import { Badge, Tag } from './badge.js'
 import { cancelConfirmationStyles, showCancelConfirmation } from '../lib/cancel-confirmation.mjs'
 import { getJobCardActionState, openPendingCancelWorkspace, startJobAndOpenWorkspace } from '../lib/job-card-actions.mjs'
 import { startVisitLocalFirst } from '../lib/pending-starts.mjs'
-import { getActiveTechnicianId, getCatalog, getLocalVisitDraft, saveLocalVisitDraft } from '../lib/db.js'
+import { getActiveTechnicianId, getCatalog, getLocalVisitDraft, getPendingPhotos, saveLocalVisitDraft } from '../lib/db.js'
 import { myCallsBriefing } from '../lib/my-calls-visit.mjs'
 import { formatLbOz } from '../lib/lineset.mjs'
 import { markCallLocation } from '../lib/call-location.mjs'
 import { photoLocation, readPhonePosition } from '../lib/photo-location.mjs'
-import { batchKeepPhotos, uploadPendingPhotos } from '../lib/photo-upload.mjs'
+import { batchKeepPhotos, getVisitPhotoProgress, seedVisitPhotoProgress, uploadPendingPhotos } from '../lib/photo-upload.mjs'
 import { LocationRow, locationRowStyles } from './location-row.js'
 
 export function JobCard ({ visit, isCancelPending = false, expanded: startExpanded = false, onExpandedChange, onStart, onOpenWorkspace, onNavigate, onItemsLoaded }) {
@@ -482,12 +483,77 @@ function showContextMenu (anchorEl, visit) {
   menu.className = 'jc-context-menu'
 
   // Transfer Visit & Add photos actions
+  let cleanupUploadListener = null
   if (['assigned', 'in_progress'].includes(visit.status)) {
+    const addPhotosWrap = document.createElement('div')
+    addPhotosWrap.className = 'jc-context-upload'
+
     const addPhotosBtn = document.createElement('button')
-    addPhotosBtn.className   = 'jc-context-item'
-    addPhotosBtn.textContent = 'Add photos'
-    addPhotosBtn.addEventListener('click', () => {
-      menu.remove()
+    addPhotosBtn.className = 'jc-context-item jc-context-item--row'
+    const labelSpan = document.createElement('span')
+    labelSpan.textContent = 'Add photos'
+    const statusSpan = document.createElement('span')
+    statusSpan.className = 'jc-context-status'
+    addPhotosBtn.append(labelSpan, statusSpan)
+
+    const progressTrack = document.createElement('div')
+    progressTrack.className = 'jc-context-progress'
+    progressTrack.hidden = true
+    const progressRail = document.createElement('div')
+    progressRail.className = 'jc-context-progress-rail'
+    const progressBar = document.createElement('div')
+    progressBar.className = 'jc-context-progress-bar'
+    progressRail.appendChild(progressBar)
+    const progressText = document.createElement('span')
+    progressText.className = 'jc-context-progress-text'
+    progressTrack.append(progressRail, progressText)
+
+    function renderUploadProgress (prog) {
+      if (!prog || prog.total <= 0) {
+        statusSpan.textContent = ''
+        statusSpan.className = 'jc-context-status'
+        progressTrack.hidden = true
+        return
+      }
+      if (prog.done === prog.total && prog.failed === 0 && !prog.active) {
+        statusSpan.textContent = '✓'
+        statusSpan.className = 'jc-context-status jc-context-status--done'
+        progressTrack.hidden = true
+        return
+      }
+      const pct = Math.min(100, Math.round((prog.done / prog.total) * 100))
+      progressBar.style.width = `${pct}%`
+      progressText.textContent = prog.failed > 0
+        ? `${prog.done}/${prog.total} (${prog.failed} failed)`
+        : `${prog.done}/${prog.total}`
+      progressTrack.hidden = false
+      if (prog.failed > 0) {
+        statusSpan.textContent = '!'
+        statusSpan.className = 'jc-context-status jc-context-status--err'
+      } else {
+        statusSpan.textContent = ''
+        statusSpan.className = 'jc-context-status'
+      }
+    }
+
+    // Seed from any already-pending local photos so state survives menu close/reopen.
+    renderUploadProgress(getVisitPhotoProgress(visit.id))
+    void getPendingPhotos(getActiveTechnicianId()).then(records => {
+      const pendingForVisit = records.filter(r => r.visitId === visit.id).length
+      if (pendingForVisit > 0) {
+        renderUploadProgress(seedVisitPhotoProgress(visit.id, pendingForVisit))
+      }
+    }).catch(() => {})
+
+    const onUploadState = (e) => {
+      if (e.detail?.visitId !== visit.id) return
+      renderUploadProgress(e.detail?.progress ?? getVisitPhotoProgress(visit.id))
+    }
+    window.addEventListener('photo:upload-state', onUploadState)
+    cleanupUploadListener = () => window.removeEventListener('photo:upload-state', onUploadState)
+
+    addPhotosBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
       const input = document.createElement('input')
       input.type = 'file'
       input.accept = 'image/*'
@@ -495,6 +561,7 @@ function showContextMenu (anchorEl, visit) {
       input.addEventListener('change', async () => {
         const files = Array.from(input.files ?? [])
         if (!files.length) return
+        addPhotosBtn.disabled = true
         try {
           const techId = getActiveTechnicianId()
           const draft = await getLocalVisitDraft(visit.id, techId).catch(() => null)
@@ -516,19 +583,26 @@ function showContextMenu (anchorEl, visit) {
             draft._photoCount = (draft._photoCount ?? 0) + saved.length
             await saveLocalVisitDraft(draft, techId)
           }
-          void uploadPendingPhotos()
+          if (saved.length > 0) {
+            renderUploadProgress(seedVisitPhotoProgress(visit.id, saved.length))
+            void uploadPendingPhotos()
+          }
         } catch (err) {
           console.error('Batch photo upload failed:', err)
+        } finally {
+          addPhotosBtn.disabled = false
         }
       })
       input.click()
     })
-    menu.appendChild(addPhotosBtn)
+    addPhotosWrap.append(addPhotosBtn, progressTrack)
+    menu.appendChild(addPhotosWrap)
 
     const transferBtn = document.createElement('button')
     transferBtn.className   = 'jc-context-item'
     transferBtn.textContent = 'Transfer Visit'
     transferBtn.addEventListener('click', () => {
+      cleanupUploadListener?.()
       menu.remove()
       sessionStorage.setItem('transfer:preselectedVisitId', visit.id)
       window.dispatchEvent(new CustomEvent('app:navigate', { detail: { route: '/transfers' } }))
@@ -549,6 +623,7 @@ function showContextMenu (anchorEl, visit) {
 
   function close (e) {
     if (!menu.contains(e.target)) {
+      cleanupUploadListener?.()
       menu.remove()
       document.removeEventListener('click', close)
     }
@@ -969,6 +1044,55 @@ export const jobCardStyles = locationRowStyles + `
   .jc-context-item:active {
     background: var(--fo-well);
     box-shadow: var(--fo-shadow-inset);
+  }
+
+  .jc-context-item--row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .jc-context-status {
+    font-family: var(--fo-font-mono);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .jc-context-status--done { color: var(--fo-ok); }
+  .jc-context-status--err  { color: var(--fo-no); }
+
+  .jc-context-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 var(--space-4) var(--space-2);
+  }
+
+  .jc-context-progress[hidden] { display: none; }
+
+  .jc-context-progress-rail {
+    flex: 1;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--fo-well);
+    box-shadow: var(--fo-shadow-inset);
+    overflow: hidden;
+  }
+
+  .jc-context-progress-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 9999px;
+    background: var(--fo-accent);
+    transition: width 0.2s ease;
+  }
+
+  .jc-context-progress-text {
+    font-family: var(--fo-font-mono);
+    font-size: 10px;
+    color: var(--fo-ink-soft);
+    white-space: nowrap;
   }
 
   .jc-context-item--destructive {

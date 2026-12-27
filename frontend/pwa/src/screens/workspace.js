@@ -12,7 +12,9 @@
  * from `_prev` (read-only `Prev` reference only). Shows the visit address once
  * in the compact header and keeps the live total only in the bottom sticky bar.
  * Notes batch photos render inline (no upload modal) via the shared sequential
- * pipeline and revoke created object URLs on removal or unmount.
+ * pipeline, sync edited `label`/`slug` via `PATCH /visits/:id/photos/:photoId`,
+ * flush pending metadata patches before report submission, and revoke created
+ * object URLs on removal or unmount.
  */
 
 import { api }        from '../../../shared/api.js'
@@ -164,6 +166,7 @@ const openGroups = new Set()
 let tstatPickerOpen = false
 const notePhotoUrls = new Map()
 const notePhotoLocalMeta = new Map()
+const pendingPhotoMetaPatches = new Set()
 let notePhotoListenerAttached = false
 
 function clearNotePhotoUrls () {
@@ -2326,6 +2329,12 @@ function buildBatchPhotoCard (ref, imgUrl, isPending) {
     visit.evidenceRefs = (visit.evidenceRefs ?? []).map(r => (r.id === ref.id ? { ...r, label: ref.label, slug } : r))
     await updateLocalPhotoMeta(ref.id, { label: ref.label, slug }, getActiveTechnicianId() ?? visit.technicianId).catch(() => {})
     await persistCurrentDraft({ touch: false })
+    if (navigator.onLine !== false) {
+      const patchPromise = api.patch(`/visits/${visit.id}/photos/${ref.id}`, { label: ref.label, slug })
+        .catch(() => {})
+        .finally(() => { pendingPhotoMetaPatches.delete(patchPromise) })
+      pendingPhotoMetaPatches.add(patchPromise)
+    }
   }
 
   input.addEventListener('change', () => { void commitLabel(input.value) })
@@ -2559,6 +2568,9 @@ async function openGenerateModalDirect () {
     { label: 'Confirm & send', cls: 'primary', fn: async (btn) => {
       btn.disabled=true; btn.textContent='Saving report…'
       try {
+        if (pendingPhotoMetaPatches.size > 0) {
+          await Promise.allSettled([...pendingPhotoMetaPatches])
+        }
         // Persist the immutable submission before any transport attempt. A
         // retry will use this record, never the mutable Workspace draft.
         const submission = await createPendingCompletionSubmission(draft, { checklistAnswers, technicianId: activeTechnicianId })
