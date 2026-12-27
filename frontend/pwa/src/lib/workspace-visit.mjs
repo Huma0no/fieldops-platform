@@ -16,14 +16,16 @@ const CANCEL_CONFIRMED_VISIT_KEY = 'workspace:cancelConfirmedVisitId'
 const LEGACY_CANCEL_CONFIRMED_KEY = 'workspace:cancelConfirmed'
 
 // A pending My Calls confirmation belongs to exactly one visit. Never allow a
-// session flag from visit A to turn visit B into Cancel mode.
+// session flag from visit A to turn visit B into Cancel mode, and clear stale
+// mismatched keys so abandoned cancel intents never linger in sessionStorage.
 export function consumeConfirmedCancelForVisit (storage, visitId) {
   if (storage.getItem(LEGACY_CANCEL_CONFIRMED_KEY) === 'true') {
     storage.removeItem(LEGACY_CANCEL_CONFIRMED_KEY)
   }
-  if (storage.getItem(CANCEL_CONFIRMED_VISIT_KEY) !== visitId) return false
+  const confirmedId = storage.getItem(CANCEL_CONFIRMED_VISIT_KEY)
+  if (!confirmedId) return false
   storage.removeItem(CANCEL_CONFIRMED_VISIT_KEY)
-  return true
+  return confirmedId === visitId
 }
 
 // ── Service (per system) ────────────────────────────────────

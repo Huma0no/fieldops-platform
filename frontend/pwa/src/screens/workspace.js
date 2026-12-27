@@ -2465,6 +2465,11 @@ function buildChecklistAnswers () {
 }
 
 async function openGenerateModal () {
+  const notesInput = document.querySelector('.ws-notes-input')
+  if (notesInput && notesInput.value !== (visit.notes ?? '')) {
+    updateLocalVisitDraftNotes(visit, notesInput.value)
+  }
+  await flushNotesDraftSave()
   if (isCancelMode() && isCancelJustificationMissing({ notes: visit.notes, checklist: visit._checklist })) {
     showCancelJustificationBlock()
     return
