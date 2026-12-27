@@ -12,18 +12,21 @@
  * from `_prev` (read-only `Prev` reference only). Shows the visit address once
  * in the compact header and keeps the live total only in the bottom sticky bar.
  * Notes batch photos render inline (no upload modal) via the shared sequential
- * pipeline, sync edited `label`/`slug` via `PATCH /visits/:id/photos/:photoId`,
- * flush pending metadata patches before report submission, and revoke created
- * object URLs on removal or unmount.
+ * pipeline, sync edited `label`/`slug` via `PATCH /visits/:id/photos/:photoId`
+ * and removals via `DELETE /visits/:id/photos/:photoId`, flush pending metadata
+ * patches and deletes before report submission, and revoke created object URLs
+ * on removal or unmount.
  */
 
 import { api }        from '../../../shared/api.js'
 import { priceVisit } from '../../../shared/pricing.mjs'
 import {
   batchKeepPhotos,
+  flushPendingPhotoDeletes,
   getPhotoUploadState,
   keepPhoto,
   photoLabelSlug,
+  queuePhotoDelete,
   uploadPendingPhotos,
 } from '../lib/photo-upload.mjs'
 import { isImageFile, mapsUrl, photoLocation, photoLocationNote, readPhonePosition } from '../lib/photo-location.mjs'
@@ -167,6 +170,7 @@ let tstatPickerOpen = false
 const notePhotoUrls = new Map()
 const notePhotoLocalMeta = new Map()
 const pendingPhotoMetaPatches = new Set()
+const pendingPhotoDeleteRequests = new Set()
 let notePhotoListenerAttached = false
 
 function clearNotePhotoUrls () {
@@ -2304,8 +2308,17 @@ function buildBatchPhotoCard (ref, imgUrl, isPending) {
     card.remove()
     visit.evidenceRefs = (visit.evidenceRefs ?? []).filter(r => r.id !== ref.id)
     visit._photoCount = Math.max(0, (visit._photoCount ?? 1) - 1)
+    visit._pendingPhotoDeletes = [...new Set([...(visit._pendingPhotoDeletes ?? []), ref.id])]
+    queuePhotoDelete(visit.id, ref.id)
     await deleteLocalPhotos([ref.id]).catch(() => {})
     await persistCurrentDraft({ touch: false })
+    if (navigator.onLine !== false) {
+      const delPromise = flushPendingPhotoDeletes(visit)
+        .then(() => persistCurrentDraft({ touch: false }))
+        .catch(() => {})
+        .finally(() => { pendingPhotoDeleteRequests.delete(delPromise) })
+      pendingPhotoDeleteRequests.add(delPromise)
+    }
   })
 
   thumbWrap.append(img, statusBtn, removeBtn)
@@ -2575,6 +2588,13 @@ async function openGenerateModalDirect () {
       try {
         if (pendingPhotoMetaPatches.size > 0) {
           await Promise.allSettled([...pendingPhotoMetaPatches])
+        }
+        if (pendingPhotoDeleteRequests.size > 0) {
+          await Promise.allSettled([...pendingPhotoDeleteRequests])
+        }
+        if ((visit._pendingPhotoDeletes ?? []).length > 0 && navigator.onLine !== false) {
+          await flushPendingPhotoDeletes(visit).catch(() => {})
+          await persistCurrentDraft({ touch: false })
         }
         // Persist the immutable submission before any transport attempt. A
         // retry will use this record, never the mutable Workspace draft.

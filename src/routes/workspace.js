@@ -8,7 +8,8 @@
  * (falling back to `req.visit.location_lat` / `location_lon`) and skips
  * cleanly without failing if coordinates are absent or the file is non-JPEG.
  * Keeps `visit_photos.label` and `visit_photos.slug` synced on upload conflicts
- * and via `PATCH /api/visits/:id/photos/:photoId`.
+ * and via `PATCH /api/visits/:id/photos/:photoId`, and deletes removed photos
+ * idempotently via `DELETE /api/visits/:id/photos/:photoId`.
  */
 
 const express = require('express');
@@ -799,6 +800,55 @@ router.patch(
       } finally {
         client.release();
       }
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// DELETE /api/visits/:id/photos/:photoId — idempotent photo removal
+router.delete(
+  '/:id/photos/:photoId',
+  requireRole('technician'),
+  requirePhotoOwnership,
+  async (req, res, next) => {
+    try {
+      const { id, photoId } = req.params;
+      if (!PHOTO_ID_PATTERN.test(photoId)) {
+        return res.status(400).json({ error: 'Invalid photoId' });
+      }
+
+      let storedAt = null;
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const deleted = await client.query(
+          `DELETE FROM visit_photos
+           WHERE id = $1 AND visit_id = $2
+           RETURNING id, stored_at`,
+          [photoId, id]
+        );
+        if (deleted.rows.length > 0) {
+          storedAt = deleted.rows[0].stored_at ?? null;
+          await client.query(
+            `UPDATE visits SET updated_at = $1 WHERE id = $2`,
+            [new Date().toISOString(), id]
+          );
+        }
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+
+      const key = storedAt || photoKey(id, photoId);
+      await photoStorage.remove(key).catch((err) => {
+        if (err?.code !== 'ENOENT') console.warn('Photo file removal failed:', key, err.message);
+      });
+
+      res.json({ deleted: true, photoId });
     } catch (err) {
       next(err);
     }

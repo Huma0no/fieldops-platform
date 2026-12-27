@@ -10,7 +10,9 @@
  * `job-card.js` (`⋯` menu `Add photos`). Never deletes a failed/rejected photo
  * from IndexedDB unseen. Maintains a per-visit upload status `Map` and emits
  * `photo:upload-state` custom events so inline thumbnails and the job-card
- * menu stay accurate across open/close and background uploads.
+ * menu stay accurate across open/close and background uploads. Flushes queued
+ * offline photo deletions (`DELETE /visits/:id/photos/:photoId`) so server
+ * `visit_photos` stays synced.
  */
 
 import { api } from '../../../shared/api.js'
@@ -148,6 +150,43 @@ export function seedVisitPhotoProgress (visitId, pendingCount) {
   return { ...existing }
 }
 
+const queuedPhotoDeletes = new Map() // visitId -> Set(photoId)
+
+export function queuePhotoDelete (visitId, photoId) {
+  if (!visitId || !photoId) return
+  if (!queuedPhotoDeletes.has(visitId)) queuedPhotoDeletes.set(visitId, new Set())
+  queuedPhotoDeletes.get(visitId).add(photoId)
+}
+
+export async function flushPendingPhotoDeletes (visit = null, {
+  remove = (visitId, photoId) => api.delete(`/visits/${visitId}/photos/${photoId}`),
+} = {}) {
+  const targetVisits = visit?.id
+    ? [[visit.id, new Set([...(visit._pendingPhotoDeletes ?? []), ...(queuedPhotoDeletes.get(visit.id) ?? [])])]]
+    : [...queuedPhotoDeletes.entries()].map(([id, set]) => [id, new Set(set)])
+
+  for (const [visitId, ids] of targetVisits) {
+    if (!ids.size) continue
+    for (const photoId of ids) {
+      try {
+        await remove(visitId, photoId)
+        queuedPhotoDeletes.get(visitId)?.delete(photoId)
+        if (queuedPhotoDeletes.get(visitId)?.size === 0) queuedPhotoDeletes.delete(visitId)
+        if (visit?.id === visitId && Array.isArray(visit._pendingPhotoDeletes)) {
+          visit._pendingPhotoDeletes = visit._pendingPhotoDeletes.filter(id => id !== photoId)
+        }
+      } catch (err) {
+        if (err?.status === 404) {
+          queuedPhotoDeletes.get(visitId)?.delete(photoId)
+          if (visit?.id === visitId && Array.isArray(visit._pendingPhotoDeletes)) {
+            visit._pendingPhotoDeletes = visit._pendingPhotoDeletes.filter(id => id !== photoId)
+          }
+        }
+      }
+    }
+  }
+}
+
 function emitUploadState (photoId, status, visitId = null) {
   if (typeof window === 'undefined') return
   const progress = visitId ? getVisitPhotoProgress(visitId) : null
@@ -230,6 +269,9 @@ export function uploadPendingPhotos ({
     }
     for (const prog of visitUploadProgress.values()) {
       if (prog.active && prog.done + prog.failed >= prog.total) prog.active = false
+    }
+    if (queuedPhotoDeletes.size > 0) {
+      await flushPendingPhotoDeletes().catch(() => {})
     }
   })().finally(() => { uploading = null })
   return uploading

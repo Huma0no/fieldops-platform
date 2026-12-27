@@ -1,7 +1,12 @@
-// Photo evidence storage (docs/shared/PHOTOS-GPS-INTEGRATIONS.md).
-// Files sit behind a small interface — put(key, buffer) / read(key) — backed by
-// the server's local disk (PHOTO_STORAGE_DIR). A later object store only has to
-// provide the same two functions. visit_photos.stored_at holds the key.
+/**
+ * Photo Evidence Storage & Helpers
+ *
+ * Role: Abstracts local-disk photo storage (`put`, `read`, `remove`) and
+ * evidence-row helpers (`recordEvidenceRefs`, `detachRemovedSystemPhotos`).
+ *
+ * Guardrails: Validates all keys against `KEY_PATTERN`; `remove` ignores
+ * `ENOENT` cleanly so deleting an already-removed file never fails.
+ */
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
@@ -32,6 +37,14 @@ const localDisk = {
   async read(key) {
     if (!KEY_PATTERN.test(key)) throw Object.assign(new Error('Invalid photo key'), { status: 400 });
     return fs.readFile(path.join(storageRoot(), key));
+  },
+  async remove(key) {
+    if (!KEY_PATTERN.test(key)) throw Object.assign(new Error('Invalid photo key'), { status: 400 });
+    try {
+      await fs.unlink(path.join(storageRoot(), key));
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+    }
   },
 };
 
