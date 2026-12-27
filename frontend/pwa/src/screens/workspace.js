@@ -11,13 +11,29 @@
  * cues; never pre-selects billable `Service`, `T-stat`, `Acc`, or `Fix` items
  * from `_prev` (read-only `Prev` reference only). Shows the visit address once
  * in the compact header and keeps the live total only in the bottom sticky bar.
+ * Notes batch photos render inline (no upload modal) via the shared sequential
+ * pipeline and revoke created object URLs on removal or unmount.
  */
 
 import { api }        from '../../../shared/api.js'
 import { priceVisit } from '../../../shared/pricing.mjs'
-import { keepPhoto, uploadPendingPhotos } from '../lib/photo-upload.mjs'
+import {
+  batchKeepPhotos,
+  getPhotoUploadState,
+  keepPhoto,
+  photoLabelSlug,
+  uploadPendingPhotos,
+} from '../lib/photo-upload.mjs'
 import { isImageFile, mapsUrl, photoLocation, photoLocationNote, readPhonePosition } from '../lib/photo-location.mjs'
-import { deleteLocalPhotos, getActiveTechnicianId, getCatalog, getLocalVisitDraft, saveLocalVisitDraft } from '../lib/db.js'
+import {
+  deleteLocalPhotos,
+  getActiveTechnicianId,
+  getCatalog,
+  getLocalVisitDraft,
+  getPhotosForVisit,
+  saveLocalVisitDraft,
+  updateLocalPhotoMeta,
+} from '../lib/db.js'
 import { createCompletionSnapshot, createPendingCompletionSubmission, deliverWithoutBlocking } from '../lib/completion-submission.mjs'
 import { isCancelJustificationMissing } from '../lib/cancel-justification.mjs'
 import { cancelConfirmationStyles, showCancelConfirmation } from '../lib/cancel-confirmation.mjs'
@@ -146,6 +162,40 @@ let selectedSystem = null
 let accFix = { usage: {}, templates: { accessory: null, fix: null }, pending: {} }
 const openGroups = new Set()
 let tstatPickerOpen = false
+const notePhotoUrls = new Map()
+const notePhotoLocalMeta = new Map()
+let notePhotoListenerAttached = false
+
+function clearNotePhotoUrls () {
+  for (const url of notePhotoUrls.values()) {
+    try { URL.revokeObjectURL(url) } catch {}
+  }
+  notePhotoUrls.clear()
+  notePhotoLocalMeta.clear()
+}
+
+function onNotePhotoUploadState (e) {
+  const { photoId, status } = e.detail ?? {}
+  if (!photoId) return
+  const badge = document.querySelector(`[data-note-photo-status="${CSS.escape(photoId)}"]`)
+  if (!badge) return
+  badge.className = `ws-batch-status ws-batch-status--${status}`
+  if (status === 'uploaded') {
+    badge.textContent = '✓'
+    badge.setAttribute('aria-label', 'Uploaded with server GPS')
+    const meta = notePhotoLocalMeta.get(photoId)
+    if (meta) meta.pendingUpload = false
+  } else if (status === 'uploading') {
+    badge.textContent = '↑'
+    badge.setAttribute('aria-label', 'Uploading')
+  } else if (status === 'error') {
+    badge.textContent = '✕'
+    badge.setAttribute('aria-label', 'Upload failed — tap to retry')
+  } else {
+    badge.textContent = '•'
+    badge.setAttribute('aria-label', 'Pending upload')
+  }
+}
 
 export default async function mount (appEl) {
   injectStyles()
@@ -153,6 +203,11 @@ export default async function mount (appEl) {
   activeStep = 'service'
   selectedSystem = null
   tstatPickerOpen = false
+  clearNotePhotoUrls()
+  if (!notePhotoListenerAttached) {
+    notePhotoListenerAttached = true
+    window.addEventListener('photo:upload-state', onNotePhotoUploadState)
+  }
   openGroups.clear()
   completedSections.clear()
   clearTimeout(notesDraftTimer)
@@ -2096,10 +2151,10 @@ function captureStartupItemPhoto (itemKey, btn) {
 }
 
 function buildNotesSection () {
-  const wrap = document.createElement('div'); wrap.className='ws-section-content'
+  const wrap = document.createElement('div'); wrap.className = 'ws-section-content'
   const textarea = document.createElement('textarea')
-  textarea.className='ws-notes-input'; textarea.placeholder='Field notes, observations…'
-  textarea.value = visit.notes ?? ''; textarea.rows=5
+  textarea.className = 'ws-notes-input'; textarea.placeholder = 'Field notes, observations…'
+  textarea.value = visit.notes ?? ''; textarea.rows = 5
   textarea.addEventListener('input', () => {
     updateLocalVisitDraftNotes(visit, textarea.value)
     scheduleNotesDraftSave()
@@ -2108,11 +2163,219 @@ function buildNotesSection () {
     updateLocalVisitDraftNotes(visit, textarea.value)
     await flushNotesDraftSave()
   })
+  wrap.appendChild(textarea)
+
+  const addBar = document.createElement('div')
+  addBar.className = 'ws-batch-bar'
+  const fileInput = document.createElement('input')
+  fileInput.type = 'file'
+  fileInput.accept = 'image/*'
+  fileInput.multiple = true
+  fileInput.hidden = true
+
+  const addBtn = document.createElement('button')
+  addBtn.type = 'button'
+  addBtn.className = 'ws-batch-add-btn'
+  addBtn.textContent = '+ Add photos'
+  addBtn.addEventListener('click', () => fileInput.click())
+
+  const grid = document.createElement('div')
+  grid.className = 'ws-batch-grid'
+  grid.id = 'ws-batch-grid'
+
+  fileInput.addEventListener('change', async () => {
+    const files = Array.from(fileInput.files ?? [])
+    fileInput.value = ''
+    if (!files.length) return
+    addBtn.disabled = true
+    try {
+      const coords = await locateNewPhoto()
+      const startIndex = (visit.evidenceRefs ?? []).filter(r => r.tag === 'NOTE_PHOTO').length + 1
+      await batchKeepPhotos({
+        files,
+        visitId: visit.id,
+        street: visit.address?.street ?? '',
+        technicianId: getActiveTechnicianId() ?? visit.technicianId,
+        coords,
+        startIndex,
+        onSaved: (ref, blob) => {
+          const located = withPhotoLocation(ref, coords)
+          visit.evidenceRefs = [...(visit.evidenceRefs ?? []), located]
+          visit._photoCount = (visit._photoCount ?? 0) + 1
+          const url = URL.createObjectURL(blob)
+          notePhotoUrls.set(ref.id, url)
+          notePhotoLocalMeta.set(ref.id, { pendingUpload: true })
+          grid.appendChild(buildBatchPhotoCard(located, url, true))
+          void persistCurrentDraft({ touch: false })
+        },
+      })
+      void uploadPendingPhotos()
+    } catch (err) {
+      console.error('Notes batch photos failed:', err)
+    } finally {
+      addBtn.disabled = false
+    }
+  })
+
+  addBar.append(addBtn, fileInput)
+  wrap.appendChild(addBar)
+  wrap.appendChild(grid)
+
+  // Hydrate existing NOTE_PHOTO entries from IndexedDB (with server fallback).
+  const noteRefs = (visit.evidenceRefs ?? []).filter(r => r.tag === 'NOTE_PHOTO')
+  if (noteRefs.length > 0) {
+    void getPhotosForVisit(visit.id, getActiveTechnicianId() ?? visit.technicianId)
+      .then(records => {
+        if (!document.getElementById('ws-batch-grid')) return
+        const byId = new Map(records.map(r => [r.photoId, r]))
+        grid.innerHTML = ''
+        noteRefs.forEach(ref => {
+          const rec = byId.get(ref.id)
+          let url = notePhotoUrls.get(ref.id) ?? null
+          if (!url && rec?.blob) {
+            url = URL.createObjectURL(rec.blob)
+            notePhotoUrls.set(ref.id, url)
+          }
+          if (!url) url = `/api/visits/${visit.id}/photos/${ref.id}`
+          const isPending = rec ? rec.pendingUpload === true : !ref.storedAt
+          notePhotoLocalMeta.set(ref.id, { pendingUpload: isPending })
+          grid.appendChild(buildBatchPhotoCard(ref, url, isPending))
+        })
+      })
+      .catch(() => {})
+  }
+
   const doneBtn = document.createElement('button')
-  doneBtn.className='ws-done-btn'; doneBtn.textContent='Done'
+  doneBtn.className = 'ws-done-btn'; doneBtn.textContent = 'Done'
   doneBtn.addEventListener('click', () => markSectionComplete('notes'))
-  wrap.appendChild(textarea); wrap.appendChild(doneBtn)
+  wrap.appendChild(doneBtn)
   return wrap
+}
+
+function buildBatchPhotoCard (ref, imgUrl, isPending) {
+  const card = document.createElement('div')
+  card.className = 'ws-batch-card'
+  card.dataset.notePhotoCard = ref.id
+
+  const thumbWrap = document.createElement('div')
+  thumbWrap.className = 'ws-batch-thumb-wrap'
+
+  const img = document.createElement('img')
+  img.className = 'ws-batch-thumb'
+  img.src = imgUrl
+  img.alt = ref.label || ref.slug || 'Visit photo'
+  img.addEventListener('click', () => openPhotoPreview(imgUrl, ref.label || ref.slug || 'Photo'))
+
+  const liveState = getPhotoUploadState(ref.id)
+  const initialStatus = liveState ?? (isPending ? 'pending' : 'uploaded')
+  const statusBtn = document.createElement('button')
+  statusBtn.type = 'button'
+  statusBtn.className = `ws-batch-status ws-batch-status--${initialStatus}`
+  statusBtn.dataset.notePhotoStatus = ref.id
+  statusBtn.textContent = initialStatus === 'uploaded' ? '✓' : initialStatus === 'uploading' ? '↑' : initialStatus === 'error' ? '✕' : '•'
+  statusBtn.setAttribute('aria-label',
+    initialStatus === 'uploaded' ? 'Uploaded with server GPS'
+      : initialStatus === 'uploading' ? 'Uploading'
+        : initialStatus === 'error' ? 'Upload failed — tap to retry'
+          : 'Pending upload')
+  statusBtn.addEventListener('click', e => {
+    e.stopPropagation()
+    if (statusBtn.classList.contains('ws-batch-status--error') || statusBtn.classList.contains('ws-batch-status--pending')) {
+      void uploadPendingPhotos()
+    }
+  })
+
+  const removeBtn = document.createElement('button')
+  removeBtn.type = 'button'
+  removeBtn.className = 'ws-batch-remove'
+  removeBtn.textContent = '×'
+  removeBtn.setAttribute('aria-label', 'Remove photo')
+  removeBtn.addEventListener('click', async e => {
+    e.stopPropagation()
+    const oldUrl = notePhotoUrls.get(ref.id)
+    if (oldUrl) {
+      try { URL.revokeObjectURL(oldUrl) } catch {}
+      notePhotoUrls.delete(ref.id)
+    }
+    notePhotoLocalMeta.delete(ref.id)
+    card.remove()
+    visit.evidenceRefs = (visit.evidenceRefs ?? []).filter(r => r.id !== ref.id)
+    visit._photoCount = Math.max(0, (visit._photoCount ?? 1) - 1)
+    await deleteLocalPhotos([ref.id]).catch(() => {})
+    await persistCurrentDraft({ touch: false })
+  })
+
+  thumbWrap.append(img, statusBtn, removeBtn)
+  card.appendChild(thumbWrap)
+
+  // Compact label control: free-text input active by default + optional Sys1..N dropdown
+  const labelRow = document.createElement('div')
+  labelRow.className = 'ws-batch-label-row'
+  const input = document.createElement('input')
+  input.type = 'text'
+  input.className = 'ws-batch-label-input'
+  input.placeholder = 'Label…'
+  input.value = ref.label ?? ''
+
+  const commitLabel = async (nextLabel) => {
+    const clean = String(nextLabel ?? '').trim()
+    const index = Math.max(1, (visit.evidenceRefs ?? []).filter(r => r.tag === 'NOTE_PHOTO').findIndex(r => r.id === ref.id) + 1)
+    const slug = photoLabelSlug(visit.address?.street ?? '', clean, index)
+    ref.label = clean || null
+    ref.slug = slug
+    visit.evidenceRefs = (visit.evidenceRefs ?? []).map(r => (r.id === ref.id ? { ...r, label: ref.label, slug } : r))
+    await updateLocalPhotoMeta(ref.id, { label: ref.label, slug }, getActiveTechnicianId() ?? visit.technicianId).catch(() => {})
+    await persistCurrentDraft({ touch: false })
+  }
+
+  input.addEventListener('change', () => { void commitLabel(input.value) })
+  input.addEventListener('blur', () => { void commitLabel(input.value) })
+  labelRow.appendChild(input)
+
+  const sysCount = Math.max(1, systemNumbersOf(visit).length)
+  if (sysCount > 1) {
+    const sysSelect = document.createElement('select')
+    sysSelect.className = 'ws-batch-sys-select'
+    sysSelect.setAttribute('aria-label', 'Select system label')
+    const placeholder = document.createElement('option')
+    placeholder.value = ''
+    placeholder.textContent = '▾'
+    sysSelect.appendChild(placeholder)
+    systemNumbersOf(visit).forEach(num => {
+      const opt = document.createElement('option')
+      opt.value = `Sys${num}`
+      opt.textContent = `Sys${num}`
+      sysSelect.appendChild(opt)
+    })
+    sysSelect.addEventListener('change', () => {
+      if (!sysSelect.value) return
+      input.value = sysSelect.value
+      sysSelect.value = ''
+      void commitLabel(input.value)
+    })
+    labelRow.appendChild(sysSelect)
+  }
+
+  card.appendChild(labelRow)
+  return card
+}
+
+function openPhotoPreview (url, alt) {
+  const overlay = makeOverlay()
+  overlay.className = 'ws-modal-overlay ws-photo-preview-overlay'
+  const img = document.createElement('img')
+  img.src = url
+  img.alt = alt
+  img.className = 'ws-photo-preview-img'
+  const closeBtn = document.createElement('button')
+  closeBtn.type = 'button'
+  closeBtn.className = 'ws-photo-preview-close'
+  closeBtn.textContent = '×'
+  closeBtn.setAttribute('aria-label', 'Close preview')
+  closeBtn.addEventListener('click', () => overlay.remove())
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
+  overlay.append(img, closeBtn)
+  document.getElementById('ws-screen')?.appendChild(overlay)
 }
 
 function buildChecklistSection () {
@@ -2350,6 +2613,7 @@ async function flushNotesDraftSave () {
 
 async function navigateBack () {
   await flushNotesDraftSave()
+  clearNotePhotoUrls()
   window.dispatchEvent(new CustomEvent('app:navigate', { detail: { route: '/' } }))
 }
 
@@ -2510,6 +2774,26 @@ function injectStyles () {
   .ws-field-input:focus{color:var(--fo-accent-deep);}
   .ws-notes-input{width:100%;background:var(--fo-well);box-shadow:var(--fo-shadow-well);border:none;border-radius:var(--fo-radius-sm);color:var(--fo-ink);font-size:var(--text-base);font-family:var(--fo-font-body);padding:var(--space-3);resize:none;outline:none;line-height:1.5;}
   .ws-notes-input:focus{color:var(--fo-ink);}
+  .ws-batch-bar{display:flex;align-items:center;gap:8px;}
+  .ws-batch-add-btn{height:38px;padding:0 14px;border:1.5px dashed var(--fo-accent);border-radius:9999px;background:transparent;color:var(--fo-accent);font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .ws-batch-add-btn:disabled{opacity:.45;cursor:default;}
+  .ws-batch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .ws-batch-grid:empty{display:none;}
+  .ws-batch-card{background:var(--fo-tile);box-shadow:var(--fo-shadow-subtle);border-radius:var(--fo-radius-md);padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .ws-batch-thumb-wrap{position:relative;border-radius:var(--fo-radius-sm);overflow:hidden;background:var(--fo-well);aspect-ratio:1/1;}
+  .ws-batch-thumb{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;}
+  .ws-batch-status{position:absolute;top:6px;left:6px;width:24px;height:24px;border:none;border-radius:9999px;display:grid;place-items:center;font-family:var(--fo-font-mono);font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.22);}
+  .ws-batch-status--pending{background:#fff8e1;color:#b45309;}
+  .ws-batch-status--uploading{background:#eff6ff;color:#1d4ed8;}
+  .ws-batch-status--uploaded{background:#e8f5e9;color:var(--fo-ok);}
+  .ws-batch-status--error{background:#fdecea;color:var(--fo-no);}
+  .ws-batch-remove{position:absolute;top:6px;right:6px;width:24px;height:24px;border:none;border-radius:9999px;background:rgba(30,41,59,.72);color:#fff;font-size:15px;font-weight:700;line-height:1;display:grid;place-items:center;cursor:pointer;}
+  .ws-batch-label-row{display:flex;align-items:center;gap:4px;min-width:0;}
+  .ws-batch-label-input{flex:1;min-width:0;height:32px;padding:0 8px;border:none;border-radius:9999px;background:var(--fo-well);box-shadow:var(--fo-shadow-inset);font-family:var(--fo-font-mono);font-size:11px;font-weight:600;color:var(--fo-ink);outline:none;}
+  .ws-batch-sys-select{flex:0 0 32px;width:32px;height:32px;padding:0;border:none;border-radius:9999px;background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);font-family:var(--fo-font-mono);font-size:11px;font-weight:700;color:var(--fo-ink-soft);text-align:center;outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;}
+  .ws-photo-preview-overlay{align-items:center;justify-content:center;padding:16px;}
+  .ws-photo-preview-img{max-width:100%;max-height:85dvh;border-radius:var(--fo-radius-md);box-shadow:0 12px 32px rgba(0,0,0,.45);object-fit:contain;}
+  .ws-photo-preview-close{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;width:38px;height:38px;border:none;border-radius:9999px;background:var(--fo-tile);color:var(--fo-ink);font-size:22px;font-weight:700;line-height:1;cursor:pointer;box-shadow:var(--fo-shadow-raised);}
   .ws-price-bar{background:var(--fo-panel);box-shadow:var(--fo-shadow-card);padding:var(--space-3) var(--space-4);padding-bottom:calc(var(--space-3) + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-shrink:0;position:relative;z-index:1;}
   .ws-price-label{font-size:var(--text-xs);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);text-transform:uppercase;letter-spacing:.05em;}
   .ws-price-amount{font-size:20px;font-weight:800;font-family:var(--fo-font-mono);color:var(--fo-accent-deep);}

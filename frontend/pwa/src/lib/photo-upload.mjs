@@ -1,7 +1,17 @@
-// Photo evidence, local-first (docs/OFFLINE-FIRST-CONTRACT.md and
-// docs/shared/PHOTOS-GPS-INTEGRATIONS.md): a photo is kept on the phone the
-// moment it is taken, counted in the draft through its evidence reference, and
-// uploaded whenever the server is reachable — before or after the Report.
+/**
+ * Local-First Photo Evidence & Sequential Batch Upload Pipeline
+ *
+ * Role: Stores captured/picked photos immediately in IndexedDB, compresses
+ * images sequentially (one-by-one, never `Promise.all`), builds `Address +
+ * label` slugs, and uploads pending photos sequentially in the background so a
+ * dropped connection only affects the failed photo.
+ *
+ * Guardrails: Shared by both `workspace.js` (Notes `+ Add photos`) and
+ * `job-card.js` (`⋯` menu `Add photos`). Never deletes a failed/rejected photo
+ * from IndexedDB unseen. Emits `photo:upload-state` custom events so inline
+ * thumbnails can update pending/uploading/uploaded/error badges live.
+ */
+
 import { api } from '../../../shared/api.js'
 import { deleteUploadedPhotosBefore, getActiveTechnicianId, getPendingPhotos, markPhotoUploaded, savePendingPhoto } from './db.js'
 
@@ -9,10 +19,24 @@ import { deleteUploadedPhotosBefore, getActiveTechnicianId, getPendingPhotos, ma
 // offline with its photos.
 export const KEEP_SENT_PHOTOS_MS = 7 * 24 * 60 * 60 * 1000
 
+const sanitizeSegment = value => String(value ?? '')
+  .trim()
+  .toUpperCase()
+  .replace(/[^A-Z0-9]+/g, '_')
+  .replace(/^_+|_+$/g, '')
+
 // Same file name the server builds: {ADDRESS}_{TAG}[_SYS{n}].
 export function photoSlug (street, tag, systemNumber) {
   const base = `${street ?? ''}_${tag}`.toUpperCase().replace(/\s+/g, '_')
   return systemNumber ? `${base}_SYS${systemNumber}` : base
+}
+
+// File name for labeled batch photos: {ADDRESS}_{LABEL} when a label is set,
+// otherwise {ADDRESS}_{INDEX}.
+export function photoLabelSlug (street, label, fallbackIndex = 1) {
+  const addr = sanitizeSegment(street) || 'PHOTO'
+  const cleanLabel = sanitizeSegment(label)
+  return cleanLabel ? `${addr}_${cleanLabel}` : `${addr}_${fallbackIndex}`
 }
 
 function newPhotoId () {
@@ -20,16 +44,91 @@ function newPhotoId () {
   return `photo-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+export async function compressImageFile (file, maxPx = 1600, quality = 0.8) {
+  return new Promise(resolve => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const scale = Math.min(1, maxPx / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(img.width * scale))
+      canvas.height = Math.max(1, Math.round(img.height * scale))
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob(blob => resolve(blob ?? file), 'image/jpeg', quality)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      resolve(file)
+    }
+    img.src = url
+  })
+}
+
 // Keeps the photo and returns the evidence reference for the draft.
 export async function keepPhoto ({
   visitId, technicianId = getActiveTechnicianId(), blob, fileName = null,
   tag, category, systemNumber = null, label = null, street, lat = null, lon = null,
+  slug: explicitSlug = null,
   save = savePendingPhoto,
 }) {
   const photoId = newPhotoId()
-  const slug = photoSlug(street, tag, systemNumber)
+  const slug = explicitSlug || photoSlug(street, tag, systemNumber)
   await save({ photoId, visitId, blob, fileName, tag, category, systemNumber, label, slug, lat, lon, capturedAt: new Date().toISOString() }, technicianId)
   return { id: photoId, slug, tag, label, category, systemNumber, storedAt: null }
+}
+
+// Compresses and persists a batch of selected files strictly sequentially.
+export async function batchKeepPhotos ({
+  files,
+  visitId,
+  street,
+  technicianId = getActiveTechnicianId(),
+  coords = null,
+  startIndex = 1,
+  tag = 'NOTE_PHOTO',
+  category = 'site_evidence',
+  compress = compressImageFile,
+  onSaved = null,
+}) {
+  const savedRefs = []
+  let idx = startIndex
+  for (const file of files) {
+    if (!file) continue
+    const isImage = file.type?.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(file.name ?? '')
+    if (!isImage) continue
+    const blob = await compress(file)
+    const slug = photoLabelSlug(street, '', idx++)
+    const ref = await keepPhoto({
+      visitId,
+      technicianId,
+      blob,
+      fileName: file.name,
+      tag,
+      category,
+      street,
+      slug,
+      lat: coords?.lat ?? null,
+      lon: coords?.lon ?? null,
+    })
+    savedRefs.push({ ref, blob })
+    if (onSaved) onSaved(ref, blob)
+  }
+  return savedRefs
+}
+
+const activeUploadIds = new Set()
+const failedUploadIds = new Set()
+
+export function getPhotoUploadState (photoId) {
+  if (activeUploadIds.has(photoId)) return 'uploading'
+  if (failedUploadIds.has(photoId)) return 'error'
+  return null
+}
+
+function emitUploadState (photoId, status) {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent('photo:upload-state', { detail: { photoId, status } }))
 }
 
 let uploading = null
@@ -60,10 +159,19 @@ export function uploadPendingPhotos ({
         form.append('lat', String(record.lat))
         form.append('lon', String(record.lon))
       }
+      activeUploadIds.add(record.photoId)
+      failedUploadIds.delete(record.photoId)
+      emitUploadState(record.photoId, 'uploading')
       try {
         await send(record.visitId, form)
         await markUploaded(record.id)
+        activeUploadIds.delete(record.photoId)
+        failedUploadIds.delete(record.photoId)
+        emitUploadState(record.photoId, 'uploaded')
       } catch (error) {
+        activeUploadIds.delete(record.photoId)
+        failedUploadIds.add(record.photoId)
+        emitUploadState(record.photoId, 'error')
         // Offline or signed out: stop and retry later. A rejected photo stays
         // on the phone (never deleted unseen) and is retried next time.
         unanswered = error?.status == null

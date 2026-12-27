@@ -1,3 +1,14 @@
+/**
+ * FieldOps Workspace API Routes
+ *
+ * Role: Handles visit workspace mutations, Weigh-In updates, checklist answers,
+ * and photo uploads (`POST /api/visits/:id/photos`).
+ *
+ * Guardrails: Embeds visit GPS EXIF coordinates on every uploaded JPEG photo
+ * (falling back to `req.visit.location_lat` / `location_lon`) and skips
+ * cleanly without failing if coordinates are absent or the file is non-JPEG.
+ */
+
 const express = require('express');
 const { pool } = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
@@ -687,9 +698,11 @@ router.post(
       // Without coordinates from the phone, the visit's stored call location.
       const gpsLat = lat && lon ? parseFloat(lat) : req.visit.location_lat;
       const gpsLon = lat && lon ? parseFloat(lon) : req.visit.location_lon;
-      if ((tag === 'SCALE' || tag === 'FAN') && gpsLat != null && gpsLon != null) {
+      const isJpeg = req.file.mimetype === 'image/jpeg'
+        || (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xd8);
+      if (isJpeg && gpsLat != null && gpsLon != null && Number.isFinite(Number(gpsLat)) && Number.isFinite(Number(gpsLon))) {
         try {
-          buffer = embedGps(buffer, gpsLat, gpsLon);
+          buffer = embedGps(buffer, Number(gpsLat), Number(gpsLon));
         } catch (gpsErr) {
           console.warn('GPS embedding failed, saving original:', gpsErr.message);
         }

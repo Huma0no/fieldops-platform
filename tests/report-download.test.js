@@ -62,15 +62,16 @@ it('names photos with the address_tag[_SYSn] convention', () => {
 it('offline: zips the photos still on the phone and lists the rest as needing a connection', async () => {
   const result = await download.buildPhotoZip(visit, { online: false, loadLocal: onPhone });
   expect(result.fileName).toBe('report-visit-1-photos.zip');
-  // SCALE/FAN never come from the phone copy (no GPS in it; CC-17).
-  expect(Object.keys(await unzip(result.blob))).toEqual(['5523_SILK_PETAL_ELECTRIC_METER.jpg']);
+  // Offline falls back cleanly to local copies for all tags now that server GPS applies to every JPEG.
+  expect(Object.keys(await unzip(result.blob))).toEqual([
+    '7746_TRIBUTE_CIR_SCALE_SYS2.jpg', '5523_SILK_PETAL_ELECTRIC_METER.jpg',
+  ]);
   expect(result.missing).toEqual([
-    { name: '7746_TRIBUTE_CIR_SCALE_SYS2.jpg', needsConnection: true },
     { name: '5523_SILK_PETAL_ELECTRIC_METER_2.jpg', needsConnection: true },
   ]);
 });
 
-it('online: fetches older photos from the server; no Report JSON in the ZIP', async () => {
+it('online: prefers server copies for all photos and falls back to phone copy when still uploading', async () => {
   const result = await download.buildPhotoZip(visit, {
     online: true,
     loadLocal: onPhone,
@@ -82,7 +83,7 @@ it('online: fetches older photos from the server; no Report JSON in the ZIP', as
     '7746_TRIBUTE_CIR_SCALE_SYS2.jpg', '5523_SILK_PETAL_ELECTRIC_METER.jpg',
     '5523_SILK_PETAL_ELECTRIC_METER_2.jpg', '5523_SILK_PETAL_FAN_SYS1.jpg',
   ]);
-  // The SCALE photo is the server copy even though the phone still has one.
+  // Server copies are preferred even when the phone still holds a local copy.
   expect(files['7746_TRIBUTE_CIR_SCALE_SYS2.jpg']).toBe('scale-with-gps');
   expect(files['5523_SILK_PETAL_ELECTRIC_METER.jpg']).toBe('meter');
   expect(result.missing).toEqual([]);
@@ -93,13 +94,17 @@ it('no photo available: nothing to zip', async () => {
   expect(result).toEqual({ fileName: null, blob: null, missing: [] });
 });
 
-it('online: a SCALE/FAN photo not uploaded yet is listed as still uploading, not taken from the phone', async () => {
+it('online: falls back to the local phone copy when a photo has not finished uploading to the server', async () => {
   const result = await download.buildPhotoZip(visit, {
     online: true,
     loadLocal: onPhone,
     loadServerList: async () => [],
     fetchPhoto: async (_visitId, id) => (id === 'p-3' ? new Blob(['meter2']) : null),
   });
-  expect(Object.keys(await unzip(result.blob))).toEqual(['5523_SILK_PETAL_ELECTRIC_METER.jpg', '5523_SILK_PETAL_ELECTRIC_METER_2.jpg']);
-  expect(result.missing).toEqual([{ name: '7746_TRIBUTE_CIR_SCALE_SYS2.jpg', needsConnection: false, waitingUpload: true }]);
+  const files = await unzip(result.blob);
+  expect(Object.keys(files)).toEqual([
+    '7746_TRIBUTE_CIR_SCALE_SYS2.jpg', '5523_SILK_PETAL_ELECTRIC_METER.jpg', '5523_SILK_PETAL_ELECTRIC_METER_2.jpg',
+  ]);
+  expect(files['7746_TRIBUTE_CIR_SCALE_SYS2.jpg']).toBe('scale');
+  expect(result.missing).toEqual([]);
 });

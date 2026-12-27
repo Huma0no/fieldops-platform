@@ -1,12 +1,11 @@
 /**
- * src/lib/db.js
- * IndexedDB wrapper for Field Ops PWA.
+ * FieldOps PWA IndexedDB Wrapper
  *
- * Stores:
- *   catalog   — items, equipment, manufacturers, charge-rules (keyed by type)
- *   visits    — cached visit data (scoped by technicianId)
- *   queue     — offline completion queue entries (scoped by technicianId)
- *   photos    — local photo blobs per visit (scoped by technicianId)
+ * Role: Manages technician-scoped offline stores (`catalog`, `visits`, `queue`,
+ * and `photos`) for FieldOps PWA.
+ *
+ * Guardrails: Always scope reads/writes to the active authenticated
+ * `technicianId`; never cross-contaminate or silently discard offline records.
  */
 
 const DB_NAME    = 'fieldops'
@@ -479,6 +478,19 @@ export async function deleteLocalPhotos (photoIds) {
   const store = await tx('photos', 'readwrite')
   const records = await promisify(store.getAll())
   await Promise.all(records.filter(record => ids.has(record?.photoId)).map(record => promisify(store.delete(record.id))))
+}
+
+// Updates metadata (e.g., label/slug) on an existing local photo record.
+export async function updateLocalPhotoMeta (photoId, patch, technicianId = getActiveTechnicianId()) {
+  const techId = normalizeTechnicianId(technicianId)
+  if (!photoId || !techId) return null
+  const store = await tx('photos', 'readwrite')
+  const records = await promisify(store.getAll())
+  const record = records.find(r => r?.photoId === photoId && normalizeTechnicianId(r?.technicianId) === techId)
+  if (!record) return null
+  const updated = { ...record, ...patch }
+  await promisify(store.put(updated))
+  return updated
 }
 
 export async function deleteUploadedPhotosBefore (cutoff) {

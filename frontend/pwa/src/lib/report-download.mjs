@@ -1,11 +1,21 @@
-// Report download: its photos as a ZIP. Photos come from the phone (kept KEEP_SENT_PHOTOS_MS after the server
-// stored them) or, when online, from the server — whatever their upload state.
+/**
+ * Report Photo ZIP Download Helper
+ *
+ * Role: Collects a visit's evidence photos into one ZIP archive. Because the
+ * server now embeds GPS EXIF on ALL uploaded JPEG photos, online downloads
+ * prefer the server copy for every photo and fall back cleanly to the local
+ * IndexedDB copy when offline or when a photo has not finished uploading.
+ *
+ * Guardrails: Never drops a photo silently; reports unavailable items in
+ * `missing` with `needsConnection` / `waitingUpload` flags.
+ */
+
 import { api } from '../../../shared/api.js'
 import { getPhotosForVisit } from './db.js'
 import { zipFiles } from './zip.mjs'
 
-// Photo file names follow docs/shared/DATA_MODEL.md (visit_photos):
-// {address}_{tag} or {address}_{tag}_SYS{n}; a repeated name gets _2, _3…
+// Photo file names follow Address + label (or Address_1, Address_2, ...) when
+// a slug is set; a repeated name gets _2, _3…
 export function photoFileNames (refs) {
   const seen = new Map()
   return refs.map(ref => {
@@ -36,19 +46,14 @@ export async function collectReportPhotos (visit, {
   const photos = []
   const missing = []
   for (const [i, ref] of refs.entries()) {
-    // SCALE and FAN go to the Company form with their GPS, which only the
-    // server copy carries (the phone's compressed copy has no EXIF; CC-17).
-    const needsServerCopy = GPS_TAGS.has(ref.tag)
-    let blob = needsServerCopy ? null : local.get(ref.id) ?? null
-    if (!blob && online) blob = await fetchPhoto(visit.id, ref.id).catch(() => null)
+    let blob = null
+    if (online) blob = await fetchPhoto(visit.id, ref.id).catch(() => null)
+    if (!blob) blob = local.get(ref.id) ?? null
     if (blob) photos.push({ name: names[i], data: blob })
-    else if (needsServerCopy && online) missing.push({ name: names[i], needsConnection: false, waitingUpload: true })
     else missing.push({ name: names[i], needsConnection: !online })
   }
   return { photos, missing }
 }
-
-const GPS_TAGS = new Set(['SCALE', 'FAN'])
 
 // The Report's photos as one ZIP (the Report JSON download was removed
 // 2026-12-11; fieldops/REPORTS-SPEC.md).

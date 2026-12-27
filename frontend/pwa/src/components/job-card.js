@@ -1,16 +1,13 @@
 /**
- * src/components/job-card.js
- * Expandable job card for the My Calls list.
+ * Expandable Job Card Component (My Calls)
  *
- * States:
- *   collapsed   — address, builder, work type, time, status badge
- *   expanded    — + system quick info, builder contact, weigh-in ref, action buttons
- *   in_progress — expanded + "Open Workspace" as primary action
+ * Role: Renders collapsed/expanded visit cards in My Calls with briefing info,
+ * read-only History accordion chips, and the `⋯` context menu (`Transfer Visit`,
+ * `Add photos`).
  *
- * Usage:
- *   import { JobCard } from '../components/job-card.js'
- *   const card = JobCard({ visit, onStart, onOpenWorkspace, onNavigate, onItemsLoaded })
- *   listEl.appendChild(card)
+ * Guardrails: `Add photos` reuses the shared `batchKeepPhotos` /
+ * `uploadPendingPhotos` pipeline (sequential offline-first compression and
+ * upload) with no modal overlay over the list.
  */
 
 import { api } from '../../../shared/api.js'
@@ -19,11 +16,12 @@ import { Badge, Tag } from './badge.js'
 import { cancelConfirmationStyles, showCancelConfirmation } from '../lib/cancel-confirmation.mjs'
 import { getJobCardActionState, openPendingCancelWorkspace, startJobAndOpenWorkspace } from '../lib/job-card-actions.mjs'
 import { startVisitLocalFirst } from '../lib/pending-starts.mjs'
-import { getCatalog, getLocalVisitDraft } from '../lib/db.js'
+import { getActiveTechnicianId, getCatalog, getLocalVisitDraft, saveLocalVisitDraft } from '../lib/db.js'
 import { myCallsBriefing } from '../lib/my-calls-visit.mjs'
 import { formatLbOz } from '../lib/lineset.mjs'
 import { markCallLocation } from '../lib/call-location.mjs'
-import { readPhonePosition } from '../lib/photo-location.mjs'
+import { photoLocation, readPhonePosition } from '../lib/photo-location.mjs'
+import { batchKeepPhotos, uploadPendingPhotos } from '../lib/photo-upload.mjs'
 import { LocationRow, locationRowStyles } from './location-row.js'
 
 export function JobCard ({ visit, isCancelPending = false, expanded: startExpanded = false, onExpandedChange, onStart, onOpenWorkspace, onNavigate, onItemsLoaded }) {
@@ -483,8 +481,50 @@ function showContextMenu (anchorEl, visit) {
   const menu = document.createElement('div')
   menu.className = 'jc-context-menu'
 
-  // Transfer Visit action
+  // Transfer Visit & Add photos actions
   if (['assigned', 'in_progress'].includes(visit.status)) {
+    const addPhotosBtn = document.createElement('button')
+    addPhotosBtn.className   = 'jc-context-item'
+    addPhotosBtn.textContent = 'Add photos'
+    addPhotosBtn.addEventListener('click', () => {
+      menu.remove()
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = 'image/*'
+      input.multiple = true
+      input.addEventListener('change', async () => {
+        const files = Array.from(input.files ?? [])
+        if (!files.length) return
+        try {
+          const techId = getActiveTechnicianId()
+          const draft = await getLocalVisitDraft(visit.id, techId).catch(() => null)
+          const coords = await photoLocation({
+            callLocation: draft?.location ?? visit.location ?? null,
+            phonePosition: readPhonePosition,
+          })
+          const existingCount = (draft?.evidenceRefs ?? []).filter(r => r.tag === 'NOTE_PHOTO').length
+          const saved = await batchKeepPhotos({
+            files,
+            visitId: visit.id,
+            street: visit.address?.street ?? draft?.address?.street ?? '',
+            technicianId: techId,
+            coords,
+            startIndex: existingCount + 1,
+          })
+          if (draft && saved.length > 0) {
+            draft.evidenceRefs = [...(draft.evidenceRefs ?? []), ...saved.map(s => s.ref)]
+            draft._photoCount = (draft._photoCount ?? 0) + saved.length
+            await saveLocalVisitDraft(draft, techId)
+          }
+          void uploadPendingPhotos()
+        } catch (err) {
+          console.error('Batch photo upload failed:', err)
+        }
+      })
+      input.click()
+    })
+    menu.appendChild(addPhotosBtn)
+
     const transferBtn = document.createElement('button')
     transferBtn.className   = 'jc-context-item'
     transferBtn.textContent = 'Transfer Visit'
