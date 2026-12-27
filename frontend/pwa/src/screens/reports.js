@@ -1,12 +1,15 @@
 /**
- * src/screens/reports.js
- * Reports — today's completed visits with send status.
+ * FieldOps Reports Screen
  *
- * Status icons:
- *   sent            — ✓ green
- *   pending_send    — ⏳ amber (queued, will retry)
+ * Role: Displays completed, pending, and correction-required visits grouped
+ * inside daily Soft UI containers with a date + global daily Share header and
+ * collapsible single-line report cards. Exported as default(appEl) per app.js
+ * routing contract.
  *
- * Exported as default(appEl) per app.js routing contract.
+ * Guardrails: Share stays strictly daily/global (`/visits/mine/report-lines`).
+ * Inner cards omit service/price text and the "Sent" text label (green ✓ icon
+ * only), and menu/action buttons call `stopPropagation()` so taps never toggle
+ * the card accidentally.
  */
 
 import { api }                  from '../../../shared/api.js'
@@ -52,6 +55,7 @@ let retryingIds  = new Set()
 let retryErrors  = new Map()
 let isLoading    = true
 let openReceiptIds = new Set()
+let expandedCardIds = new Set()
 let serverReports = new Map()
 let dayTexts = new Map()
 let receiptCatalog = { services: [], items: [] }
@@ -59,6 +63,8 @@ let receiptCatalog = { services: [], items: [] }
 export default async function mount (appEl) {
   injectStyles()
   appEl.innerHTML = ''
+  expandedCardIds.clear()
+  openReceiptIds.clear()
 
   const screen = document.createElement('div')
   screen.className = 'screen'
@@ -292,8 +298,14 @@ function renderList () {
     days.get(day).push(visit)
   }
   ;[...days.keys()].sort().reverse().forEach(day => {
-    listEl.appendChild(buildDayHeader(day, days.get(day)))
-    days.get(day).forEach(visit => listEl.appendChild(buildReportEntry(visit)))
+    const group = document.createElement('section')
+    group.className = 'rc-day-group'
+    group.appendChild(buildDayHeader(day, days.get(day)))
+    const cards = document.createElement('div')
+    cards.className = 'rc-day-cards'
+    days.get(day).forEach(visit => cards.appendChild(buildReportEntry(visit)))
+    group.appendChild(cards)
+    listEl.appendChild(group)
   })
 }
 
@@ -305,25 +317,16 @@ function reportDay (visit) {
   return at.toLocaleDateString('en-CA')
 }
 
-// Day header: date, count, and the day share (every Sent line of the day).
+// Day header: formatted date only and the global daily share button.
 function buildDayHeader (day, visits) {
   const sentCount = visits.filter(isDelivered).length
-  const excluded = visits.length - sentCount
   const header = document.createElement('div')
   header.className = 'rc-day'
 
-  const left = document.createElement('div')
   const date = document.createElement('p')
   date.className = 'rc-day-date'
   const [y, m, d] = day.split('-').map(Number)
   date.textContent = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-  const meta = document.createElement('p')
-  meta.className = 'rc-day-meta'
-  meta.textContent = [
-    `${visits.length} ${visits.length === 1 ? 'report' : 'reports'}`,
-    excluded ? `${excluded} not included (pending/correction)` : null,
-  ].filter(Boolean).join(' · ')
-  left.append(date, meta)
 
   const flashEl = document.createElement('span')
   flashEl.className = 'rc-day-flash'
@@ -357,7 +360,7 @@ function buildDayHeader (day, visits) {
   const right = document.createElement('div')
   right.className = 'rc-day-right'
   right.append(flashEl, btn)
-  header.append(left, right)
+  header.append(date, right)
   return header
 }
 
@@ -435,29 +438,44 @@ function buildViewButton (visit, { label, className }) {
 }
 
 function buildReportCard (visit) {
-  const isPending    = visit._localPending || queuedIds.has(visit.id)
+  const isPending          = visit._localPending || queuedIds.has(visit.id)
   const correctionRequired = visit._correctionRequired === true
-  const isDownloaded = downloadedIds.has(visit.id)
+  const isExpanded         = expandedCardIds.has(visit.id)
 
   const card = document.createElement('div')
-  card.className = 'report-card'
+  card.className = `report-card${isExpanded ? ' report-card--open' : ''}`
+  card.setAttribute('aria-expanded', String(isExpanded))
+
+  card.addEventListener('click', e => {
+    if (e.target.closest('button, a')) return
+    const nextOpen = !expandedCardIds.has(visit.id)
+    if (nextOpen) {
+      expandedCardIds.add(visit.id)
+    } else {
+      expandedCardIds.delete(visit.id)
+      openReceiptIds.delete(visit.id)
+    }
+    card.classList.toggle('report-card--open', nextOpen)
+    card.setAttribute('aria-expanded', String(nextOpen))
+    const expandedEl = card.querySelector('.rc-expanded')
+    if (expandedEl) expandedEl.hidden = !nextOpen
+    if (!nextOpen) {
+      const slot = card.closest('.rc-wrap')?.querySelector('.rc-slot')
+      if (slot) {
+        slot.classList.remove('open')
+        slot.setAttribute('aria-hidden', 'true')
+      }
+      const viewBtn = card.querySelector('.rc-view-btn')
+      if (viewBtn) viewBtn.textContent = correctionRequired ? 'Review saved submission' : 'View report'
+    }
+  })
 
   const top = document.createElement('div')
   top.className = 'rc-top'
 
-  const left = document.createElement('div')
-  left.className = 'rc-left'
-
   const addr = document.createElement('p')
   addr.className   = 'rc-address'
   addr.textContent = visit.address?.street ?? '—'
-
-  const meta = document.createElement('p')
-  meta.className   = 'rc-meta'
-  meta.textContent = [formatWorkType(visit.work_type), formatPrice(visit.total_price)].filter(Boolean).join(' · ')
-
-  left.appendChild(addr)
-  left.appendChild(meta)
 
   const rightWrap = document.createElement('div')
   rightWrap.className = 'rc-card-right'
@@ -478,32 +496,30 @@ function buildReportCard (visit) {
     rightWrap.appendChild(menuBtn)
   }
 
-  top.appendChild(left)
-  top.appendChild(rightWrap)
+  top.append(addr, rightWrap)
   card.appendChild(top)
 
-  // Status label
-  const statusLabel = document.createElement('p')
+  const expanded = document.createElement('div')
+  expanded.className = 'rc-expanded'
+  expanded.hidden = !isExpanded
+
   if (correctionRequired) {
+    const statusLabel = document.createElement('p')
     statusLabel.textContent = describeReportMismatch(visit._submissionRecord?.mismatchFields)
     statusLabel.className = 'rc-status rc-status--pending'
+    expanded.appendChild(statusLabel)
   } else if (isPending) {
     const isRetrying = retryingIds.has(visit.id)
     const errText = retryErrors.get(visit.id)
+    const statusLabel = document.createElement('p')
     statusLabel.textContent = isRetrying
       ? 'Sending report…'
       : errText
         ? `Pending send — ${errText}`
         : 'Pending send — will retry when online'
     statusLabel.className = 'rc-status rc-status--pending'
-  } else if (isDownloaded) {
-    statusLabel.textContent = 'Sent · downloaded'
-    statusLabel.className = 'rc-status rc-status--sent'
-  } else {
-    statusLabel.textContent = 'Sent'
-    statusLabel.className = 'rc-status rc-status--sent'
+    expanded.appendChild(statusLabel)
   }
-  card.appendChild(statusLabel)
 
   // Actions
   const actions = document.createElement('div')
@@ -513,19 +529,15 @@ function buildReportCard (visit) {
     const correctBtn = document.createElement('button')
     correctBtn.className = 'rc-btn rc-btn--secondary'
     correctBtn.textContent = 'Correct report'
-    correctBtn.addEventListener('click', () => {
+    correctBtn.addEventListener('click', e => {
+      e.stopPropagation()
       sessionStorage.setItem('workspace:visitId', visit.id)
       sessionStorage.setItem(REFRESH_CALL_DATA_KEY, visit.id)
       navigate('/workspace')
     })
     actions.appendChild(correctBtn)
-
-    actions.appendChild(buildViewButton(visit, { label: 'Review saved submission', className: 'rc-btn rc-btn--ghost' }))
-    card.appendChild(actions)
-    return card
-  }
-
-  if (isPending) {
+    actions.appendChild(buildViewButton(visit, { label: 'Review saved submission', className: 'rc-btn rc-btn--ghost rc-view-btn' }))
+  } else if (isPending) {
     const isRetrying = retryingIds.has(visit.id)
     const retryBtn = document.createElement('button')
     retryBtn.className   = 'rc-btn rc-btn--secondary'
@@ -536,20 +548,16 @@ function buildReportCard (visit) {
       void retrySingleSubmission(visit)
     })
     actions.appendChild(retryBtn)
-
-    actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--ghost' }))
+    actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--ghost rc-view-btn' }))
     actions.appendChild(buildDownloadButton(visit))
-
-    card.appendChild(actions)
-    return card
+  } else {
+    actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--secondary rc-view-btn' }))
+    actions.appendChild(buildDownloadButton(visit))
+    actions.appendChild(buildCompanyFormButton(visit))
   }
 
-  actions.appendChild(buildViewButton(visit, { label: 'View report', className: 'rc-btn rc-btn--secondary' }))
-
-  actions.appendChild(buildDownloadButton(visit))
-  actions.appendChild(buildCompanyFormButton(visit))
-
-  card.appendChild(actions)
+  expanded.appendChild(actions)
+  card.appendChild(expanded)
   return card
 }
 
@@ -769,37 +777,38 @@ const screenStyles = `
   .screen-header { display:flex; justify-content:space-between; align-items:center; padding:calc(var(--space-5) + env(safe-area-inset-top,0px)) var(--space-5) var(--space-3); background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); position:relative; z-index:2; flex-shrink:0; }
   .screen-title { font-size:var(--text-lg); font-weight:800; color:var(--fo-ink); letter-spacing:-0.01em; }
   .scroll-area { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
-  .visit-list { display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-3) var(--space-4) var(--space-6); }
+  .visit-list { display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-3) var(--space-4) var(--space-6); }
+  .rc-day-group { background:var(--fo-panel); box-shadow:var(--fo-shadow-card); border-radius:var(--fo-radius); padding:var(--space-3); display:flex; flex-direction:column; gap:var(--space-2); }
+  .rc-day-cards { display:flex; flex-direction:column; gap:var(--space-2); }
   .rc-wrap .report-card { position:relative; z-index:2; }
-  .rc-day { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); padding:var(--space-3) var(--space-1) 0; }
+  .rc-day { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); padding:2px var(--space-1); }
   .rc-day-date { font-size:var(--text-sm); font-weight:800; color:var(--fo-ink); }
-  .rc-day-meta { font-size:var(--text-xs); font-family:var(--fo-font-mono); color:var(--fo-ink-soft); }
   .rc-day-right { display:flex; align-items:center; gap:var(--space-2); }
   .rc-day-flash { font-size:var(--text-xs); font-family:var(--fo-font-mono); color:var(--fo-ok); }
-  .rc-day-share { display:flex; align-items:center; justify-content:center; width:40px; height:40px; border:none; border-radius:var(--fo-radius-sm); background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); color:var(--fo-accent-deep); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .rc-day-share { display:flex; align-items:center; justify-content:center; width:38px; height:38px; border:none; border-radius:9999px; background:var(--fo-tile); box-shadow:var(--fo-shadow-raised); color:var(--fo-accent-deep); cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .rc-day-share:disabled { color:var(--fo-ink-soft); opacity:.5; cursor:default; }
   .rc-day-share:focus:not(:focus-visible) { outline:none; }
   .rc-day-share:focus-visible { outline:2px solid var(--fo-accent); outline-offset:2px; }
   .rc-receipt-note { margin:0; padding:26px 18px 18px; background:var(--fo-paper); color:var(--fo-ink-soft); font-size:var(--text-sm); text-align:center; }
   .rc-slot { display:grid; grid-template-rows:0fr; transition:grid-template-rows .55s cubic-bezier(.3,.7,.2,1), margin .55s cubic-bezier(.3,.7,.2,1); margin:0 10px; }
-  .rc-slot.open { grid-template-rows:1fr; margin:-14px 10px var(--space-2); }
+  .rc-slot.open { grid-template-rows:1fr; margin:-10px 10px var(--space-1); }
   .rc-slot > div { overflow:hidden; }
   .rc-paper { transform:translateY(-100%); transition:transform .55s cubic-bezier(.3,.7,.2,1); }
   .rc-slot.open .rc-paper { transform:none; }
   @media (prefers-reduced-motion: reduce) { .rc-slot, .rc-paper { transition:none; } }
 
-  .report-card { background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); border-radius:var(--fo-radius); padding:var(--space-4); display:flex; flex-direction:column; gap:var(--space-2); }
-  .rc-top { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-3); }
-  .rc-left { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
-  .rc-address { font-size:var(--text-base); font-weight:800; color:var(--fo-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .rc-meta { font-size:var(--text-sm); font-family:var(--fo-font-mono); color:var(--fo-ink-soft); }
+  .report-card { background:var(--fo-tile); box-shadow:var(--fo-shadow-subtle); border-radius:var(--fo-radius-md); padding:12px 14px; display:flex; flex-direction:column; gap:var(--space-2); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .report-card--open { box-shadow:var(--fo-shadow-inset); }
+  .rc-top { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); }
+  .rc-address { flex:1; min-width:0; font-size:var(--text-base); font-weight:700; color:var(--fo-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rc-expanded { display:flex; flex-direction:column; gap:var(--space-2); }
+  .rc-expanded[hidden] { display:none; }
   .rc-status-icon { font-size:18px; flex-shrink:0; }
   .rc-status-icon--sent { color: var(--fo-ok); }
   .rc-status { font-size:var(--text-sm); font-family:var(--fo-font-mono); }
   .rc-status--pending { color: var(--fo-accent); }
-  .rc-status--sent { color: var(--fo-ok); }
-  .rc-card-right { display:flex; align-items:center; gap:8px; }
-  .rc-actions { display:flex; gap:var(--space-2); margin-top:var(--space-1); }
+  .rc-card-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .rc-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
   .rc-btn { border-radius:var(--fo-radius-sm); font-family:var(--fo-font-body); font-size:var(--text-sm); font-weight:700; padding:var(--space-2) var(--space-3); cursor:pointer; border:none; -webkit-tap-highlight-color:transparent; }
   .rc-btn--secondary { background:var(--fo-panel); box-shadow:var(--fo-shadow-raised); color:var(--fo-accent-deep); }
   .rc-btn--ghost { background:var(--fo-well); box-shadow:var(--fo-shadow-well); color:var(--fo-ink-soft); }
