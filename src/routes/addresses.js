@@ -143,7 +143,7 @@ router.post('/:id/resolve-comparison', requireRole('owner', 'dispatcher'), async
     });
 
     if (batchId) {
-      await pool.query('UPDATE pdf_batches SET total_calls = total_calls + 1 WHERE id = $1', [batchId]);
+      await pool.query("UPDATE pdf_batches SET total_calls = total_calls + 1 WHERE id = $1 AND origin = 'manual'", [batchId]);
     }
 
     res.json({ visitId, addressId, batchId });

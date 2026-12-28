@@ -471,7 +471,7 @@ function PdfFlow({ onManualEntry, resume }) {
       await api.post(`/addresses/${matchedAddress.id}/resolve-comparison`, {
         action,
         incomingData: body,
-        pendingVisitData: body,
+        pendingVisitData: { ...body, batchId: body.batchId ?? batch?.batchId },
       })
       setMatchedAddress(null)
       setPendingVisitBody(null)
