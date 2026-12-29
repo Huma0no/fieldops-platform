@@ -141,8 +141,14 @@ export function myCallsBriefing (source = {}, { equipment = [], manufacturers = 
     category: item.category,
     quantity: Number(item.quantity ?? 1),
   }))
+  // Dispatch-assigned thermostat & accessory chips only (exclude local-only Workspace additions).
+  const dispatchItems = (source.items ?? []).map(item => ({
+    itemName: item.itemName ?? item.item_name,
+    category: item.category,
+    quantity: Number(item.quantity ?? 1),
+  }))
   const labels = new Map(catalogItems.map(row => [row.item_name, row.label]))
-  const chips = items
+  const chips = dispatchItems
     .filter(item => item.category === 'thermostat' || item.category === 'accessory')
     .map(item => ({ label: labels.get(item.itemName) || item.itemName, quantity: item.quantity }))
   const systems = (source.systems ?? []).map(system => {

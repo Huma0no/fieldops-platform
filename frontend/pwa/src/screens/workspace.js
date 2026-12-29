@@ -350,7 +350,6 @@ function renderScreen (appEl) {
   screen.className = 'ws-screen'
   screen.id = 'ws-screen'
   screen.appendChild(buildHeader())
-  screen.appendChild(buildActiveJobBanner())
   const body = document.createElement('div')
   body.className = 'ws-body'
   body.id = 'ws-body'
@@ -392,6 +391,7 @@ function buildToolButtons () {
 function buildHeader () {
   const el = document.createElement('div')
   el.className = 'ws-header'
+  el.id = 'ws-active-job-banner'
 
   const top = document.createElement('div')
   top.className = 'ws-header-top'
@@ -405,6 +405,8 @@ function buildHeader () {
 
   const info = document.createElement('div')
   info.className = 'ws-header-info'
+  const addrRow = document.createElement('div')
+  addrRow.className = 'ws-header-addr-row'
   const addr = document.createElement('p')
   addr.className = 'ws-header-addr'
   const addrParts = [visit.address?.street, visit.address?.city].filter(Boolean)
@@ -415,41 +417,32 @@ function buildHeader () {
       window.open('https://maps.google.com/maps?q=' + encodeURIComponent(addrParts.join(', ')), '_blank')
     })
   }
-  info.appendChild(addr)
-  // The call location, as on the My Calls card (WORKSPACE-SHELL, Header).
-  info.appendChild(LocationRow({
+  addrRow.appendChild(addr)
+  addrRow.appendChild(LocationRow({
     visitId: visit.id,
     getLocation: () => visit.location,
     onLocation: location => { visit.location = location; void persistCurrentDraft({ touch: false }) },
+    compact: true,
   }))
-  top.appendChild(info)
+  info.appendChild(addrRow)
 
-  el.appendChild(top)
-  return el
-}
-
-function buildActiveJobBanner () {
-  const el = document.createElement('div')
-  el.className = 'ws-active-job-banner'
-  el.id = 'ws-active-job-banner'
-
-  const info = document.createElement('div')
-  info.className = 'ws-active-job-info'
-  const meta = document.createElement('p')
-  meta.className = 'ws-active-job-meta'
   const systemCount = visit.systems?.length ?? 0
   const metaParts = [
     visit.address?.subdivision,
     visit.address?.builder,
-    `${systemCount} system${systemCount !== 1 ? 's' : ''}`,
+    systemCount > 0 ? `${systemCount} system${systemCount !== 1 ? 's' : ''}` : null,
   ].filter(Boolean)
-  const switcher = buildSystemSwitcher()
-  meta.textContent = metaParts.join(' · ')
-  info.appendChild(meta)
-  el.appendChild(info)
+  if (metaParts.length) {
+    const meta = document.createElement('p')
+    meta.className = 'ws-active-job-meta'
+    meta.textContent = metaParts.join(' · ')
+    info.appendChild(meta)
+  }
+  top.appendChild(info)
 
   const right = document.createElement('div')
   right.className = 'ws-active-job-actions'
+  const switcher = buildSystemSwitcher()
   if (switcher) right.appendChild(switcher)
   const cancelBtn = document.createElement('button')
   cancelBtn.className = 'ws-active-job-cancel-btn'
@@ -457,8 +450,14 @@ function buildActiveJobBanner () {
   cancelBtn.setAttribute('aria-label', 'Cancel visit')
   cancelBtn.addEventListener('click', beginCancel)
   right.appendChild(cancelBtn)
-  el.appendChild(right)
+  top.appendChild(right)
+
+  el.appendChild(top)
   return el
+}
+
+function buildActiveJobBanner () {
+  return buildHeader()
 }
 
 // System switcher (Service and Weigh-In): All edits the Service default for
@@ -625,13 +624,9 @@ function buildStepRail () {
     const isDone   = completedSections.has(step.id)
     const btn = document.createElement('button')
     btn.className = `ws-rail-step${isActive ? ' ws-rail-step--active' : ''}${isDone ? ' ws-rail-step--done' : ''}`
-    const icon = document.createElement('span')
-    icon.className = 'ws-rail-icon'
-    icon.textContent = step.icon
     const lbl = document.createElement('span')
     lbl.className = 'ws-rail-label'
     lbl.textContent = step.label
-    btn.appendChild(icon)
     btn.appendChild(lbl)
     btn.disabled = isCancelMode() && step.id !== 'notes'
     btn.addEventListener('click', () => goToStep(step.id))
@@ -882,31 +877,6 @@ function buildServiceSection () {
   title.className = 'ws-panel-title'
   title.textContent = 'Service'
   head.appendChild(title)
-  if (numbers.length > 1) {
-    const scope = document.createElement('span')
-    scope.className = 'ws-panel-note'
-    const customCount = numbers.filter(n => isCustomSystemService(service, n)).length
-    if (target != null) {
-      scope.textContent = isCustomSystemService(service, target) ? 'custom' : 'default'
-    } else {
-      scope.textContent = customCount
-        ? `${numbers.length - customCount} use default · ${customCount} custom`
-        : `applies to all ${numbers.length} systems`
-    }
-    head.appendChild(scope)
-    if (target != null && isCustomSystemService(service, target)) {
-      const reset = document.createElement('button')
-      reset.type = 'button'
-      reset.className = 'ws-svc-reset'
-      reset.textContent = '↺'
-      reset.setAttribute('aria-label', `Reset system ${target} to the default`)
-      reset.addEventListener('click', () => {
-        resetSystemService(service, target)
-        afterServiceChange()
-      })
-      head.appendChild(reset)
-    }
-  }
   wrap.appendChild(head)
   // The selected system's equipment, editable (✎), sits in the Service
   // header (W2), next to its default/custom state.
@@ -1271,23 +1241,6 @@ function buildItemsSection (category) {
     preIdentified: preIds,
   })
 
-  const bar = document.createElement('div')
-  bar.className = 'ws-tpl-bar'
-  const barText = document.createElement('span')
-  barText.className = 'ws-tpl-text'
-  const source = document.createElement('b')
-  source.textContent = template.source
-  barText.append('Template: ', source, template.source === 'suggested' ? ' · from your last 30 reports' : '')
-  bar.appendChild(barText)
-  if (template.source === 'yours') {
-    const reset = document.createElement('button')
-    reset.type = 'button'; reset.className = 'ws-tpl-link'; reset.textContent = 'reset'
-    reset.setAttribute('aria-label', 'Reset the template to suggested')
-    reset.addEventListener('click', () => { setPinnedTemplate(category, null); renderBody() })
-    bar.appendChild(reset)
-  }
-  wrap.appendChild(bar)
-
   const prevCategoryItems = (visit._prev?.items ?? []).filter(i => i.category === category)
   const prevNames = new Set(prevCategoryItems.map(i => i.itemName ?? i.item_name))
   if (prevCategoryItems.length) wrap.appendChild(makePrevStrip(prevItemsSummary(prevCategoryItems)))
@@ -1353,7 +1306,6 @@ function buildAccFixTile (tile, category, active, preIds, locked, prevNames = ne
         else addItem(item, category)
       })
       opt.appendChild(btn)
-      if (line) opt.appendChild(buildQuantityStepper(line, category, locked))
       options.appendChild(opt)
     }
     el.appendChild(options)
@@ -1364,7 +1316,13 @@ function buildAccFixTile (tile, category, active, preIds, locked, prevNames = ne
       el.appendChild(need)
     }
   } else if (lines.length) {
-    el.appendChild(buildQuantityStepper(lines[0], category, locked))
+    // Inline quantity stepper removed; existing saved quantity > 1 stays intact.
+    if (lines[0].quantity > 1) {
+      const qtyBadge = document.createElement('span')
+      qtyBadge.className = 'ws-tile-price'
+      qtyBadge.textContent = `×${lines[0].quantity}`
+      el.appendChild(qtyBadge)
+    }
   } else {
     const price = document.createElement('span')
     price.className = 'ws-tile-price'
@@ -1824,12 +1782,24 @@ function buildWeighInPanel (systemNum) {
     }
 
     if (needs.tonnage) {
-      const tons = equipmentTonnage(equipmentCatalog, outdoorModel)
+      const defaultTons = equipmentTonnage(equipmentCatalog, outdoorModel)
       const tonEl = document.createElement('input')
-      tonEl.type = 'text'; tonEl.readOnly = true; tonEl.tabIndex = -1
-      tonEl.className = 'ws-wi-input ws-wi-input--calc'
+      tonEl.type = 'number'; tonEl.inputMode = 'decimal'; tonEl.step = '0.5'; tonEl.min = '0'
+      tonEl.className = 'ws-wi-input'
       tonEl.id = `wi-${systemNum}-tonnage`
-      tonEl.value = tons != null ? `${tons} ton` : '—'
+      tonEl.placeholder = defaultTons != null ? String(defaultTons) : 'ton'
+      const currentTons = state.tonnage ?? defaultTons
+      tonEl.value = currentTons != null ? String(currentTons) : ''
+      tonEl.addEventListener('input', () => {
+        const raw = tonEl.value.trim()
+        if (raw === '') state.tonnage = null
+        else {
+          const parsed = Number(raw)
+          state.tonnage = Number.isFinite(parsed) && parsed > 0 ? parsed : null
+        }
+        refresh()
+      })
+      tonEl.addEventListener('change', save)
       sizeCells.push(cell('Tonnage', tonEl))
     }
 
@@ -1895,6 +1865,7 @@ function buildWeighInPanel (systemNum) {
       rule: activeRule,
       equipment: equipmentCatalog,
       outdoorModel,
+      tonnageOverride: state.tonnage ?? null,
       linesetLength: state.linesetLength,
       factoryLengthFt: state.factoryLengthFt,
       liquidOd: state.liquidOd,
@@ -2693,23 +2664,21 @@ function injectStyles () {
   .ws-tool-btn{width:44px;height:44px;border:none;border-radius:var(--fo-radius-md);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-accent-deep);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .ws-screen{display:flex;flex-direction:column;height:100dvh;background:var(--fo-panel);overflow:hidden;position:relative;font-family:var(--fo-font-body);}
   .ws-loading{display:flex;align-items:center;justify-content:center;height:100dvh;font-size:var(--text-base);color:var(--fo-ink-soft);background:var(--fo-panel);}
-  .ws-header{display:flex;flex-direction:column;padding:calc(var(--space-3) + env(safe-area-inset-top,0px)) var(--space-4) var(--space-1);background:var(--fo-panel);flex-shrink:0;}
+  .ws-header{display:flex;flex-direction:column;padding:calc(var(--space-3) + env(safe-area-inset-top,0px)) var(--space-3) var(--space-2);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);flex-shrink:0;}
   .ws-header-top{display:flex;align-items:center;gap:var(--space-2);}
-  .ws-back-btn{background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);border:none;color:var(--fo-ink-soft);font-size:18px;cursor:pointer;padding:var(--space-2);border-radius:var(--fo-radius-sm);line-height:1;-webkit-tap-highlight-color:transparent;flex-shrink:0;}
+  .ws-back-btn{background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);border:none;color:var(--fo-ink-soft);font-size:18px;cursor:pointer;padding:6px 10px;border-radius:var(--fo-radius-sm);line-height:1;-webkit-tap-highlight-color:transparent;flex-shrink:0;}
   .ws-header-info{flex:1;min-width:0;}
-  .ws-header-addr{font-size:var(--text-base);font-weight:700;color:var(--fo-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ws-header-addr-row{display:flex;align-items:center;gap:2px;min-width:0;}
+  .ws-header-addr{font-size:var(--text-base);font-weight:700;color:var(--fo-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
   .ws-header-addr--nav{cursor:pointer;color:var(--fo-accent-deep);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;-webkit-tap-highlight-color:transparent;}
-  .ws-active-job-banner{display:flex;align-items:center;gap:var(--space-2);margin:0 var(--space-3) var(--space-1);padding:6px 10px;background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);border-radius:var(--fo-radius-sm);flex-shrink:0;}
-  .ws-active-job-info{flex:1;min-width:0;}
-  .ws-active-job-meta{font-size:var(--text-xs);color:var(--fo-ink-soft);font-family:var(--fo-font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .ws-active-job-actions{display:flex;align-items:center;gap:var(--space-2);flex-shrink:0;}
+  .ws-active-job-meta{font-size:10px;color:var(--fo-ink-soft);font-family:var(--fo-font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+  .ws-active-job-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
   .ws-active-job-cancel-btn{background:var(--fo-well);box-shadow:var(--fo-shadow-well);border:none;color:var(--fo-no);font-size:13px;font-weight:700;cursor:pointer;width:28px;height:28px;border-radius:50%;line-height:1;-webkit-tap-highlight-color:transparent;}
   .ws-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:var(--space-2) var(--space-3) calc(var(--space-4) + 60px);display:flex;flex-direction:column;gap:var(--space-2);}
   .ws-rail-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;}
-  .ws-rail{display:flex;padding:6px 2px;gap:8px;}
-  .ws-rail-step{flex:0 0 auto;min-width:60px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:var(--fo-radius-sm);border:none;background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink-soft);cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;}
-  .ws-rail-icon{font-size:14px;}
-  .ws-rail-label{font-size:9px;color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-weight:500;white-space:nowrap;}
+  .ws-rail{display:flex;padding:4px 2px;gap:6px;}
+  .ws-rail-step{flex:0 0 auto;min-width:56px;display:flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:9999px;border:none;background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-ink-soft);cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;}
+  .ws-rail-label{font-size:10px;color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-weight:700;white-space:nowrap;}
   .ws-rail-step--done::after{content:'';position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--fo-ok);}
   .ws-rail-step--active{box-shadow:var(--fo-shadow-inset);}
   .ws-rail-step--active .ws-rail-label{color:var(--fo-accent-deep);}

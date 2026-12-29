@@ -54,17 +54,25 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
     const badgeEl = Badge(visit.isDeferred ? 'deferred' : visit.status)
     left.appendChild(badgeEl)
 
+    const addrRow = document.createElement('div')
+    addrRow.className = 'jc-addr-row'
     const addr = document.createElement('p')
     addr.className   = 'jc-address'
     addr.textContent = visit.address?.street ?? '—'
-    left.appendChild(addr)
+    addrRow.appendChild(addr)
+    addrRow.appendChild(LocationRow({
+      visitId: visit.id,
+      getLocation: () => visit.location,
+      onLocation: location => { visit.location = location },
+      compact: true,
+    }))
+    left.appendChild(addrRow)
 
     const meta = document.createElement('p')
     meta.className   = 'jc-meta'
     // Subdivision · Builder (MY-CALLS-SPEC); the work type is on the expanded card.
     meta.textContent = [visit.address?.subdivision, visit.address?.builder].filter(Boolean).join(' · ') || '—'
     left.appendChild(meta)
-    left.appendChild(LocationRow({ visitId: visit.id, getLocation: () => visit.location, onLocation: location => { visit.location = location } }))
 
     const right = document.createElement('div')
     right.className = 'jc-header-right'
@@ -301,11 +309,15 @@ export function JobCard ({ visit, isCancelPending = false, expanded: startExpand
     }
 
     const chips = v.chips.map(chip => chip.quantity > 1 ? `${chip.label} ×${chip.quantity}` : chip.label)
-    if (v.systems.length) chips.push(v.systems.length === 1 ? '1 system' : `${v.systems.length} systems`)
     if (chips.length) {
       const row = document.createElement('div')
       row.className = 'jc-chips'
-      chips.forEach(text => row.appendChild(Tag(text, 'default')))
+      chips.forEach(text => {
+        const pill = document.createElement('span')
+        pill.className = 'jc-chip-flat'
+        pill.textContent = text
+        row.appendChild(pill)
+      })
       wrap.appendChild(row)
     }
 
@@ -653,7 +665,6 @@ function detailRow (label, value, valueClass) {
 function buildTags (visit) {
   const tags = []
   if (visit.is_a2l)          tags.push(Tag('A2L', 'signal'))
-  if (visit.hasMultipleSystems) tags.push(Tag('Multi-system', 'default'))
   if (visit.is_urgent)       tags.push(Tag('Urgent', 'heat'))
   return tags
 }
@@ -743,6 +754,13 @@ export const jobCardStyles = locationRowStyles + `
     background: var(--fo-panel);
     color: var(--fo-ink-soft);
     box-shadow: var(--fo-shadow-subtle);
+  }
+
+  .jc-addr-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
   }
 
   .jc-address {
@@ -937,6 +955,19 @@ export const jobCardStyles = locationRowStyles + `
     flex-wrap: wrap;
     gap: var(--space-2);
     padding-bottom: var(--space-1);
+  }
+
+  .jc-chip-flat {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    background: var(--fo-well);
+    color: var(--fo-ink-soft);
+    font-family: var(--fo-font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
   .jc-chips .tag {

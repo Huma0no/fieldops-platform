@@ -1,8 +1,13 @@
-// Weigh-In + Calc lineset math (W3 + Calc v3 Step 2): charge rules per
-// manufacturer + line diameters, catalog charges per manufacturer + length,
-// chargeAdjust, subcooling and breakdown helpers. Pure functions.
-// Spec: docs/fieldops/workspace/WEIGHIN-SPEC.md, docs/fieldops/CALC-SPEC.md,
-// docs/shared/CATALOG.md (Charge rules).
+/**
+ * Weigh-In & Calc Lineset Math Helpers
+ *
+ * Role: Pure functions for charge rules per manufacturer + line diameters,
+ * catalog charges, charge adjustments, subcooling, and breakdown formatting.
+ *
+ * Guardrails: Accepts an optional manual `tonnage` override in
+ * `weighInCharge(...)` so dispatcher/tech overrides persist without mutating
+ * catalog equipment data.
+ */
 
 export const STANDARD_LENGTHS = [10, 15, 25, 30]
 
@@ -181,6 +186,7 @@ export function weighInCharge ({
   rule = null,
   equipment = [],
   outdoorModel = null,
+  tonnageOverride = null,
   linesetLength = null,
   factoryLengthFt = null,
   liquidOd = null,
@@ -204,7 +210,10 @@ export function weighInCharge ({
   }
   const activeRule = isNew ? null : rule
   const needs = ruleInputs(activeRule)
-  const tonnage = activeRule?.method === 'table' ? equipmentTonnage(equipment, outdoorModel) : null
+  const manualTons = num(tonnageOverride)
+  const tonnage = activeRule?.method === 'table'
+    ? (manualTons != null && manualTons > 0 ? manualTons : equipmentTonnage(equipment, outdoorModel))
+    : null
   if (activeRule?.method === 'table' && tonnage == null) {
     return {
       status: 'missing-tonnage',
