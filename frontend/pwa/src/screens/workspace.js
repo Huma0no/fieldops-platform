@@ -442,8 +442,6 @@ function buildHeader () {
 
   const right = document.createElement('div')
   right.className = 'ws-active-job-actions'
-  const switcher = buildSystemSwitcher()
-  if (switcher) right.appendChild(switcher)
   const cancelBtn = document.createElement('button')
   cancelBtn.className = 'ws-active-job-cancel-btn'
   cancelBtn.innerHTML = '✕'
@@ -877,6 +875,8 @@ function buildServiceSection () {
   title.className = 'ws-panel-title'
   title.textContent = 'Service'
   head.appendChild(title)
+  const svcSwitcher = buildSystemSwitcher()
+  if (svcSwitcher) head.appendChild(svcSwitcher)
   wrap.appendChild(head)
   // The selected system's equipment, editable (✎), sits in the Service
   // header (W2), next to its default/custom state.
@@ -1589,6 +1589,15 @@ const weighInTyping = { maker: new Set(), length: new Set() }
 function buildWeighInPanel (systemNum) {
   const panel = document.createElement('div')
   panel.className = 'ws-weighin-panel'
+  const wiHead = document.createElement('div')
+  wiHead.className = 'ws-panel-head'
+  const wiTitle = document.createElement('span')
+  wiTitle.className = 'ws-panel-title'
+  wiTitle.textContent = `System ${systemNum}`
+  wiHead.appendChild(wiTitle)
+  const wiSwitcher = buildSystemSwitcher()
+  if (wiSwitcher) wiHead.appendChild(wiSwitcher)
+  panel.appendChild(wiHead)
   const system = (visit.systems ?? []).find(s => Number(s.systemNumber) === systemNum)
   const outdoorModel = system?.outdoorModel ?? null
   const defaults = linesetDefaults({ manufacturers, chargeRules, equipment: equipmentCatalog, outdoorModel, refrigerant: system?.refrigerant })
@@ -2811,7 +2820,7 @@ function injectStyles () {
   .ws-modal{width:100%;background:var(--fo-panel);box-shadow:var(--fo-shadow-card);border-radius:var(--fo-radius) var(--fo-radius) 0 0;padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3);padding-bottom:calc(var(--space-5) + env(safe-area-inset-bottom,0px));}
   .ws-modal-title{font-size:var(--text-md);font-weight:700;color:var(--fo-ink);}
   .ws-modal-summary{background:var(--fo-well);box-shadow:var(--fo-shadow-well);border-radius:var(--fo-radius-sm);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);}
-  .ws-sys-switch{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:var(--fo-shadow-inset);}
+  .ws-sys-switch{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:var(--fo-shadow-inset);margin-left:auto;flex-shrink:0;}
   .ws-sys-btn{position:relative;min-width:36px;height:36px;border:none;border-radius:999px;background:none;color:var(--fo-ink-soft);font-family:var(--fo-font-mono);font-size:var(--text-sm);font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .ws-equip-list{display:flex;flex-direction:column;gap:6px;max-height:40dvh;overflow-y:auto;padding:2px;}
   .ws-equip-row{text-align:left;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-tile);box-shadow:var(--fo-shadow-raised);padding:10px 12px;font-family:var(--fo-font-mono);font-size:var(--text-sm);color:var(--fo-ink);cursor:pointer;}
@@ -2819,7 +2828,7 @@ function injectStyles () {
   .ws-svc-system{min-width:0;border:none;background:none;padding:4px 2px;font-family:var(--fo-font-mono);font-size:var(--text-xs);font-weight:700;color:var(--fo-accent-deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
   .ws-sys-btn--on{background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-accent-deep);}
   .ws-sys-btn--custom::after{content:'';position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--fo-accent);}
-  .ws-panel-head{display:flex;align-items:center;gap:var(--space-2);min-height:28px;}
+  .ws-panel-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);min-height:28px;}
   .ws-panel-title{font-family:var(--fo-font-body);font-size:var(--text-sm);font-weight:800;color:var(--fo-ink);}
   .ws-panel-note{flex:1;text-align:right;font-family:var(--fo-font-mono);font-size:var(--text-xs);color:var(--fo-ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ws-svc-reset{width:36px;height:36px;border:none;border-radius:var(--fo-radius-sm);background:var(--fo-panel);box-shadow:var(--fo-shadow-raised);color:var(--fo-accent-deep);font-size:16px;cursor:pointer;flex-shrink:0;}
