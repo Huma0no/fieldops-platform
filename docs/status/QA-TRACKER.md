@@ -87,6 +87,7 @@ Leyenda: ⬜ no iniciado · 🟡 en curso / bloqueado · 🟢 completo
 | D-08 | Chat | Bug secundario confirmado visualmente (captura PWA, 2026-07-11): mensajes que llegan vía sync (no vía carga inicial de hilo) se renderizan sin hora visible y siempre con estilo "recibido" (aunque sean mensajes propios), porque el backend entrega `snake_case` (`sender_id`, `created_at`) en sync pero el frontend espera `camelCase` (`sentByMe`, `createdAt`) como en la carga inicial. No afecta la entrega del mensaje, solo su presentación. | UX / cosmético | Media | Abierto | Chat de Dirección (2026-07-11) | — |
 | D-04 | Home | Alerta de bajo refrigerante depende de cálculo que no existe (agregado por sistema/dirección + evento de reemplazo de tanque) | missing / spec pendiente | Media | Backlog — anotado, no bloquea (ship como placeholder) | Protocolo de triage | Pendiente `REFRIGERANT-ALERT-SPEC.md` |
 | D-05 | History | ~~Status inválido/truncado~~ Diagnosticado por CC (2026-07-09): `temporarily` es un status legítimo e intencional (reparación temporal, definido en schema). Dato limpio, cero riesgo para Lobby. Solo falta mapa de label en `History.jsx:149` (muestra el valor crudo sin formatear) | UX / cosmético | Baja | Abierto — trivial, diferible, sin urgencia | QA walkthrough | — |
+| D-09 | Catalog / Call Intake | **Bug — Dispatch (`Catalog → Equipment` → New Service / Call Intake):** New or modified equipment saved in `Catalog → Equipment` persists to the database, but does not appear immediately when registering a new service. Expected behavior: all Catalog additions/modifications must be available immediately without requiring a manual reload. | bug | Alta | Abierto | Chat de Dirección (2026-12-29) | — |
 ---
 
 ## Hallazgos — PWA técnico
@@ -314,6 +315,8 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
 | FF-10 | Inventory mockup extras (2026-11-19, later round): restock alert banner (items at or below the line, negatives), refrigerant stock by type (remaining and used), and the "what came back" received sheet that updates stock. Not built in D6. | `mockups/fieldops-dispatch-mockups.html` (06) |
 | FF-11 | Technicians roster at 768 px scrolls sideways by a few pixels (2026-11-19, later round): eight columns slightly exceed the width. | `dispatch/TECHNICIANS-SPEC.md` |
 | FF-12 | First-run quick guide for the Acc + Fix template (2026-11-19, later round): optional in the W2 pass, not built. | `fieldops/workspace/ACC-SPEC.md` |
+| FF-13 | **Pending Feature — `Blower Data` button (FieldOps, 2026-12-29):** Displays applicable blower adjustment settings (speed taps / airflow) based on the recorded ESP reading and the selected equipment specs. | — |
+| FF-14 | **Pending Feature — `LV` (Low Voltage) button (FieldOps, 2026-12-29):** Displays a low-voltage wiring/connection diagram dynamically generated from the equipment + accessories registered on the visit. | — |
 
 ## Backlog / pendiente de decisión
 
@@ -454,6 +457,10 @@ Pilot jobs: 3 completed. **Passed:** PDF → Lobby → claim → Report → Hist
   - **Actualización (2026-07-24, misma sesión):** la contaminación también apareció en `catalog_services` (49 filas vs. 6 esperadas — `SVC-<hex>` ×39, `AC-EXTRA`, `PT-SVC`, `PT-SVC-MULTI`). Sin referencias en `visit_services`, eliminadas las 43 filas fabricadas — quedan exactamente 6 (`AC`, `Heat`, `AC & Heat`, `Prestart`, `Drive Run`, `Cancel`), igual al seed. Las tres tablas de catálogo (`catalog_equipment`, `catalog_items`, `catalog_services`) están ahora limpias.
   - **Bug relacionado corregido (commit `1624fdc`):** al reabrir un workspace, `visit._service` (Service section del PWA) se reseteaba siempre a todo-`false`, sin importar el `service_name` ya guardado en `visit_services` — la selección de servicio existente se perdía visualmente (aunque el dato en DB seguía correcto). `frontend/pwa/src/screens/workspace.js` ahora hidrata `visit._service` desde `visit.services[0]` y `visit.hasMultipleSystems` (respuesta de `GET /api/visits/:id`) en vez de resetear. Verificado en vivo contra la visita `b635d53a…` (servicio guardado `AC & Heat`) — ahora carga con AC y Heat activos. 359/359 tests pasando.
   - **Nota aparte, sin acción:** durante este diagnóstico se investigó un reporte de labels "undefined" en el Service section — no se pudo reproducir. El código de `buildServiceSection` usa labels hardcodeados (nunca puede mostrar "undefined") y se confirmó en vivo contra la visita fabricada mencionada en el reporte. Probablemente un estado de navegador desactualizado, ya que el mismatch de nombres de servicio ya había sido corregido en una sesión anterior.
+
+**Low-Priority Backlog (2026-12-29):**
+- Maintain history of generated reports.
+- Equipment and refrigerant reports.
 
 ---
 
