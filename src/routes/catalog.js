@@ -93,7 +93,8 @@ router.post('/catalog/equipment', requireRole('owner', 'dispatcher'), async (req
           pesp, oem_subcooling_goal, charges = [] } = req.body ?? {};
 
   if (!model?.trim())     return res.status(400).json({ error: 'model is required' });
-  if (!unit_type?.trim()) return res.status(400).json({ error: 'unit_type is required' });
+  const normalizedUnitType = String(unit_type ?? '').trim().toLowerCase().replace(/\s+/g, '_');
+  if (!normalizedUnitType) return res.status(400).json({ error: 'unit_type is required' });
   if (!brand?.trim())     return res.status(400).json({ error: 'brand is required' });
   const chargeError = validateCharges(charges);
   if (chargeError) return res.status(400).json({ error: chargeError });
@@ -108,7 +109,7 @@ router.post('/catalog/equipment', requireRole('owner', 'dispatcher'), async (req
        ON CONFLICT (model) DO NOTHING
        RETURNING *`,
       [
-        model.trim(), unit_type.trim(), brand.trim(),
+        model.trim(), normalizedUnitType, brand.trim(),
         series?.trim() || null, refrigerant?.trim() || null,
         is_a2l ?? null, btu ?? null,
         pesp ?? null, oem_subcooling_goal ?? null,
@@ -298,6 +299,9 @@ router.patch('/catalog/:table/:id', requireRole('owner', 'dispatcher'), async (r
     if (!VALID_CATEGORIES.has(updates.category)) {
       return res.status(400).json({ error: `category must be one of: ${[...VALID_CATEGORIES].join(', ')}` });
     }
+  }
+  if (table === 'catalog_equipment' && 'unit_type' in updates && updates.unit_type != null) {
+    updates.unit_type = String(updates.unit_type).trim().toLowerCase().replace(/\s+/g, '_');
   }
 
   try {

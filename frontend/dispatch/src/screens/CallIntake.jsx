@@ -76,21 +76,36 @@ function saveToStorage(draft) {
 // GET /catalog/items and /catalog/equipment return the full table with no
 // filtering support — fetched once per flow mount and filtered client-side.
 
+function normalizeUnitType(value) {
+  return String(value ?? '').trim().toLowerCase().replace(/\s+/g, '_')
+}
+
 function useCatalogLists() {
   const [items, setItems]         = useState([])
   const [equipment, setEquipment] = useState([])
 
   useEffect(() => {
-    api.get('/catalog/items').then(setItems).catch(() => setItems([]))
-    api.get('/catalog/equipment').then(setEquipment).catch(() => setEquipment([]))
+    const load = () => {
+      api.get('/catalog/items').then(setItems).catch(() => setItems([]))
+      api.get('/catalog/equipment').then(setEquipment).catch(() => setEquipment([]))
+    }
+    load()
+    window.addEventListener('focus', load)
+    return () => window.removeEventListener('focus', load)
   }, [])
 
   return {
     thermostats:     items.filter(i => i.category === 'thermostat'),
     accessories:     items.filter(i => i.category === 'accessory'),
-    // catalog_equipment has no indoor/outdoor field — derived from unit_type
-    indoorEquipment:  equipment.filter(e => e.unit_type === 'furnace' || e.unit_type === 'air_handler'),
-    outdoorEquipment: equipment.filter(e => e.unit_type === 'condenser' || e.unit_type === 'heat_pump'),
+    // catalog_equipment has no indoor/outdoor field — derived from normalized unit_type
+    indoorEquipment:  equipment.filter(e => {
+      const type = normalizeUnitType(e.unit_type)
+      return type === 'furnace' || type === 'air_handler'
+    }),
+    outdoorEquipment: equipment.filter(e => {
+      const type = normalizeUnitType(e.unit_type)
+      return type === 'condenser' || type === 'heat_pump'
+    }),
   }
 }
 

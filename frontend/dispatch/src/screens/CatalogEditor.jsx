@@ -58,13 +58,24 @@ export default function CatalogEditor () {
 // (catalog_equipment_charges: one row per manufacturer + length, W3).
 // PK (model) is display-only. All other columns are editable inline.
 
+const UNIT_TYPES = [
+  { value: 'furnace', label: 'furnace' },
+  { value: 'air_handler', label: 'air_handler' },
+  { value: 'condenser', label: 'condenser' },
+  { value: 'heat_pump', label: 'heat_pump' },
+]
+
+function normalizeUnitType (value) {
+  return String(value ?? '').trim().toLowerCase().replace(/\s+/g, '_')
+}
+
 const EMPTY_EQUIPMENT = {
   model: '', unit_type: '', brand: '', series: '', refrigerant: '',
   is_a2l: false, btu: '', pesp: '', oem_subcooling_goal: '', charges: [],
 }
 
 const EQUIP_EDITABLE_COLS = [
-  { key: 'unit_type',          label: 'Type',         type: 'text'     },
+  { key: 'unit_type',          label: 'Type',         type: 'select', options: UNIT_TYPES },
   { key: 'brand',              label: 'Brand',        type: 'text'     },
   { key: 'series',             label: 'Series',       type: 'text'     },
   { key: 'refrigerant',        label: 'Refrigerant',  type: 'text'     },
@@ -76,7 +87,7 @@ const EQUIP_EDITABLE_COLS = [
 
 function equipEditValsFromRow (row) {
   return {
-    unit_type:           row.unit_type           ?? '',
+    unit_type:           normalizeUnitType(row.unit_type),
     brand:               row.brand               ?? '',
     series:              row.series              ?? '',
     refrigerant:         row.refrigerant         ?? '',
@@ -89,7 +100,7 @@ function equipEditValsFromRow (row) {
 
 function equipBodyFromVals (vals) {
   return {
-    unit_type:           vals.unit_type.trim()   || null,
+    unit_type:           normalizeUnitType(vals.unit_type) || null,
     brand:               vals.brand.trim()       || null,
     series:              vals.series.trim()      || null,
     refrigerant:         vals.refrigerant.trim() || null,
@@ -169,7 +180,7 @@ function EquipmentTab () {
     try {
       const body = {
         model:               addForm.model.trim(),
-        unit_type:           addForm.unit_type.trim(),
+        unit_type:           normalizeUnitType(addForm.unit_type),
         brand:               addForm.brand.trim(),
         series:              addForm.series.trim() || null,
         refrigerant:         addForm.refrigerant.trim() || null,
@@ -219,9 +230,18 @@ function EquipmentTab () {
                         col.type === 'boolean'
                           ? <input type="checkbox" checked={editVals[col.key] ?? false}
                               onChange={e => setEditVals(v => ({ ...v, [col.key]: e.target.checked }))} />
-                          : <input className="vd-input sm" style={styles.cellInput} type={col.type === 'number' ? 'number' : 'text'}
-                              value={editVals[col.key] ?? ''}
-                              onChange={e => setEditVals(v => ({ ...v, [col.key]: e.target.value }))} />
+                          : col.type === 'select'
+                            ? <select className="vd-input sm" style={styles.cellInput}
+                                value={editVals[col.key] ?? ''}
+                                onChange={e => setEditVals(v => ({ ...v, [col.key]: e.target.value }))}>
+                                <option value="">Select…</option>
+                                {col.options.map(opt => (
+                                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
+                              </select>
+                            : <input className="vd-input sm" style={styles.cellInput} type={col.type === 'number' ? 'number' : 'text'}
+                                value={editVals[col.key] ?? ''}
+                                onChange={e => setEditVals(v => ({ ...v, [col.key]: e.target.value }))} />
                       ) : (
                         col.type === 'boolean'
                           ? (row[col.key] === true ? 'Yes' : row[col.key] === false ? 'No' : '—')
@@ -274,12 +294,25 @@ function EquipmentTab () {
             ].map(({ key, label, type }) => (
               <div key={key} style={styles.addField}>
                 <label className="vd-label" style={styles.flush}>{label}</label>
-                <input
-                  className="vd-input sm"
-                  type={type}
-                  value={addForm[key]}
-                  onChange={e => setAddForm(f => ({ ...f, [key]: e.target.value }))}
-                />
+                {key === 'unit_type' ? (
+                  <select
+                    className="vd-input sm"
+                    value={addForm.unit_type}
+                    onChange={e => setAddForm(f => ({ ...f, unit_type: e.target.value }))}
+                  >
+                    <option value="">Select type…</option>
+                    {UNIT_TYPES.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    className="vd-input sm"
+                    type={type}
+                    value={addForm[key]}
+                    onChange={e => setAddForm(f => ({ ...f, [key]: e.target.value }))}
+                  />
+                )}
               </div>
             ))}
             <div style={{ ...styles.addField, flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
