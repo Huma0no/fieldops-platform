@@ -57,8 +57,113 @@ let isLoading    = true
 let openReceiptIds = new Set()
 let expandedCardIds = new Set()
 let serverReports = new Map()
+let companyFormStatuses = new Map() // visitId -> { [sysNum]: { status, openedAt, confirmedAt } }
 let dayTexts = new Map()
 let receiptCatalog = { services: [], items: [] }
+
+const PENDING_COMPANY_FORM_KEY = 'fo_pending_company_form'
+
+function getPendingCompanyForm () {
+  try {
+    const raw = sessionStorage.getItem(PENDING_COMPANY_FORM_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+
+function setPendingCompanyForm (data) {
+  try {
+    if (data) sessionStorage.setItem(PENDING_COMPANY_FORM_KEY, JSON.stringify(data))
+    else sessionStorage.removeItem(PENDING_COMPANY_FORM_KEY)
+  } catch {}
+}
+
+function statusLabelFor (status) {
+  if (status === 'confirmed') return 'Confirmed sent'
+  if (status === 'opened') return 'Opened'
+  return ''
+}
+
+function summaryCompanyFormStatus (visitId) {
+  const bySys = companyFormStatuses.get(visitId)
+  if (!bySys) return null
+  const vals = Object.values(bySys).map(s => s?.status).filter(Boolean)
+  if (!vals.length) return null
+  if (vals.every(s => s === 'confirmed')) return 'confirmed'
+  if (vals.includes('confirmed')) return 'confirmed'
+  if (vals.includes('opened')) return 'opened'
+  return null
+}
+
+async function loadCompanyFormEvents (visitId) {
+  if (!visitId || navigator.onLine === false) return
+  try {
+    const res = await api.get(`/visits/${visitId}/company-form-events`)
+    companyFormStatuses.set(visitId, res?.statusBySystem ?? {})
+  } catch {}
+}
+
+function maybeShowCompanyFormConfirm () {
+  const pending = getPendingCompanyForm()
+  if (!pending?.visitId || !pending?.systemNumber) return
+  if (!document.getElementById('reports-list')) return
+  if (document.getElementById('rc-cf-confirm-bar')) return
+
+  const bar = document.createElement('div')
+  bar.id = 'rc-cf-confirm-bar'
+  bar.className = 'rc-cf-confirm'
+
+  const text = document.createElement('span')
+  text.className = 'rc-cf-confirm-text'
+  text.textContent = `Was the Company Form (Sys ${pending.systemNumber}) submitted?`
+
+  const btns = document.createElement('div')
+  btns.className = 'rc-cf-confirm-actions'
+
+  const yesBtn = document.createElement('button')
+  yesBtn.type = 'button'
+  yesBtn.className = 'rc-btn rc-btn--secondary'
+  yesBtn.textContent = 'Mark as submitted'
+  yesBtn.addEventListener('click', async () => {
+    yesBtn.disabled = true
+    try {
+      await api.post(`/visits/${pending.visitId}/company-form-events`, {
+        system_number: Number(pending.systemNumber),
+        event_type: 'company_form_confirmed',
+        app: 'fieldops',
+      })
+      const existing = companyFormStatuses.get(pending.visitId) ?? {}
+      companyFormStatuses.set(pending.visitId, {
+        ...existing,
+        [String(pending.systemNumber)]: { status: 'confirmed', confirmedAt: new Date().toISOString() },
+      })
+      setPendingCompanyForm(null)
+      bar.remove()
+      renderList()
+    } catch {
+      yesBtn.disabled = false
+    }
+  })
+
+  const noBtn = document.createElement('button')
+  noBtn.type = 'button'
+  noBtn.className = 'rc-btn rc-btn--ghost'
+  noBtn.textContent = 'Not yet'
+  noBtn.addEventListener('click', () => {
+    setPendingCompanyForm(null)
+    bar.remove()
+  })
+
+  btns.append(yesBtn, noBtn)
+  bar.append(text, btns)
+
+  const scrollArea = document.querySelector('.screen .scroll-area')
+  if (scrollArea) scrollArea.prepend(bar)
+}
+
+function onReportsReturnFocus () {
+  if (document.visibilityState === 'hidden') return
+  maybeShowCompanyFormConfirm()
+}
 
 export default async function mount (appEl) {
   injectStyles()
@@ -90,8 +195,13 @@ export default async function mount (appEl) {
   window.addEventListener('sync:update', onSyncUpdate)
   window.removeEventListener('completion:delivered', onQueueSent)
   window.addEventListener('completion:delivered', onQueueSent)
+  window.removeEventListener('focus', onReportsReturnFocus)
+  window.addEventListener('focus', onReportsReturnFocus)
+  document.removeEventListener('visibilitychange', onReportsReturnFocus)
+  document.addEventListener('visibilitychange', onReportsReturnFocus)
 
   await loadReports()
+  maybeShowCompanyFormConfirm()
   startSync()
   if (navigator.onLine !== false && pendingSubmissions.length > 0) {
     void retryPendingCompletionSubmissions().catch(err => {
@@ -565,8 +675,9 @@ function buildReportCard (visit) {
 // Report when loaded (fetched on open), otherwise the phone's snapshot.
 function buildCompanyFormButton (visit) {
   const btn = document.createElement('button')
+  const st = summaryCompanyFormStatus(visit.id)
   btn.className   = 'rc-btn rc-btn--neutral'
-  btn.textContent = 'Company form'
+  btn.textContent = st ? `Company form · ${statusLabelFor(st)}` : 'Company form'
   btn.addEventListener('click', async e => {
     e.stopPropagation()
     // The Google Form itself is online (QA-TRACKER offline rule).
@@ -574,17 +685,21 @@ function buildCompanyFormButton (visit) {
     if (!serverReports.has(visit.id)) {
       try { serverReports.set(visit.id, await api.get(`/visits/${visit.id}/download`)) } catch (_) {}
     }
+    await loadCompanyFormEvents(visit.id)
+    const updatedSt = summaryCompanyFormStatus(visit.id)
+    btn.textContent = updatedSt ? `Company form · ${statusLabelFor(updatedSt)}` : 'Company form'
     const report = serverReports.get(visit.id) ?? visit.snapshot
     if (!report) { alert('Needs connection — this report is not on this phone.'); return }
-    showCompanyFormMenu(btn, companyFormLinks(report))
+    showCompanyFormMenu(btn, companyFormLinks(report), visit.id)
   })
   return btn
 }
 
-function showCompanyFormMenu (anchorEl, links) {
+function showCompanyFormMenu (anchorEl, links, visitId) {
   document.querySelector('.rc-context-menu')?.remove()
   const menu = document.createElement('div')
   menu.className = 'rc-context-menu'
+  const bySys = companyFormStatuses.get(visitId) ?? {}
   if (!links.length) {
     const none = document.createElement('p')
     none.className = 'rc-context-note'
@@ -593,11 +708,29 @@ function showCompanyFormMenu (anchorEl, links) {
   }
   for (const link of links) {
     const item = document.createElement('button')
-    item.className   = 'rc-context-item'
-    item.textContent = `System ${link.systemNumber}`
+    item.className = 'rc-context-item'
+    const sysStatus = bySys[String(link.systemNumber)]?.status ?? null
+    item.textContent = sysStatus
+      ? `System ${link.systemNumber} · ${statusLabelFor(sysStatus)}`
+      : `System ${link.systemNumber}`
     // Always opens (FT-05); what is missing stays empty on the form and is named here.
     item.addEventListener('click', () => {
       menu.remove()
+      // Non-blocking event log + return confirmation tracking.
+      setPendingCompanyForm({ visitId, systemNumber: link.systemNumber })
+      void api.post(`/visits/${visitId}/company-form-events`, {
+        system_number: Number(link.systemNumber),
+        event_type: 'company_form_opened',
+        app: 'fieldops',
+      }).then(() => {
+        const current = companyFormStatuses.get(visitId) ?? {}
+        if (current[String(link.systemNumber)]?.status !== 'confirmed') {
+          companyFormStatuses.set(visitId, {
+            ...current,
+            [String(link.systemNumber)]: { status: 'opened', openedAt: new Date().toISOString() },
+          })
+        }
+      }).catch(() => {})
       window.open(link.url, '_blank', 'noopener')
     })
     if (link.missing.length) {
@@ -831,4 +964,7 @@ const screenStyles = `
   .rc-context-item:disabled { color:var(--fo-ink-soft); cursor:default; }
   .rc-context-note { display:block; margin:2px 0 0; padding:0 var(--space-4); font-size:var(--text-xs); color:var(--fo-ink-soft); }
   .rc-context-item .rc-context-note { padding:0; }
+  .rc-cf-confirm { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:var(--space-3) var(--space-4) 0; padding:10px 12px; border-radius:var(--fo-radius-md); background:var(--fo-tile); box-shadow:var(--fo-shadow-raised); }
+  .rc-cf-confirm-text { font-size:var(--text-sm); font-weight:700; color:var(--fo-ink); }
+  .rc-cf-confirm-actions { display:flex; gap:8px; }
 `

@@ -274,10 +274,62 @@ function discrepancyValue (value) {
   return value ?? '—'
 }
 
-function CompanyFormButton ({ report }) {
+const PENDING_CF_KEY = 'vd_pending_company_form'
+
+function readPendingCf () {
+  try {
+    const raw = sessionStorage.getItem(PENDING_CF_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+
+function writePendingCf (data) {
+  try {
+    if (data) sessionStorage.setItem(PENDING_CF_KEY, JSON.stringify(data))
+    else sessionStorage.removeItem(PENDING_CF_KEY)
+  } catch {}
+}
+
+function cfStatusLabel (status) {
+  if (status === 'confirmed') return 'Confirmed sent'
+  if (status === 'opened') return 'Opened'
+  return null
+}
+
+function CompanyFormButton ({ report, visitId }) {
   const [open, setOpen] = useState(false)
+  const [statusBySystem, setStatusBySystem] = useState({})
+  const [pendingConfirm, setPendingConfirm] = useState(null)
+  const [confirming, setConfirming] = useState(false)
   const wrapRef = useRef(null)
   const links = companyFormLinks(report)
+  const effectiveVisitId = visitId ?? report?.id ?? null
+
+  useEffect(() => {
+    if (!effectiveVisitId) return
+    let active = true
+    api.get(`/visits/${effectiveVisitId}/company-form-events`)
+      .then(data => { if (active) setStatusBySystem(data?.statusBySystem ?? {}) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [effectiveVisitId])
+
+  useEffect(() => {
+    if (!effectiveVisitId) return
+    function checkReturn () {
+      if (document.visibilityState === 'hidden') return
+      const pending = readPendingCf()
+      if (pending && pending.visitId === effectiveVisitId) {
+        setPendingConfirm(pending)
+      }
+    }
+    window.addEventListener('focus', checkReturn)
+    document.addEventListener('visibilitychange', checkReturn)
+    return () => {
+      window.removeEventListener('focus', checkReturn)
+      document.removeEventListener('visibilitychange', checkReturn)
+    }
+  }, [effectiveVisitId])
 
   useEffect(() => {
     if (!open) return
@@ -297,42 +349,98 @@ function CompanyFormButton ({ report }) {
 
   if (links.length === 0) return null
 
-  function openLink (url) {
-    window.open(url, '_blank', 'noopener,noreferrer')
+  function openLink (link) {
+    if (effectiveVisitId) {
+      const pending = { visitId: effectiveVisitId, systemNumber: link.systemNumber }
+      writePendingCf(pending)
+      api.post(`/visits/${effectiveVisitId}/company-form-events`, {
+        system_number: Number(link.systemNumber),
+        event_type: 'company_form_opened',
+        app: 'dispatch',
+      }).then(() => {
+        setStatusBySystem(prev => {
+          const key = String(link.systemNumber)
+          if (prev[key]?.status === 'confirmed') return prev
+          return { ...prev, [key]: { status: 'opened', openedAt: new Date().toISOString() } }
+        })
+      }).catch(() => {})
+    }
+    window.open(link.url, '_blank', 'noopener')
     setOpen(false)
   }
 
+  async function confirmSubmitted () {
+    if (!pendingConfirm) return
+    setConfirming(true)
+    try {
+      await api.post(`/visits/${pendingConfirm.visitId}/company-form-events`, {
+        system_number: Number(pendingConfirm.systemNumber),
+        event_type: 'company_form_confirmed',
+        app: 'dispatch',
+      })
+      setStatusBySystem(prev => ({
+        ...prev,
+        [String(pendingConfirm.systemNumber)]: { status: 'confirmed', confirmedAt: new Date().toISOString() },
+      }))
+      writePendingCf(null)
+      setPendingConfirm(null)
+    } catch {
+      // keep prompt visible on failure so user can retry
+    } finally {
+      setConfirming(false)
+    }
+  }
+
+  const singleStatus = links.length === 1 ? cfStatusLabel(statusBySystem[String(links[0].systemNumber)]?.status) : null
+
   return (
     <div ref={wrapRef} style={styles.cfWrap}>
-      <button
-        type="button"
-        className="vd-key sm"
-        aria-expanded={links.length > 1 ? open : undefined}
-        onClick={() => {
-          if (links.length === 1) openLink(links[0].url)
-          else setOpen(prev => !prev)
-        }}
-      >
-        Company Form{links.length > 1 ? ' ▾' : ''}
-      </button>
+      <div style={styles.cfRow}>
+        <button
+          type="button"
+          className="vd-key sm"
+          aria-expanded={links.length > 1 ? open : undefined}
+          onClick={() => {
+            if (links.length === 1) openLink(links[0])
+            else setOpen(prev => !prev)
+          }}
+        >
+          Company Form{links.length > 1 ? ' ▾' : ''}
+        </button>
+        {singleStatus && <span className="vd-badge">{singleStatus}</span>}
+      </div>
+      {pendingConfirm && (
+        <div style={styles.cfConfirm} role="status">
+          <span style={styles.cfConfirmText}>Was the Company Form (Sys {pendingConfirm.systemNumber}) submitted?</span>
+          <button type="button" className="vd-key sm dark" onClick={confirmSubmitted} disabled={confirming}>
+            Mark as submitted
+          </button>
+          <button type="button" className="vd-key sm" onClick={() => { writePendingCf(null); setPendingConfirm(null) }}>
+            Not yet
+          </button>
+        </div>
+      )}
       {open && links.length > 1 && (
         <div style={styles.cfMenu} role="menu">
-          {links.map(link => (
-            <button
-              key={link.systemNumber}
-              type="button"
-              role="menuitem"
-              style={styles.cfItem}
-              onClick={() => openLink(link.url)}
-            >
-              <span>System {link.systemNumber}</span>
-              {link.missing.length > 0 && (
-                <span className="vd-hint" style={styles.cfMissing}>
-                  Missing: {link.missing.join(', ')}
-                </span>
-              )}
-            </button>
-          ))}
+          {links.map(link => {
+            const label = cfStatusLabel(statusBySystem[String(link.systemNumber)]?.status)
+            return (
+              <button
+                key={link.systemNumber}
+                type="button"
+                role="menuitem"
+                style={styles.cfItem}
+                onClick={() => openLink(link)}
+              >
+                <span>System {link.systemNumber}{label ? ` · ${label}` : ''}</span>
+                {link.missing.length > 0 && (
+                  <span className="vd-hint" style={styles.cfMissing}>
+                    Missing: {link.missing.join(', ')}
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
       )}
     </div>
@@ -363,7 +471,7 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, on
         {visit.propertyId && (
           <button type="button" className="vd-key sm" onClick={() => onOpenAddress?.(visit.propertyId)}>Property Hub</button>
         )}
-        <CompanyFormButton report={visit} />
+        <CompanyFormButton report={visit} visitId={visit.id} />
         <button type="button" className="vd-key sm dark" onClick={() => onCorrectReport?.(visit.id)}>Correct Report</button>
         {visit.has_price_anomaly && <span className="vd-badge hatch">⚠ Price outside catalog range</span>}
         {(visit.priceDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">⚠ Device prices differ from catalog</span>}
@@ -631,7 +739,7 @@ function AddressHub ({ addressId, onBack, onOpenVisit }) {
       <div style={styles.detailHeader}>
         <button type="button" className="vd-key sm" onClick={onBack}>← Back</button>
         <h2 className="vd-unit-name" style={styles.detailTitle}>{address.street ?? 'Property'}</h2>
-        <CompanyFormButton report={{ address, systems, weighInData }} />
+        <CompanyFormButton report={{ address, systems, weighInData }} visitId={visits[0]?.id ?? null} />
         <div className="vd-readout inline" style={styles.count}>
           <span className="num">{String(visits.length).padStart(2, '0')}</span><span className="cap">visits</span>
         </div>
@@ -802,6 +910,9 @@ const styles = {
   photos:       { display: 'flex', flexWrap: 'wrap', gap: '12px' },
   logMeta:      { fontSize: '11px', marginBottom: '2px' },
   cfWrap:       { position: 'relative', display: 'inline-block' },
+  cfRow:        { display: 'flex', alignItems: 'center', gap: '8px' },
+  cfConfirm:    { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '6px', padding: '6px 10px', border: '1px solid var(--vd-ink)', background: 'var(--vd-plate)' },
+  cfConfirmText:{ fontSize: '12px', fontWeight: 600 },
   cfMenu:       { position: 'absolute', top: 'calc(100% + 4px)', left: 0, minWidth: '180px', zIndex: 20, background: 'var(--vd-panel, #fff)', border: '1px solid var(--vd-ink)', display: 'flex', flexDirection: 'column' },
   cfItem:       { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', padding: '7px 10px', border: 'none', borderBottom: '1px solid var(--vd-line)', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: '12px', textAlign: 'left', cursor: 'pointer' },
   cfMissing:    { fontSize: '10px', lineHeight: 1.25 },

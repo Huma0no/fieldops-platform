@@ -2,6 +2,7 @@
  * Visit Lifecycle & Detail Routes
  *
  * Role: Serves technician lobby, claim, start, detail (`GET /api/visits/:id`),
+ * company form event tracking (`GET/POST /api/visits/:visitId/company-form-events`),
  * and dispatch visit management endpoints.
  *
  * Guardrails: `GET /api/visits/:id` returns `previousVisit` read-only from the
@@ -642,6 +643,85 @@ dispatchVisitsRouter.patch('/:id/reassign', requireRole('owner', 'dispatcher'), 
     });
 
     res.json({ id, technicianId, status: newStatus });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── Company Form event tracking (migration 043) ─────────────────────────────
+const VALID_COMPANY_FORM_EVENTS = new Set(['company_form_opened', 'company_form_confirmed']);
+const VALID_COMPANY_FORM_APPS = new Set(['fieldops', 'dispatch']);
+
+visitsRouter.get('/:visitId/company-form-events', requireRole('owner', 'dispatcher', 'technician'), async (req, res, next) => {
+  try {
+    const { visitId } = req.params;
+    const visitCheck = await pool.query('SELECT id, technician_id FROM visits WHERE id = $1', [visitId]);
+    if (visitCheck.rows.length === 0) return res.status(404).json({ error: 'Visit not found' });
+    if (req.technician.role === 'technician' && visitCheck.rows[0].technician_id !== req.technician.id) {
+      return res.status(403).json({ error: 'This visit is not assigned to you' });
+    }
+
+    const result = await pool.query(
+      `SELECT id, visit_id, system_number, event_type, actor_id, app, created_at
+       FROM company_form_events
+       WHERE visit_id = $1
+       ORDER BY created_at DESC`,
+      [visitId]
+    );
+
+    const statusBySystem = {};
+    for (const row of result.rows) {
+      const sysKey = String(row.system_number);
+      if (!statusBySystem[sysKey]) {
+        statusBySystem[sysKey] = { status: null, openedAt: null, confirmedAt: null };
+      }
+      const entry = statusBySystem[sysKey];
+      if (row.event_type === 'company_form_confirmed' && !entry.confirmedAt) {
+        entry.confirmedAt = row.created_at;
+        entry.status = 'confirmed';
+      } else if (row.event_type === 'company_form_opened' && !entry.openedAt) {
+        entry.openedAt = row.created_at;
+        if (!entry.status) entry.status = 'opened';
+      }
+    }
+
+    res.json({ events: result.rows, statusBySystem });
+  } catch (err) {
+    next(err);
+  }
+});
+
+visitsRouter.post('/:visitId/company-form-events', requireRole('owner', 'dispatcher', 'technician'), async (req, res, next) => {
+  try {
+    const { visitId } = req.params;
+    const systemNumber = Number(req.body?.system_number);
+    const eventType = req.body?.event_type;
+    const app = req.body?.app;
+
+    if (!Number.isInteger(systemNumber) || systemNumber < 1) {
+      return res.status(400).json({ error: 'system_number must be a positive integer' });
+    }
+    if (!VALID_COMPANY_FORM_EVENTS.has(eventType)) {
+      return res.status(400).json({ error: 'Invalid event_type' });
+    }
+    if (!VALID_COMPANY_FORM_APPS.has(app)) {
+      return res.status(400).json({ error: 'Invalid app' });
+    }
+
+    const visitCheck = await pool.query('SELECT id, technician_id FROM visits WHERE id = $1', [visitId]);
+    if (visitCheck.rows.length === 0) return res.status(404).json({ error: 'Visit not found' });
+    if (req.technician.role === 'technician' && visitCheck.rows[0].technician_id !== req.technician.id) {
+      return res.status(403).json({ error: 'This visit is not assigned to you' });
+    }
+
+    const inserted = await pool.query(
+      `INSERT INTO company_form_events (visit_id, system_number, event_type, actor_id, app)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, visit_id, system_number, event_type, actor_id, app, created_at`,
+      [visitId, systemNumber, eventType, req.technician?.id ?? null, app]
+    );
+
+    res.status(201).json(inserted.rows[0]);
   } catch (err) {
     next(err);
   }

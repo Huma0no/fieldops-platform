@@ -14,6 +14,7 @@
 DROP TABLE IF EXISTS technician_item_templates CASCADE;
 DROP TABLE IF EXISTS auth_sessions CASCADE;
 DROP TABLE IF EXISTS visit_system_changes CASCADE;
+DROP TABLE IF EXISTS company_form_events CASCADE;
 DROP TABLE IF EXISTS edit_log CASCADE;
 DROP TABLE IF EXISTS corrections CASCADE;
 DROP TABLE IF EXISTS completion_submissions CASCADE;
@@ -510,6 +511,19 @@ CREATE TABLE edit_log (
   actor_id   text REFERENCES technicians(id),
   correction_id text REFERENCES corrections(id)
 );
+
+-- 27b. company_form_events (migration 043)
+CREATE TABLE company_form_events (
+  id            text PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  visit_id      text NOT NULL REFERENCES visits(id),
+  system_number integer NOT NULL CHECK (system_number >= 1),
+  event_type    text NOT NULL CHECK (event_type IN ('company_form_opened', 'company_form_confirmed')),
+  actor_id      text REFERENCES technicians(id),
+  app           text NOT NULL CHECK (app IN ('fieldops', 'dispatch')),
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_company_form_events_visit
+  ON company_form_events (visit_id, system_number, created_at DESC);
 
 -- 28. pay_period_adjustments
 -- Manual adjustments retain their historic amount/reason shape. Corrections add
