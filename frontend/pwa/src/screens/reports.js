@@ -716,21 +716,8 @@ function showCompanyFormMenu (anchorEl, links, visitId) {
     // Always opens (FT-05); what is missing stays empty on the form and is named here.
     item.addEventListener('click', () => {
       menu.remove()
-      // Non-blocking event log + return confirmation tracking.
+      // Save pending prompt trigger for return confirmation (only confirmed submits are logged).
       setPendingCompanyForm({ visitId, systemNumber: link.systemNumber })
-      void api.post(`/visits/${visitId}/company-form-events`, {
-        system_number: Number(link.systemNumber),
-        event_type: 'company_form_opened',
-        app: 'fieldops',
-      }).then(() => {
-        const current = companyFormStatuses.get(visitId) ?? {}
-        if (current[String(link.systemNumber)]?.status !== 'confirmed') {
-          companyFormStatuses.set(visitId, {
-            ...current,
-            [String(link.systemNumber)]: { status: 'opened', openedAt: new Date().toISOString() },
-          })
-        }
-      }).catch(() => {})
       window.open(link.url, '_blank', 'noopener')
     })
     if (link.missing.length) {

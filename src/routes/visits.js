@@ -662,10 +662,13 @@ visitsRouter.get('/:visitId/company-form-events', requireRole('owner', 'dispatch
     }
 
     const result = await pool.query(
-      `SELECT id, visit_id, system_number, event_type, actor_id, app, created_at
-       FROM company_form_events
-       WHERE visit_id = $1
-       ORDER BY created_at DESC`,
+      `SELECT e.id, e.visit_id, e.system_number, e.event_type, e.actor_id,
+              t.name AS actor_name, e.app, e.created_at
+       FROM company_form_events e
+       LEFT JOIN technicians t ON t.id = e.actor_id
+       WHERE e.visit_id = $1
+         AND e.event_type = 'company_form_confirmed'
+       ORDER BY e.created_at DESC`,
       [visitId]
     );
 
@@ -673,15 +676,7 @@ visitsRouter.get('/:visitId/company-form-events', requireRole('owner', 'dispatch
     for (const row of result.rows) {
       const sysKey = String(row.system_number);
       if (!statusBySystem[sysKey]) {
-        statusBySystem[sysKey] = { status: null, openedAt: null, confirmedAt: null };
-      }
-      const entry = statusBySystem[sysKey];
-      if (row.event_type === 'company_form_confirmed' && !entry.confirmedAt) {
-        entry.confirmedAt = row.created_at;
-        entry.status = 'confirmed';
-      } else if (row.event_type === 'company_form_opened' && !entry.openedAt) {
-        entry.openedAt = row.created_at;
-        if (!entry.status) entry.status = 'opened';
+        statusBySystem[sysKey] = { status: 'confirmed', openedAt: null, confirmedAt: row.created_at };
       }
     }
 

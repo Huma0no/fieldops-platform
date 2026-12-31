@@ -357,20 +357,7 @@ function CompanyFormButton ({ report, visitId, onEventLogged }) {
 
   function openLink (link) {
     if (effectiveVisitId) {
-      const pending = { visitId: effectiveVisitId, systemNumber: link.systemNumber }
-      writePendingCf(pending)
-      api.post(`/visits/${effectiveVisitId}/company-form-events`, {
-        system_number: Number(link.systemNumber),
-        event_type: 'company_form_opened',
-        app: 'dispatch',
-      }).then((created) => {
-        if (created && onEventLogged) onEventLogged(created)
-        setStatusBySystem(prev => {
-          const key = String(link.systemNumber)
-          if (prev[key]?.status === 'confirmed') return prev
-          return { ...prev, [key]: { status: 'opened', openedAt: new Date().toISOString() } }
-        })
-      }).catch(() => {})
+      writePendingCf({ visitId: effectiveVisitId, systemNumber: link.systemNumber })
     }
     window.open(link.url, '_blank', 'noopener')
     setOpen(false)
@@ -399,24 +386,19 @@ function CompanyFormButton ({ report, visitId, onEventLogged }) {
     }
   }
 
-  const singleStatus = links.length === 1 ? cfStatusLabel(statusBySystem[String(links[0].systemNumber)]?.status) : null
-
   return (
     <div ref={wrapRef} style={styles.cfWrap}>
-      <div style={styles.cfRow}>
-        <button
-          type="button"
-          className="vd-key sm"
-          aria-expanded={links.length > 1 ? open : undefined}
-          onClick={() => {
-            if (links.length === 1) openLink(links[0])
-            else setOpen(prev => !prev)
-          }}
-        >
-          Company Form{links.length > 1 ? ' ▾' : ''}
-        </button>
-        {singleStatus && <span className="vd-badge">{singleStatus}</span>}
-      </div>
+      <button
+        type="button"
+        className="vd-key sm"
+        aria-expanded={links.length > 1 ? open : undefined}
+        onClick={() => {
+          if (links.length === 1) openLink(links[0])
+          else setOpen(prev => !prev)
+        }}
+      >
+        Company Form{links.length > 1 ? ' ▾' : ''}
+      </button>
       {pendingConfirm && (
         <div style={styles.cfConfirm} role="status">
           <span style={styles.cfConfirmText}>Was the Company Form (Sys {pendingConfirm.systemNumber}) submitted?</span>
@@ -473,19 +455,25 @@ function VisitDetail ({ visit, editLog, companyFormEvents = [], onCompanyFormEve
 
   return (
     <div style={styles.page}>
-      <div style={styles.detailHeader}>
-        <button type="button" className="vd-key sm" onClick={onBack}>← History</button>
-        <h2 className="vd-unit-name" style={styles.detailTitle}>{visit.address?.street ?? 'Visit'}</h2>
-        {visit.propertyId && (
-          <button type="button" className="vd-key sm" onClick={() => onOpenAddress?.(visit.propertyId)}>Property Hub</button>
-        )}
-        <CompanyFormButton report={visit} visitId={visit.id} onEventLogged={onCompanyFormEvent} />
-        <button type="button" className="vd-key sm dark" onClick={() => onCorrectReport?.(visit.id)}>Correct Report</button>
-        {visit.has_price_anomaly && <span className="vd-badge hatch">⚠ Price outside catalog range</span>}
-        {(visit.priceDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">⚠ Device prices differ from catalog</span>}
-        {(visit.systemChanges ?? []).length > 0 && <span className="vd-badge hatch">Changed by tech</span>}
-        {(visit.weighInWarnings ?? []).length > 0 && <span className="vd-badge solid">Incomplete</span>}
-        {(visit.weighInDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">Weigh-In changed</span>}
+      <div className="vd-detail-cols" style={styles.detailHeaderGrid}>
+        <div style={styles.detailHeader}>
+          <button type="button" className="vd-key sm" onClick={onBack}>← History</button>
+          <h2 className="vd-unit-name" style={styles.detailTitle}>{visit.address?.street ?? 'Visit'}</h2>
+          {visit.propertyId && (
+            <button type="button" className="vd-key sm" onClick={() => onOpenAddress?.(visit.propertyId)}>Property Hub</button>
+          )}
+          <div style={styles.detailHeaderActions}>
+            <CompanyFormButton report={visit} visitId={visit.id} onEventLogged={onCompanyFormEvent} />
+            <button type="button" className="vd-key sm dark" onClick={() => onCorrectReport?.(visit.id)}>Correct Report</button>
+          </div>
+        </div>
+        <div style={styles.detailHeaderBadges}>
+          {visit.has_price_anomaly && <span className="vd-badge hatch">⚠ Price outside catalog range</span>}
+          {(visit.priceDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">⚠ Device prices differ from catalog</span>}
+          {(visit.systemChanges ?? []).length > 0 && <span className="vd-badge hatch">Changed by tech</span>}
+          {(visit.weighInWarnings ?? []).length > 0 && <span className="vd-badge solid">Incomplete</span>}
+          {(visit.weighInDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">Weigh-In changed</span>}
+        </div>
       </div>
 
       <div className="vd-detail-cols">
@@ -680,15 +668,13 @@ function VisitDetail ({ visit, editLog, companyFormEvents = [], onCompanyFormEve
             ) : (
               <table className="vd-table">
                 <tbody>
-                  {companyFormEvents.map((ev, i) => (
+                  {companyFormEvents.filter(ev => ev.event_type === 'company_form_confirmed').map((ev, i) => (
                     <tr key={ev.id ?? `cf-${i}`}>
                       <td>
                         <div className="vd-data" style={styles.logMeta}>
-                          {formatChangeTime(ev.created_at)} · {ev.app}{ev.actor_id ? ` · ${ev.actor_id}` : ''}
+                          {formatChangeTime(ev.created_at)} · {ev.app} · {ev.actor_name || ev.actor_id || 'Unknown'}
                         </div>
-                        <div>
-                          Company Form {ev.event_type === 'company_form_confirmed' ? 'marked submitted' : 'opened'} (Sys {ev.system_number})
-                        </div>
+                        <div>Company Form marked submitted (Sys {ev.system_number})</div>
                       </td>
                     </tr>
                   ))}
@@ -922,7 +908,10 @@ const styles = {
   acts:        { textAlign: 'right', whiteSpace: 'nowrap' },
   gap:         { marginLeft: '8px' },
   anomalyIcon: { marginLeft: '6px' },
-  detailHeader: { display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', flexShrink: 0 },
+  detailHeaderGrid: { alignItems: 'center', flexShrink: 0 },
+  detailHeader: { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', flexShrink: 0, minWidth: 0 },
+  detailHeaderActions: { display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto', flexShrink: 0 },
+  detailHeaderBadges: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
   detailTitle:  { margin: 0, fontSize: '15px' },
   detailCol:    { minWidth: 0 },
   scroll:       { overflowX: 'auto' },
