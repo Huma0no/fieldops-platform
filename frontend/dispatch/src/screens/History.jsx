@@ -42,6 +42,7 @@ export default function History ({ onCorrectReport }) {
   const [selected, setSelected]   = useState(null)   // full visit detail
   const [selectedAddressId, setSelectedAddressId] = useState(null) // Property / Address Hub
   const [editLog, setEditLog]     = useState([])
+  const [companyFormEvents, setCompanyFormEvents] = useState([])
   const [filters, setFilters]     = useState({ dateFrom: '', dateTo: '', technician: '', builder: '' })
   const [propertyHistory, setPropertyHistory] = useState([])
 
@@ -72,18 +73,21 @@ export default function History ({ onCorrectReport }) {
 
   async function openVisit (visit) {
     setPropertyHistory([])
+    setCompanyFormEvents([])
     setSelectedAddressId(null)
     try {
       const addrId = visit.addressId ?? visit.propertyId ?? null
-      const [detail, log, report, propHist] = await Promise.all([
+      const [detail, log, report, propHist, cfData] = await Promise.all([
         api.get(`/visits/${visit.id}`),
         api.get(`/dispatch/visits/${visit.id}/edit-log`),
         api.get(`/visits/${visit.id}/download`),
         addrId ? api.get(`/dispatch/history/address/${addrId}`) : Promise.resolve([]),
+        api.get(`/visits/${visit.id}/company-form-events`).catch(() => ({ events: [] })),
       ])
       const merged = { ...detail, weighInData: report?.weighInData ?? [], priceDiscrepancies: report?.priceDiscrepancies ?? [], weighInWarnings: report?.weighInWarnings ?? [], weighInDiscrepancies: report?.weighInDiscrepancies ?? [] }
       setSelected(merged)
       setEditLog(log ?? [])
+      setCompanyFormEvents(cfData?.events ?? [])
       setPropertyHistory(propHist ?? [])
     } catch (err) {
       console.error('visit load failed:', err)
@@ -105,6 +109,8 @@ export default function History ({ onCorrectReport }) {
       <VisitDetail
         visit={selected}
         editLog={editLog}
+        companyFormEvents={companyFormEvents}
+        onCompanyFormEvent={ev => setCompanyFormEvents(prev => [ev, ...prev])}
         propertyHistory={propertyHistory}
         onBack={() => setSelected(null)}
         onOpenVisit={openVisit}
@@ -296,7 +302,7 @@ function cfStatusLabel (status) {
   return null
 }
 
-function CompanyFormButton ({ report, visitId }) {
+function CompanyFormButton ({ report, visitId, onEventLogged }) {
   const [open, setOpen] = useState(false)
   const [statusBySystem, setStatusBySystem] = useState({})
   const [pendingConfirm, setPendingConfirm] = useState(null)
@@ -357,7 +363,8 @@ function CompanyFormButton ({ report, visitId }) {
         system_number: Number(link.systemNumber),
         event_type: 'company_form_opened',
         app: 'dispatch',
-      }).then(() => {
+      }).then((created) => {
+        if (created && onEventLogged) onEventLogged(created)
         setStatusBySystem(prev => {
           const key = String(link.systemNumber)
           if (prev[key]?.status === 'confirmed') return prev
@@ -373,11 +380,12 @@ function CompanyFormButton ({ report, visitId }) {
     if (!pendingConfirm) return
     setConfirming(true)
     try {
-      await api.post(`/visits/${pendingConfirm.visitId}/company-form-events`, {
+      const created = await api.post(`/visits/${pendingConfirm.visitId}/company-form-events`, {
         system_number: Number(pendingConfirm.systemNumber),
         event_type: 'company_form_confirmed',
         app: 'dispatch',
       })
+      if (created && onEventLogged) onEventLogged(created)
       setStatusBySystem(prev => ({
         ...prev,
         [String(pendingConfirm.systemNumber)]: { status: 'confirmed', confirmedAt: new Date().toISOString() },
@@ -447,7 +455,7 @@ function CompanyFormButton ({ report, visitId }) {
   )
 }
 
-function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, onOpenAddress, onCorrectReport }) {
+function VisitDetail ({ visit, editLog, companyFormEvents = [], onCompanyFormEvent, propertyHistory, onBack, onOpenVisit, onOpenAddress, onCorrectReport }) {
   const FIELDS = [
     { label: 'Address',        value: visit.address?.street },
     { label: 'Order #',        value: visit.orderNumber },
@@ -471,7 +479,7 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, on
         {visit.propertyId && (
           <button type="button" className="vd-key sm" onClick={() => onOpenAddress?.(visit.propertyId)}>Property Hub</button>
         )}
-        <CompanyFormButton report={visit} visitId={visit.id} />
+        <CompanyFormButton report={visit} visitId={visit.id} onEventLogged={onCompanyFormEvent} />
         <button type="button" className="vd-key sm dark" onClick={() => onCorrectReport?.(visit.id)}>Correct Report</button>
         {visit.has_price_anomaly && <span className="vd-badge hatch">⚠ Price outside catalog range</span>}
         {(visit.priceDiscrepancies ?? []).length > 0 && <span className="vd-badge hatch">⚠ Device prices differ from catalog</span>}
@@ -667,13 +675,25 @@ function VisitDetail ({ visit, editLog, propertyHistory, onBack, onOpenVisit, on
 
           <section className="vd-section">
             <h4 className="vd-sub">Edit log</h4>
-            {editLog.length === 0 ? (
+            {editLog.length === 0 && companyFormEvents.length === 0 ? (
               <p className="vd-hint">No edits recorded.</p>
             ) : (
               <table className="vd-table">
                 <tbody>
+                  {companyFormEvents.map((ev, i) => (
+                    <tr key={ev.id ?? `cf-${i}`}>
+                      <td>
+                        <div className="vd-data" style={styles.logMeta}>
+                          {formatChangeTime(ev.created_at)} · {ev.app}{ev.actor_id ? ` · ${ev.actor_id}` : ''}
+                        </div>
+                        <div>
+                          Company Form {ev.event_type === 'company_form_confirmed' ? 'marked submitted' : 'opened'} (Sys {ev.system_number})
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                   {editLog.map((entry, i) => (
-                    <tr key={i}>
+                    <tr key={entry.id ?? i}>
                       <td>
                         <div className="vd-data" style={styles.logMeta}>{formatDate(entry.changedAt)} · {entry.source}</div>
                         <div>{entry.summary}</div>
