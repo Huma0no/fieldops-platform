@@ -593,6 +593,19 @@ GET /api/visits/:id/download
         notes and checklistAnswers (2026-11-17, for the PWA receipt).
   note: must be generable entirely from local device data — no server round-trip
         required when offline
+
+GET /api/visits/:visitId/company-form-events
+  auth: owner, dispatcher, or technician (must be assigned)
+  returns: { events, statusBySystem } — company_form_confirmed events only,
+        ordered newest-first, with actor_name left-joined from technicians
+
+POST /api/visits/:visitId/company-form-events
+  auth: owner, dispatcher, or technician (must be assigned)
+  body: { system_number, event_type, app }
+        event_type: "company_form_opened" | "company_form_confirmed"
+        app: "fieldops" | "dispatch"
+        actor_id is derived from the authenticated session
+  returns: 201 with the created company_form_events row
 ```
 
 **Technician finalization boundary:**

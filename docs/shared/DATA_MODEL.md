@@ -798,6 +798,25 @@ Earlier drafts of this list (assignment/transfer_request/transfer_accepted/trans
 
 ---
 
+### company_form_events
+Tracks external Company Form submission confirmations per visit and system (`src/db/migrations/043_company_form_events.sql`).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK | `DEFAULT gen_random_uuid()::text` |
+| visit_id | text FK NOT NULL | References `visits(id)` |
+| system_number | integer NOT NULL | `CHECK (system_number >= 1)` |
+| event_type | text NOT NULL | `CHECK (event_type IN ('company_form_opened', 'company_form_confirmed'))` |
+| actor_id | text FK | Nullable; references `technicians(id)` |
+| app | text NOT NULL | `CHECK (app IN ('fieldops', 'dispatch'))` |
+| created_at | timestamptz NOT NULL | `DEFAULT now()` |
+
+**Index:** `idx_company_form_events_visit` on `(visit_id, system_number, created_at DESC)`.
+
+**Note:** The app currently logs and displays only `company_form_confirmed` events in Dispatch (`Property · Edit log`) with `actor_name` left-joined from `technicians`.
+
+---
+
 ### corrections
 A one-way message from a technician to the Dispatcher flagging a possible error on a visit already submitted — not a formal approve/reject ticket. Full design: `/docs/shared/CORRECTIONS.md`. Distinct from `edit_log`: this table is just the flagged message; `edit_log` is the permanent record that a change actually occurred, regardless of whether it came from here or from a direct dispatcher edit.
 
